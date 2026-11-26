@@ -1,0 +1,380 @@
+﻿<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VN AutoDrive Vision · 3D World & ADAS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo"><svg viewBox="0 0 24 24"><use href="#i-car"/></svg></div>
+    <div>
+      <h1>Giám sát nhận diện xe tự hành</h1>
+      <p>Tái tạo thế giới 3D · Nhận diện Ensemble · Hỗ trợ lái thông minh ADAS</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="pill pill-green" id="sysStatus"><i class="dot"></i><span>Sẵn sàng</span></span>
+    <label class="select-wrap">
+      <svg viewBox="0 0 24 24"><use href="#i-video"/></svg>
+      <select id="videoSelect"></select>
+    </label>
+    <button class="btn btn-primary" id="uploadBtnTop"><svg viewBox="0 0 24 24"><use href="#i-upload"/></svg>Tải video lên</button>
+  </div>
+</header>
+
+<nav class="sidebar">
+  <a href="#/monitor" data-view="monitor" class="nav-item"><svg viewBox="0 0 24 24"><use href="#i-home"/></svg><span>Giám sát</span></a>
+  <a href="#/world3d" data-view="world3d" class="nav-item"><svg viewBox="0 0 24 24"><use href="#i-cube"/></svg><span>Hành trình 3D</span></a>
+  <a href="#/library" data-view="library" class="nav-item"><svg viewBox="0 0 24 24"><use href="#i-db"/></svg><span>Dữ liệu</span></a>
+  <a href="#/model" data-view="model" class="nav-item"><svg viewBox="0 0 24 24"><use href="#i-chart"/></svg><span>Mô hình</span></a>
+  <a href="#/about" data-view="about" class="nav-item"><svg viewBox="0 0 24 24"><use href="#i-info"/></svg><span>Hệ thống</span></a>
+</nav>
+
+<main>
+<!-- ============ MONITOR ============ -->
+<section class="view" id="view-monitor">
+  <div class="grid-top">
+    <div class="card cam-card">
+      <div class="card-head">
+        <h2><svg viewBox="0 0 24 24"><use href="#i-video"/></svg>Camera chính <span class="muted">(Phía trước)</span></h2>
+        <div class="head-right">
+          <span class="chip" id="lightChip" hidden>—</span>
+          <span class="chip" id="locChip">—</span>
+          <a href="#/world3d" class="btn-mini" id="go3dBtn"><svg viewBox="0 0 24 24"><use href="#i-cube"/></svg>Xem 3D</a>
+          <span class="pill pill-green small" id="playState"><i class="dot"></i><span>Phát lại</span></span>
+        </div>
+      </div>
+      <div class="stage" id="stage">
+        <video id="video" muted playsinline preload="auto"></video>
+        <canvas id="overlay"></canvas>
+        <div class="hud hud-tl"><span class="rec"><i></i>PHÁT LẠI</span><span id="hudRes">—</span><span id="hudModel">—</span></div>
+        <div class="hud hud-tr" id="hudAdas">
+          <span class="adas-act" id="hudAction">Giữ làn</span>
+          <span id="hudSpeed">0 km/h</span>
+          <span id="hudSafety">An toàn 100</span>
+        </div>
+        <div class="hud-alert" id="hudAlert" hidden>
+          <svg viewBox="0 0 24 24"><use href="#i-alert"/></svg>
+          <div><b>Cảnh báo va chạm</b><span id="hudAlertText">—</span></div>
+        </div>
+        <div class="hud hud-bl" id="hudBottom"><svg viewBox="0 0 24 24"><use href="#i-nav"/></svg><span id="hudLead">Vật cản gần nhất: —</span></div>
+        <div class="hud-lane" id="hudLane">Làn hiện tại: Thông thoáng</div>
+        <div class="stage-empty" id="stageEmpty" hidden>
+          <svg viewBox="0 0 24 24"><use href="#i-upload"/></svg>
+          <p>Chưa có video. Hãy chọn video mẫu hoặc tải video lên.</p>
+        </div>
+        <div class="stage-busy" id="stageBusy" hidden>
+          <div class="spinner"></div>
+          <p id="busyText">Đang phân tích…</p>
+          <div class="bar"><i id="busyBar"></i></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="icon-btn" id="playBtn" title="Phát / Tạm dừng"><svg viewBox="0 0 24 24"><use href="#i-play"/></svg></button>
+        <span class="time" id="timeText">00:00 / 00:00</span>
+        <div class="seek" id="seek"><div class="seek-track"><i id="seekFill"></i></div><div id="seekMarks"></div><div class="seek-thumb" id="seekThumb"></div></div>
+        <select id="rate" class="mini-select" title="Tốc độ phát">
+          <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+        </select>
+        <div class="toggles">
+          <label class="tog"><input type="checkbox" id="tgLane" checked><span>Làn</span></label>
+          <label class="tog"><input type="checkbox" id="tgRider"><span>Người lái</span></label>
+          <label class="tog"><input type="checkbox" id="tgLabel" checked><span>Nhãn</span></label>
+        </div>
+        <button class="icon-btn" id="fsBtn" title="Toàn màn hình"><svg viewBox="0 0 24 24"><use href="#i-expand"/></svg></button>
+      </div>
+    </div>
+
+    <div class="card side-card">
+      <div class="tabs" id="sideTabs">
+        <button class="tab active" data-tab="detect"><svg viewBox="0 0 24 24"><use href="#i-scan"/></svg>Nhận diện</button>
+        <button class="tab" data-tab="alerts"><svg viewBox="0 0 24 24"><use href="#i-alert"/></svg>Cảnh báo <b class="badge" id="alertBadge">0</b></button>
+        <button class="tab" data-tab="params"><svg viewBox="0 0 24 24"><use href="#i-sliders"/></svg>Thông số</button>
+      </div>
+
+      <div class="tab-body" data-body="detect">
+        <div class="kpi-row two">
+          <div class="kpi kpi-blue">
+            <div class="kpi-ico"><svg viewBox="0 0 24 24"><use href="#i-box"/></svg></div>
+            <div><span>Tổng số đối tượng</span><strong id="kTotal">0</strong><small id="kTotalDelta">&nbsp;</small></div>
+          </div>
+          <div class="kpi kpi-red" id="kLeadCard">
+            <div class="kpi-ico"><svg viewBox="0 0 24 24"><use href="#i-target"/></svg></div>
+            <div><span>Vật cản gần nhất</span><em id="kLeadCls">—</em><strong id="kLead">—</strong></div>
+          </div>
+        </div>
+        <div class="kpi-row three">
+          <div class="kpi kpi-soft">
+            <div class="kpi-ico sm"><svg viewBox="0 0 24 24"><use href="#i-timer"/></svg></div>
+            <div><span>Thời gian va chạm</span><strong class="md" id="kTTC">—</strong></div>
+          </div>
+          <div class="kpi kpi-soft">
+            <div class="kpi-ico sm green"><svg viewBox="0 0 24 24"><use href="#i-lane"/></svg></div>
+            <div><span>Tình trạng làn</span><strong class="md st-ok" id="kLane">Rõ ràng</strong></div>
+          </div>
+          <div class="kpi kpi-soft">
+            <div class="kpi-ico sm amber"><svg viewBox="0 0 24 24"><use href="#i-shield"/></svg></div>
+            <div><span>Mức cảnh báo</span><strong class="md"><span class="lvl lvl-0" id="kLevel">Thấp</span></strong></div>
+          </div>
+        </div>
+
+        <div class="sub-card">
+          <h3><svg viewBox="0 0 24 24"><use href="#i-list"/></svg>Thống kê đối tượng <span class="muted">(hiện tại)</span></h3>
+          <div class="class-grid" id="classGrid"></div>
+        </div>
+
+        <div class="sub-card grow">
+          <h3><svg viewBox="0 0 24 24"><use href="#i-table"/></svg>Danh sách đối tượng <span class="muted" id="objCount"></span></h3>
+          <div class="table-wrap">
+            <table class="obj-table">
+              <thead><tr><th>ID</th><th>Loại</th><th>Độ tin cậy</th><th>K.cách</th><th>Trạng thái</th></tr></thead>
+              <tbody id="objBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-body" data-body="alerts" hidden>
+        <div class="alert-summary" id="alertSummary"></div>
+        <div class="alert-list" id="alertList"></div>
+      </div>
+
+      <div class="tab-body" data-body="params" hidden>
+        <div class="param-list" id="paramList"></div>
+        <div class="sub-card">
+          <h3><svg viewBox="0 0 24 24"><use href="#i-chart"/></svg>Số đối tượng duy nhất trong video</h3>
+          <div class="bars" id="uniqueBars"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-bottom">
+    <div class="card">
+      <div class="card-head">
+        <h2><svg viewBox="0 0 24 24"><use href="#i-clock"/></svg>Dòng thời gian sự kiện nhận diện</h2>
+        <span class="muted small" id="evCount"></span>
+      </div>
+      <div class="timeline" id="timeline"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2><svg viewBox="0 0 24 24"><use href="#i-camera"/></svg>Ảnh chụp sự kiện</h2></div>
+      <div class="snaps" id="snaps"></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2><svg viewBox="0 0 24 24"><use href="#i-radar"/></svg>Bản đồ đối tượng <span class="muted">(nhìn từ trên)</span></h2>
+      </div>
+      <div class="bev-wrap"><canvas id="bev"></canvas>
+        <div class="bev-legend"><span><i class="lg-car"></i>Xe của tôi</span><span><i class="lg-obj"></i>Đối tượng</span><span><i class="lg-risk"></i>Nguy hiểm</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2><svg viewBox="0 0 24 24"><use href="#i-activity"/></svg>Mật độ giao thông</h2><span class="muted small">số đối tượng / giây</span></div>
+      <canvas id="density"></canvas>
+      <div class="density-legend" id="densityLegend"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3D WORLD / JOURNEY (DashSplat-inspired) ============ -->
+<section class="view" id="view-world3d" hidden>
+  <div class="grid-3d">
+    <div class="card w3-stage-card">
+      <div class="card-head">
+        <h2><svg viewBox="0 0 24 24"><use href="#i-cube"/></svg>Thế giới 3D <span class="muted">(Road Atlas · Splat)</span></h2>
+        <div class="head-right w3-cams">
+          <button class="cam-btn active" data-cam="chase">Chase View</button>
+          <button class="cam-btn" data-cam="orbit">Tự do 360°</button>
+          <button class="cam-btn" data-cam="atlas">Bản đồ Atlas</button>
+          <button class="cam-btn" data-cam="cockpit">Góc lái</button>
+        </div>
+      </div>
+      <div class="w3-stage" id="w3Stage">
+        <canvas id="w3Labels"></canvas>
+        <div class="w3-hud-tl">
+          <span class="w3-pill" id="w3PlannerBadge">Giữ làn</span>
+          <span class="w3-chip" id="w3HudInfo">Kéo chuột để xoay · Cuộn để thu phóng</span>
+        </div>
+        <div class="w3-pip" id="w3Pip">
+          <canvas id="w3PipCanvas"></canvas>
+          <span>Camera hành trình</span>
+        </div>
+        <div class="stage-empty" id="w3Empty" hidden>
+          <svg viewBox="0 0 24 24"><use href="#i-cube"/></svg>
+          <p>Video này chưa có dữ liệu 3D. Hãy chọn một trong 4 video mẫu hoặc tải video mới lên.</p>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="icon-btn" id="w3PlayBtn" title="Phát / Tạm dừng"><svg viewBox="0 0 24 24"><use href="#i-play"/></svg></button>
+        <span class="time" id="w3TimeText">00:00 / 00:00</span>
+        <div class="seek" id="w3Seek"><div class="seek-track"><i id="w3SeekFill"></i></div><div id="w3SeekMarks"></div><div class="seek-thumb" id="w3SeekThumb"></div></div>
+        <select id="w3Rate" class="mini-select" title="Tốc độ phát">
+          <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+        </select>
+        <a href="#/monitor" class="btn-mini"><svg viewBox="0 0 24 24"><use href="#i-video"/></svg>Camera 2D</a>
+      </div>
+    </div>
+
+    <div class="card w3-side-card">
+      <div class="sub-card fsd-card">
+        <h3><svg viewBox="0 0 24 24"><use href="#i-car"/></svg>Điều khiển &amp; Hành vi xe tự hành</h3>
+        <div class="fsd-gauge-row">
+          <div class="fsd-metric">
+            <strong id="w3Speed">0</strong>
+            <span>km/h</span>
+          </div>
+          <div class="steer-wrap" title="Góc đánh lái ước lượng">
+            <svg id="w3Wheel" viewBox="0 0 64 64" class="steer-svg">
+              <circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="5"/>
+              <circle cx="32" cy="32" r="7" fill="currentColor"/>
+              <path d="M8 32h17M39 32h17M32 39v19" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="32" cy="6" r="3" fill="#2563eb"/>
+            </svg>
+            <small id="w3SteerTxt">0°</small>
+          </div>
+          <div class="fsd-metric">
+            <strong id="w3Safety" class="st-ok">100</strong>
+            <span>An toàn</span>
+          </div>
+        </div>
+        <div class="fsd-details">
+          <div><span>Hành vi đề xuất</span><b id="w3ActionTxt">Giữ làn</b></div>
+          <div><span>Quãng đường phanh</span><b id="w3BrakeTxt">—</b></div>
+          <div><span>Xe phía trước</span><b id="w3LeadTxt">Thông thoáng</b></div>
+        </div>
+      </div>
+
+      <div class="sub-card">
+        <h3><svg viewBox="0 0 24 24"><use href="#i-nav"/></svg>Bản đồ quỹ đạo hành trình <span class="muted" id="w3DistBadge">—</span></h3>
+        <div class="w3-minimap-wrap"><canvas id="w3MiniMap"></canvas></div>
+      </div>
+
+      <div class="sub-card">
+        <h3><svg viewBox="0 0 24 24"><use href="#i-sliders"/></svg>Lớp hiển thị thế giới 3D</h3>
+        <div class="w3-layers">
+          <label class="tog"><input type="checkbox" data-layer="splats" checked><span>Splat 3D (Môi trường)</span></label>
+          <label class="tog"><input type="checkbox" data-layer="road" checked><span>Mặt đường Atlas</span></label>
+          <label class="tog"><input type="checkbox" data-layer="path" checked><span>Vùng phanh &amp; Quỹ đạo</span></label>
+          <label class="tog"><input type="checkbox" data-layer="vectors" checked><span>Vector vận tốc</span></label>
+          <label class="tog"><input type="checkbox" data-layer="labels" checked><span>Nhãn 3D</span></label>
+          <label class="tog"><input type="checkbox" data-layer="pip" checked><span>Camera PiP</span></label>
+        </div>
+      </div>
+
+      <div class="sub-card">
+        <h3><svg viewBox="0 0 24 24"><use href="#i-activity"/></svg>Tổng quan chuyến đi</h3>
+        <div class="trip-grid" id="w3TripStats"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LIBRARY ============ -->
+<section class="view" id="view-library" hidden>
+  <div class="card">
+    <div class="card-head"><h2><svg viewBox="0 0 24 24"><use href="#i-upload"/></svg>Tải video lên để nhận diện &amp; dựng 3D</h2></div>
+    <div class="drop" id="drop">
+      <input type="file" id="fileInput" accept="video/*" hidden>
+      <div class="drop-ico"><svg viewBox="0 0 24 24"><use href="#i-upload"/></svg></div>
+      <p><b>Kéo thả video vào đây</b> hoặc <a href="#" id="pickFile">chọn file</a></p>
+      <p class="muted small">MP4 / MOV / AVI / MKV / WEBM · Tự động hiệu chỉnh chân trời, tăng cường thiếu sáng CLAHE, nhận diện Ensemble và tái tạo hành trình 3D</p>
+      <div class="drop-fields">
+        <input type="text" id="upTitle" placeholder="Tên video (tuỳ chọn)">
+        <input type="text" id="upLoc" placeholder="Địa điểm, ví dụ: Cầu Giấy, Hà Nội (tuỳ chọn)">
+        <select id="upMode" title="Chế độ nhận diện">
+          <option value="ensemble" selected>Ensemble VN-YOLO11s + YOLO11l (Tốt nhất cho video mới)</option>
+          <option value="fast">Nhanh · VN-YOLO11s</option>
+        </select>
+      </div>
+      <div class="upload-progress" id="upProg" hidden><div class="bar"><i id="upBar"></i></div><span id="upText"></span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2><svg viewBox="0 0 24 24"><use href="#i-db"/></svg>Thư viện video</h2><span class="muted small" id="libCount"></span></div>
+    <div class="lib-grid" id="libGrid"></div>
+  </div>
+</section>
+
+<!-- ============ MODEL ============ -->
+<section class="view" id="view-model" hidden>
+  <div class="card"><div class="card-head"><h2><svg viewBox="0 0 24 24"><use href="#i-chart"/></svg>Mô hình nhận diện</h2></div>
+    <div id="modelBody" class="model-body"></div>
+  </div>
+</section>
+
+<!-- ============ ABOUT ============ -->
+<section class="view" id="view-about" hidden>
+  <div class="card about">
+    <div class="card-head"><h2><svg viewBox="0 0 24 24"><use href="#i-info"/></svg>Về hệ thống &amp; Kiến trúc nâng cấp</h2></div>
+    <div class="pipeline six">
+      <div class="step"><b>1</b><h4>Tự hiệu chỉnh &amp; CLAHE</h4><p>Tự tìm đường chân trời, vùng nắp ca-pô và tự động cân bằng sáng LAB-CLAHE cho video tối/ngược sáng.</p></div>
+      <div class="step"><b>2</b><h4>Nhận diện Ensemble</h4><p>Kết hợp VN-YOLO11s (xe máy/đô thị VN) + YOLO11l (xe tải, đèn GT, biển báo, video lạ) qua Weighted Boxes Fusion.</p></div>
+      <div class="step"><b>3</b><h4>Theo dõi &amp; Ổn định lớp</h4><p>ByteTrack gán ID liên tục kèm bỏ phiếu đa số theo thời gian giúp loại bỏ nhấp nháy nhãn.</p></div>
+      <div class="step"><b>4</b><h4>Odometry &amp; Thế giới 3D</h4><p>Optical Flow nền ước lượng vận tốc, góc lái, quỹ đạo hành trình 3D và trích xuất đám mây điểm RGB (Splat) theo phong cách DashSplat.</p></div>
+      <div class="step"><b>5</b><h4>Phân tích ADAS</h4><p>Khoảng cách lai (kích thước + mặt đất), TTC, phát hiện xe tạt đầu (cut-in) và vùng phanh động.</p></div>
+      <div class="step"><b>6</b><h4>Gợi ý hành vi tự hành</h4><p>Tổng hợp điểm an toàn 0–100 và trạng thái điều khiển (Giữ làn, Giảm tốc, Phanh khẩn, Chờ đèn đỏ).</p></div>
+    </div>
+    <div class="note">
+      <b>Lưu ý:</b> Hệ thống chỉ dùng 1 camera hành trình (monocular) không có LiDAR/GPS/CAN-bus, nên vận tốc, quỹ đạo 3D và khoảng cách là ước lượng thị giác phục vụ trực quan hoá và mô phỏng ADAS.
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<!-- icon sprite (lucide-style strokes) -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17h14M6 17v2M18 17v2M3 13l2-6a2 2 0 0 1 2-1.4h10A2 2 0 0 1 19 7l2 6v4H3z"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 22V12"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M8 17V10M13 17V6M18 17v-4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m10.3 3.9-8.2 14A2 2 0 0 0 3.8 21h16.4a2 2 0 0 0 1.7-3.1l-8.2-14a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-nav" viewBox="0 0 24 24"><path d="m3 11 19-9-9 19-2-8z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m6 4 14 8-14 8z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 4h3v16H7zM14 4h3v16h-3z"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="8" y="8" width="8" height="8" rx="1"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></symbol>
+    <symbol id="i-lane" viewBox="0 0 24 24"><path d="M4 21 9 3M20 21 15 3M12 6v2M12 11v2M12 16v2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4M12 16h.01"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+    <symbol id="i-radar" viewBox="0 0 24 24"><path d="M19.07 4.93A10 10 0 1 0 22 12M16.24 7.76A6 6 0 1 0 18 12"/><path d="m12 12 7-7"/><circle cx="12" cy="12" r="1.5"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+    <!-- class icons -->
+    <symbol id="c-person" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="m9 22 1.5-7L8 12l1-5h6l1 5M14.5 22 13 15M10.5 15h3"/></symbol>
+    <symbol id="c-bicycle" viewBox="0 0 24 24"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M15 6h2l1.5 11M5.5 17l4-8h6l-3.5 8H5.5M9 6h3"/></symbol>
+    <symbol id="c-car" viewBox="0 0 24 24"><path d="M5 17h14M3 13l2-6a2 2 0 0 1 2-1.4h10A2 2 0 0 1 19 7l2 6v4H3zM6 17v2M18 17v2M3 11h18"/></symbol>
+    <symbol id="c-motorcycle" viewBox="0 0 24 24"><circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="M5 17h6l3-6h-4M14 6h3l2 11M10 11 8 8H5"/></symbol>
+    <symbol id="c-bus" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="15" rx="2"/><path d="M4 11h16M8 18v3M16 18v3M8 14.5h.01M16 14.5h.01"/></symbol>
+    <symbol id="c-truck" viewBox="0 0 24 24"><path d="M2 5h12v11H2zM14 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+    <symbol id="c-traffic_light" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/></symbol>
+    <symbol id="c-stop_sign" viewBox="0 0 24 24"><path d="M7.9 2h8.2L22 7.9v8.2L16.1 22H7.9L2 16.1V7.9z"/><path d="M8 12h8"/></symbol>
+  </defs>
+</svg>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="world3d.js"></script>
+<script>window.STATIC_MODE = true;</script>
+<script src="app.js"></script>
+</body>
+</html>
+

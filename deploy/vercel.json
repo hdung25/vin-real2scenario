@@ -1,0 +1,22 @@
+{
+ "headers": [
+  {
+   "source": "/media/(.*)",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "public, max-age=86400"
+    }
+   ]
+  },
+  {
+   "source": "/(index.html|app.js|world3d.js|styles.css)?",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-cache"
+    }
+   ]
+  }
+ ]
+}
