@@ -2,12 +2,12 @@
 /* Realistic DashSplat-inspired 3D World Reconstruction & 1:1 Synced ADAS Viewer (Three.js) */
 (function () {
   const PLANNER = [
-    { vi: "Giữ làn", col: "#16a34a", bg: "#ecfdf3", hex: 0x16a34a },
-    { vi: "Giảm tốc", col: "#d97706", bg: "#fff7e8", hex: 0xd97706 },
-    { vi: "Phanh khẩn cấp", col: "#e11d48", bg: "#fff1f3", hex: 0xe11d48 },
-    { vi: "Chờ đèn đỏ", col: "#e11d48", bg: "#fff1f3", hex: 0xe11d48 },
-    { vi: "Cảnh báo tạt đầu", col: "#d97706", bg: "#fff7e8", hex: 0xd97706 },
-    { vi: "Chuyển hướng", col: "#2563eb", bg: "#eef4ff", hex: 0x2563eb },
+    { vi: "Giữ làn", col: "#0ea5e9", bg: "rgba(14,165,233,0.16)", hex: 0x0ea5e9 },
+    { vi: "Giảm tốc", col: "#f59e0b", bg: "rgba(245,158,11,0.16)", hex: 0xf59e0b },
+    { vi: "Phanh khẩn cấp", col: "#f43f5e", bg: "rgba(244,63,94,0.18)", hex: 0xf43f5e },
+    { vi: "Chờ đèn đỏ", col: "#f43f5e", bg: "rgba(244,63,94,0.18)", hex: 0xf43f5e },
+    { vi: "Cảnh báo tạt đầu", col: "#f59e0b", bg: "rgba(245,158,11,0.16)", hex: 0xf59e0b },
+    { vi: "Chuyển hướng", col: "#38bdf8", bg: "rgba(56,189,248,0.16)", hex: 0x38bdf8 },
   ];
 
   const CLS_HEX = [0x9333ea, 0x0891b2, 0x3b82f6, 0xf97316, 0x2563eb, 0xd97706, 0xfacc15, 0xef4444];
@@ -78,16 +78,16 @@
     const c = document.createElement("canvas");
     c.width = 256; c.height = 256;
     const g = c.getContext("2d");
-    g.fillStyle = "#64748b";
+    g.fillStyle = "#161b24";
     g.fillRect(0, 0, 256, 256);
-    // Fine realistic asphalt grain
+    // Fine dark automotive asphalt grain
     const img = g.getImageData(0, 0, 256, 256);
     const d = img.data;
     for (let i = 0; i < d.length; i += 4) {
-      const n = (Math.random() - 0.5) * 20;
-      d[i] = Math.min(255, Math.max(0, 96 + n));
-      d[i + 1] = Math.min(255, Math.max(0, 106 + n));
-      d[i + 2] = Math.min(255, Math.max(0, 120 + n));
+      const n = (Math.random() - 0.5) * 14;
+      d[i] = Math.min(255, Math.max(0, 24 + n));
+      d[i + 1] = Math.min(255, Math.max(0, 29 + n));
+      d[i + 2] = Math.min(255, Math.max(0, 38 + n));
       d[i + 3] = 255;
     }
     g.putImageData(img, 0, 0);
@@ -102,10 +102,10 @@
     c.width = 16; c.height = 256;
     const g = c.getContext("2d");
     const gr = g.createLinearGradient(0, 0, 0, 256);
-    gr.addColorStop(0.0, "#7ab8f5");
-    gr.addColorStop(0.45, "#cce2fa");
-    gr.addColorStop(0.54, "#eef4fc");
-    gr.addColorStop(1.0, "#dce6f2");
+    gr.addColorStop(0.0, "#05070b");
+    gr.addColorStop(0.45, "#0b1018");
+    gr.addColorStop(0.56, "#141b26");
+    gr.addColorStop(1.0, "#0c1017");
     g.fillStyle = gr;
     g.fillRect(0, 0, 16, 256);
     const tex = new THREE.CanvasTexture(c);
@@ -148,8 +148,8 @@
     W3.liveRoadTex.magFilter = THREE.LinearFilter;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xdce9f8);
-    scene.fog = new THREE.Fog(0xdce9f8, 72, 230);
+    scene.background = new THREE.Color(0x0b0f17);
+    scene.fog = new THREE.Fog(0x0b0f17, 52, 185);
 
     const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.2, 360);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -157,7 +157,7 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 1.15;
     container.prepend(renderer.domElement);
 
     // Sky dome
@@ -168,10 +168,10 @@
     scene.add(sky);
     W3.skyMesh = sky;
 
-    // Realistic daylight lighting
-    const hemi = new THREE.HemisphereLight(0xf0f7ff, 0x94a3b8, 0.92);
+    // Dark industrial automotive studio lighting
+    const hemi = new THREE.HemisphereLight(0xcbd5e1, 0x1e293b, 0.78);
     scene.add(hemi);
-    const dir = new THREE.DirectionalLight(0xfffbeb, 1.05);
+    const dir = new THREE.DirectionalLight(0xe2e8f0, 1.15);
     dir.position.set(24, 54, 18);
     dir.castShadow = true;
     dir.shadow.mapSize.set(1024, 1024);
@@ -183,10 +183,10 @@
     scene.add(dir);
     W3.sunLight = dir;
 
-    // Ground terrain (soft urban sidewalk/grass tone instead of sterile grid)
+    // Ground terrain (deep obsidian)
     const gnd = new THREE.Mesh(
       new THREE.PlaneGeometry(2400, 2400),
-      new THREE.MeshLambertMaterial({ color: 0xdbe5ef })
+      new THREE.MeshLambertMaterial({ color: 0x0d121a })
     );
     gnd.rotation.x = -Math.PI / 2;
     gnd.position.y = -0.08;
@@ -194,11 +194,11 @@
     scene.add(gnd);
     W3.groundMesh = gnd;
 
-    // Very subtle reference grid
-    const grid = new THREE.GridHelper(220, 44, 0xc2d0e0, 0xd0dce9);
+    // Subtle dark spatial reference grid
+    const grid = new THREE.GridHelper(220, 44, 0x1e293b, 0x151c27);
     grid.position.y = -0.06;
     grid.material.transparent = true;
-    grid.material.opacity = 0.45;
+    grid.material.opacity = 0.55;
     scene.add(grid);
     W3.gridHelper = grid;
 
@@ -303,14 +303,23 @@
       g.add(bl);
     }
 
-    // Subtle LiDAR perception ground ring
-    const ringGeo = new THREE.RingGeometry(2.5, 2.7, 48);
+    // Subtle perception ground ring (Signal Cyan-Blue)
+    const ringGeo = new THREE.RingGeometry(2.5, 2.72, 48);
     ringGeo.rotateX(-Math.PI / 2);
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0x2563eb, transparent: true, opacity: 0.28, side: THREE.DoubleSide });
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.34, side: THREE.DoubleSide });
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.position.y = 0.06;
     g.add(ring);
     W3.egoLidarRing = ring;
+
+    // Motorbike proximity pressure ring (VN urban traffic indicator)
+    const mRingGeo = new THREE.RingGeometry(4.2, 4.55, 48);
+    mRingGeo.rotateX(-Math.PI / 2);
+    const mRingMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false });
+    const mRing = new THREE.Mesh(mRingGeo, mRingMat);
+    mRing.position.y = 0.05;
+    g.add(mRing);
+    W3.egoMotoRing = mRing;
 
     // Live projected real dashcam road texture directly ahead of ego car (z = 2.6m .. 34m, width = 11.2m matching 3 lanes)
     // In Three.js local ego frame: +Z is forward, -X is RIGHT, +X is LEFT.
@@ -342,7 +351,7 @@
     }
     pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
     pGeo.setIndex(pIdx);
-    const pMat = new THREE.MeshBasicMaterial({ color: 0x16a34a, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false });
+    const pMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false });
     const pMesh = new THREE.Mesh(pGeo, pMat);
     pMesh.position.y = 0.055;
     g.add(pMesh);
@@ -929,7 +938,7 @@
     const cy = Math.cos(eyaw), sy = Math.sin(eyaw);
 
     const visibleLabels = [];
-    let inLaneCount = 0, shownCount = 0, totalVehicles = 0;
+    let inLaneCount = 0, shownCount = 0, totalVehicles = 0, nearMotos = 0;
 
     for (const d of (f?.d || [])) {
       const cls = d[R.c];
@@ -939,6 +948,7 @@
       if (dist > 68) continue;
       shownCount++;
       if (d[R.lane]) inLaneCount++;
+      if (cls === 3 && dist < 16) nearMotos++;
 
       const id = d[R.id] >= 0 ? d[R.id] : `tmp_${cls}_${Math.round(d[R.x1] * 50)}`;
       const latX = computeLateralMetres(d, f, W3.meta?.corridor, vpX, W_vid, focal);
@@ -982,6 +992,10 @@
       } else {
         ag.bodyMat.color.setRGB(ag.rgb[0] / 255, ag.rgb[1] / 255, ag.rgb[2] / 255);
       }
+      // Distance uncertainty fade: objects farther than 28m gently fade to reflect monocular depth uncertainty
+      const fadeAlpha = dist > 28 ? Math.max(0.35, 1 - (dist - 28) / 48) : 1.0;
+      ag.bodyMat.transparent = fadeAlpha < 0.99;
+      ag.bodyMat.opacity = fadeAlpha;
 
       // Ground halo for risk / cut-in / in-lane lead
       ag.halo.visible = risk > 0 || cutin > 0;
@@ -1005,15 +1019,23 @@
       }
 
       if (W3.layers.labels && dist < 42) {
+        const errM = Math.max(0.5, Math.round(dist * 0.14 * 2) / 2);
         visibleLabels.push({
           dist,
           pos: new THREE.Vector3(ag.group.position.x, ag.height + 0.48, ag.group.position.z),
-          text: `${d[R.id] >= 0 ? "#" + String(d[R.id]).padStart(3, "0") + " " : ""}${CLS_VI[cls]} · ${dist.toFixed(1)}m${cutin ? " ⚠Tạt đầu" : ""}`,
-          col: risk === 2 ? "#e11d48" : (risk === 1 || cutin) ? "#d97706" : d[R.lane] ? "#2563eb" : "#0f172a",
+          text: `${d[R.id] >= 0 ? "#" + String(d[R.id]).padStart(3, "0") + " " : ""}${CLS_VI[cls]} · ${dist.toFixed(1)}±${errM}m${cutin ? " ⚠Tạt đầu" : ""}`,
+          col: risk === 2 ? "#f43f5e" : (risk === 1 || cutin) ? "#f59e0b" : d[R.lane] ? "#0ea5e9" : "#141922",
         });
       }
     }
-    W3.syncStats = { inLane: inLaneCount, shown: shownCount, totalFrame: totalVehicles };
+    W3.syncStats = { inLane: inLaneCount, shown: shownCount, totalFrame: totalVehicles, nearMotos };
+    // Animate motorbike proximity pressure ring around ego vehicle
+    if (W3.egoMotoRing) {
+      const mRatio = Math.min(1, nearMotos / 6);
+      W3.egoMotoRing.material.opacity = nearMotos > 0 ? (0.15 + mRatio * 0.45) * (0.78 + 0.22 * Math.sin(W3.clock * 6)) : 0;
+      const ms = 1 + mRatio * 0.25;
+      W3.egoMotoRing.scale.set(ms, ms, 1);
+    }
 
     // Hide stale agents
     for (const [id, ag] of W3.agents.entries()) {
@@ -1083,17 +1105,17 @@
       }
       placed.push([x1, y1, x1 + tw, y1 + th]);
 
-      const isNeutral = lb.col === "#0f172a";
-      ctx.fillStyle = isNeutral ? "rgba(255,255,255,0.92)" : lb.col;
+      const isNeutral = lb.col === "#141922";
+      ctx.fillStyle = isNeutral ? "rgba(15, 20, 29, 0.88)" : lb.col;
       ctx.beginPath();
-      ctx.roundRect(x1, y1, tw, th, 6);
+      ctx.roundRect(x1, y1, tw, th, 5);
       ctx.fill();
       if (isNeutral) {
-        ctx.strokeStyle = "rgba(15,23,42,0.16)";
+        ctx.strokeStyle = "rgba(255,255,255,0.14)";
         ctx.lineWidth = 1;
         ctx.stroke();
       }
-      ctx.fillStyle = isNeutral ? "#0f172a" : "#ffffff";
+      ctx.fillStyle = "#f8fafc";
       ctx.fillText(lb.text, x1 + 6, y1 + 13.5);
     }
   }
@@ -1127,7 +1149,7 @@
     const X = (x) => W / 2 - (x - cx) * sc;
     const Y = (z) => H / 2 - (z - cz) * sc;
 
-    g.strokeStyle = "#cbd5e1";
+    g.strokeStyle = "#263142";
     g.lineWidth = 4;
     g.lineCap = "round";
     g.beginPath();
@@ -1137,7 +1159,7 @@
     }
     g.stroke();
 
-    g.strokeStyle = "#2563eb";
+    g.strokeStyle = "#0ea5e9";
     g.lineWidth = 4;
     g.beginPath();
     for (let i = 0; i <= fi; i += 4) {
@@ -1146,7 +1168,7 @@
     }
     g.stroke();
 
-    g.fillStyle = "#e11d48";
+    g.fillStyle = "#f43f5e";
     for (let i = 0; i < poses.length; i += 10) {
       if (poses[i][5] === 2) {
         g.beginPath();
@@ -1157,15 +1179,15 @@
 
     const p = poses[fi];
     const ex = X(p[0]), ey = Y(p[1]), yaw = -p[2];
-    g.fillStyle = "rgba(37,99,235,0.22)";
+    g.fillStyle = "rgba(14,165,233,0.24)";
     g.beginPath();
     g.moveTo(ex, ey);
     g.arc(ex, ey, 16, -Math.PI / 2 + yaw - 0.45, -Math.PI / 2 + yaw + 0.45);
     g.closePath();
     g.fill();
 
-    g.fillStyle = "#2563eb";
-    g.strokeStyle = "#ffffff";
+    g.fillStyle = "#0ea5e9";
+    g.strokeStyle = "#f8fafc";
     g.lineWidth = 2;
     g.beginPath();
     g.arc(ex, ey, 5.5, 0, Math.PI * 2);

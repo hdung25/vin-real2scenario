@@ -5,34 +5,45 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const CLS = [
   { key: "person", vi: "Người đi bộ", color: "#a855f7" },
   { key: "bicycle", vi: "Xe đạp", color: "#06b6d4" },
-  { key: "car", vi: "Ô tô", color: "#22c55e" },
+  { key: "car", vi: "Ô tô", color: "#10b981" },
   { key: "motorcycle", vi: "Xe máy", color: "#f97316" },
-  { key: "bus", vi: "Xe buýt", color: "#3b82f6" },
+  { key: "bus", vi: "Xe buýt", color: "#0ea5e9" },
   { key: "truck", vi: "Xe tải", color: "#eab308" },
-  { key: "traffic_light", vi: "Đèn giao thông", color: "#facc15" },
-  { key: "stop_sign", vi: "Biển báo", color: "#ef4444" },
+  { key: "traffic_light", vi: "Đèn GT", color: "#facc15" },
+  { key: "stop_sign", vi: "Biển báo*", color: "#f43f5e" },
 ];
 const RIDER = { vi: "Người lái", color: "#c084fc" };
-const LIGHT = { 1: ["đỏ", "#ef4444"], 2: ["vàng", "#f59e0b"], 3: ["xanh", "#22c55e"] };
-const LEVEL_TXT = ["Thấp", "Trung bình", "Cao"];
+const LIGHT = { 1: ["đỏ", "#f43f5e"], 2: ["vàng", "#f59e0b"], 3: ["xanh", "#10b981"] };
 const EV_STYLE = {
-  danger: ["i-alert", "#e11d48", "#ffe4e9"], cutin: ["i-alert", "#d97706", "#fff7e8"],
-  person: ["c-person", "#9333ea", "#f3e8ff"],
-  light: ["c-traffic_light", "#16a34a", "#dcfce7"], sign: ["c-stop_sign", "#e11d48", "#ffe4e9"],
-  bus: ["c-bus", "#2563eb", "#dbeafe"], truck: ["c-truck", "#b45309", "#fef3c7"],
-  lead: ["c-car", "#2563eb", "#dbeafe"],
+  danger: ["i-alert", "#f43f5e"], cutin: ["i-alert", "#f59e0b"],
+  person: ["c-person", "#a855f7"], light: ["c-traffic_light", "#10b981"],
+  sign: ["c-stop_sign", "#f43f5e"], bus: ["c-bus", "#0ea5e9"],
+  truck: ["c-truck", "#eab308"], lead: ["c-car", "#0ea5e9"],
 };
-// row indices in frames.json
 const R = { id: 0, c: 1, conf: 2, x1: 3, y1: 4, x2: 5, y2: 6, dist: 7, risk: 8, rider: 9, light: 10, closing: 11, lane: 12, vx: 13, cutin: 14 };
+const DENS = [
+  { vi: "Ô tô", color: "#10b981", k: [2] }, { vi: "Xe máy", color: "#f97316", k: [3] },
+  { vi: "Người đi bộ", color: "#a855f7", k: [0] }, { vi: "Xe buýt/tải", color: "#0ea5e9", k: [4, 5] },
+];
 
-const S = { videos: [], meta: null, frames: null, world3d: null, fps: 30, cur: -1, lastPanel: 0, evIdx: -1, pollers: {}, view: "monitor" };
-const video = $("#video"), overlay = $("#overlay"), ctx = overlay.getContext("2d");
+const S = {
+  videos: [], meta: null, frames: null, world3d: null,
+  fps: 30, cur: -1, lastPanel: 0, lastMap: 0, evIdx: -1,
+  pollers: {}, view: "driver", layout: "split",
+  route: null, cumDist: [], totalDistM: 1,
+  tsSeries: null,
+};
+
+const video = $("#video");
+const overlay = $("#overlay"), ctx = overlay.getContext("2d");
+const drvCamCanvas = $("#drvCamCanvas"), drvCamCtx = drvCamCanvas.getContext("2d");
 
 const fmtT = (s) => { s = Math.max(0, s || 0); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`; };
 const fmtTms = (s) => `${fmtT(s)}.${String(Math.floor((s % 1) * 10))}`;
 const icon = (id, color) => `<svg viewBox="0 0 24 24" style="${color ? `color:${color}` : ""}"><use href="#${id}"/></svg>`;
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-// STATIC_MODE (Vercel build): results are pre-computed JSON files, no backend / upload.
+const errOf = (dist) => Math.max(0.5, Math.round(dist * 0.14 * 2) / 2);
+
 const STATIC = !!window.STATIC_MODE;
 function staticPath(p) {
   let m;
@@ -45,35 +56,154 @@ function staticPath(p) {
 }
 const api = (p, o) => fetch(STATIC ? staticPath(p) : p, o).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
 
-function toast(msg, ms = 3500) {
+function toast(msg, ms = 3200) {
   const t = $("#toast"); t.textContent = msg; t.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), ms);
 }
 
-/* ================= routing ================= */
+function downloadFile(filename, content, mime = "application/json") {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+/* ================= SATELLITE MAP (MapLibre GL JS + Esri World Imagery) ================= */
+const SatMap = (function () {
+  let map = null, marker = null, markerEl = null, ready = false, pendingRoute = null;
+
+  function init() {
+    if (map || typeof maplibregl === "undefined") return;
+    const el = $("#satMap");
+    if (!el) return;
+    map = new maplibregl.Map({
+      container: el,
+      attributionControl: false,
+      style: {
+        version: 8,
+        sources: {
+          "esri-sat": {
+            type: "raster",
+            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256,
+            maxzoom: 19,
+          },
+          "esri-labels": {
+            type: "raster",
+            tiles: ["https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}"],
+            tileSize: 256,
+            maxzoom: 19,
+          },
+        },
+        layers: [
+          { id: "sat-base", type: "raster", source: "esri-sat" },
+          { id: "sat-roads", type: "raster", source: "esri-labels", paint: { "raster-opacity": 0.72 } },
+        ],
+      },
+      center: [105.8414, 20.9672],
+      zoom: 16.4,
+      pitch: 52,
+      bearing: 0,
+    });
+
+    markerEl = document.createElement("div");
+    markerEl.className = "ego-marker";
+    markerEl.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 2L20 21L12 16.5L4 21Z" fill="#0ea5e9" stroke="#ffffff" stroke-width="1.8"/></svg>`;
+    marker = new maplibregl.Marker({ element: markerEl, rotationAlignment: "map" }).setLngLat([105.8414, 20.9672]).addTo(map);
+
+    map.on("load", () => {
+      ready = true;
+      if (pendingRoute) setRoute(pendingRoute);
+    });
+  }
+
+  function setRoute(prep) {
+    pendingRoute = prep;
+    if (!map || !ready || !prep) return;
+    const geojson = {
+      type: "Feature",
+      geometry: { type: "LineString", coordinates: prep.coords },
+    };
+    if (map.getSource("lan-route")) {
+      map.getSource("lan-route").setData(geojson);
+    } else {
+      map.addSource("lan-route", { type: "geojson", data: geojson });
+      map.addLayer({
+        id: "lan-route-glow",
+        type: "line",
+        source: "lan-route",
+        layout: { "line-join": "round", "line-cap": "round" },
+        paint: { "line-color": "#0ea5e9", "line-width": 10, "line-opacity": 0.25 },
+      });
+      map.addLayer({
+        id: "lan-route-line",
+        type: "line",
+        source: "lan-route",
+        layout: { "line-join": "round", "line-cap": "round" },
+        paint: { "line-color": "#38bdf8", "line-width": 4.5, "line-opacity": 0.95 },
+      });
+    }
+    const start = window.LanRouteHelper.sampleAt(prep, 0);
+    if (start) {
+      marker.setLngLat([start.lng, start.lat]);
+      map.jumpTo({ center: [start.lng, start.lat], zoom: 16.5, pitch: 52, bearing: start.bearing });
+    }
+  }
+
+  function update(sample) {
+    if (!map || !ready || !sample) return;
+    marker.setLngLat([sample.lng, sample.lat]);
+    marker.setRotation(sample.bearing);
+    map.easeTo({
+      center: [sample.lng, sample.lat],
+      bearing: sample.bearing,
+      duration: 280,
+      easing: (t) => t,
+    });
+  }
+
+  function resize() { if (map) setTimeout(() => map.resize(), 40); }
+  return { init, setRoute, update, resize };
+})();
+
+/* ================= ROUTING ================= */
 function route() {
-  const [, view = "monitor", id] = location.hash.split("/");
+  let [, view = "driver", id] = location.hash.split("/");
+  if (view === "monitor") view = "engineer";
+  if (view === "world3d") view = "driver";
+  if (view === "about") view = "pipeline";
+  if (!["driver", "engineer", "library", "model", "pipeline"].includes(view)) view = "driver";
+
   S.view = view;
   $$(".view").forEach((v) => (v.hidden = v.id !== `view-${view}`));
-  $$(".nav-item").forEach((a) => a.classList.toggle("active", a.dataset.view === view));
-  window.World3D?.setActive(view === "world3d");
-  if (view === "monitor" || view === "world3d") {
+  $$(".nav-pill").forEach((a) => a.classList.toggle("active", a.dataset.view === view));
+  $("#playbackDock").hidden = view !== "driver" && view !== "engineer";
+  window.World3D?.setActive(view === "driver" && S.layout !== "cam2d");
+
+  if (view === "driver" || view === "engineer") {
     const target = id || S.meta?.id || S.videos.find((v) => v.status === "ready")?.id;
-    if (view === "world3d" && window.World3D) {
-      World3D.init($("#w3Stage"), $("#w3Labels"));
+    if (view === "driver") {
+      if (window.World3D) World3D.init($("#w3Stage"), $("#w3Labels"));
+      SatMap.init();
+      SatMap.resize();
     }
     if (target && target !== S.meta?.id) loadVideo(target);
     else if (S.meta) {
-      if (view === "monitor") resize();
-      else { World3D?.resize(); syncWorld3DUI(); }
+      resize();
+      if (view === "driver") { World3D?.resize(); SatMap.resize(); }
+      else drawAt(true);
     }
-  } else video.pause();
-  if (view === "library") { renderLibrary(); if (!STATIC) refreshVideos().then(renderLibrary); }
+  } else {
+    video.pause();
+  }
+  if (view === "library") { renderLibrary(); renderScenarios(); if (!STATIC) refreshVideos().then(renderLibrary); }
   if (view === "model") renderModel();
 }
 window.addEventListener("hashchange", route);
 
-/* ================= video list ================= */
+/* ================= VIDEO LIST & LOADING ================= */
 async function refreshVideos() {
   S.videos = await api("/api/videos");
   const sel = $("#videoSelect");
@@ -82,24 +212,62 @@ async function refreshVideos() {
     `<option value="${v.id}" ${v.status !== "ready" ? "disabled" : ""}>${esc(v.title)}${v.status === "processing" ? " (đang xử lý…)" : ""}</option>`).join("");
   if (curId) sel.value = curId;
   const busy = S.videos.filter((v) => v.status === "processing").length;
-  setStatus(busy ? "amber" : "green", busy ? `Đang phân tích (${busy})` : STATIC ? "Bản demo" : "Sẵn sàng");
-  if (busy && !refreshVideos._t) refreshVideos._t = setTimeout(() => { refreshVideos._t = null; refreshVideos().then(() => { if (!$("#view-library").hidden) renderLibrary(); }); }, 2000);
+  setStatus(busy ? "amber" : "green", busy ? `Đang phân tích (${busy})` : STATIC ? "Bản demo tĩnh" : "Sẵn sàng");
+  if (busy && !refreshVideos._t) {
+    refreshVideos._t = setTimeout(() => {
+      refreshVideos._t = null;
+      refreshVideos().then(() => { if (!$("#view-library").hidden) renderLibrary(); });
+    }, 2000);
+  }
   return S.videos;
 }
+
 function setStatus(kind, text) {
-  const p = $("#sysStatus"); p.className = `pill pill-${kind}`; p.lastElementChild.textContent = text;
+  const p = $("#sysStatus");
+  p.className = `status-dot ${kind}`;
+  p.lastElementChild.textContent = text;
 }
+
 $("#videoSelect").addEventListener("change", (e) => {
-  const base = S.view === "world3d" ? "#/world3d/" : "#/monitor/";
+  const base = S.view === "engineer" ? "#/engineer/" : "#/driver/";
   location.hash = `${base}${e.target.value}`;
 });
-$("#uploadBtnTop").addEventListener("click", () => { location.hash = "#/library"; setTimeout(() => $("#fileInput").click(), 50); });
+$("#uploadBtnTop").addEventListener("click", () => { location.hash = "#/library"; setTimeout(() => $("#fileInput").click(), 60); });
 
-/* ================= load video ================= */
+function precomputeSeries(frames, world3d) {
+  const n = frames.length;
+  const speed = new Float32Array(n);
+  const steer = new Float32Array(n);
+  const safety = new Float32Array(n);
+  const motos = new Float32Array(n);
+  const cum = new Float32Array(n);
+  let distAcc = 0;
+  const poses = world3d?.poses || [];
+  for (let i = 0; i < n; i++) {
+    const f = frames[i];
+    const p = poses[i];
+    speed[i] = p ? p[3] : (f.ego?.[0] || 0);
+    steer[i] = p ? p[4] : (f.ego?.[1] || 0);
+    safety[i] = p ? p[6] : (f.ego?.[3] ?? 100);
+    let mc = 0;
+    for (const d of f.d) if (d[R.c] === 3) mc++;
+    motos[i] = mc;
+    if (i > 0 && p && poses[i - 1]) {
+      distAcc += Math.hypot(p[0] - poses[i - 1][0], p[1] - poses[i - 1][1]);
+    } else if (i > 0) {
+      distAcc += (speed[i] / 3.6) / S.fps;
+    }
+    cum[i] = distAcc;
+  }
+  S.cumDist = cum;
+  S.totalDistM = Math.max(1, distAcc);
+  S.tsSeries = { speed, steer, safety, motos };
+}
+
 async function loadVideo(id) {
   video.pause();
   S.frames = null; S.world3d = null; S.cur = -1; S.evIdx = -1;
-  $("#stageBusy").hidden = false; $("#busyText").textContent = "Đang tải video…"; $("#busyBar").style.width = "0";
+  $("#stageBusy").hidden = false; $("#busyText").textContent = "Đang tải dữ liệu…"; $("#busyBar").style.width = "0";
   const meta = await api(`/api/videos/${id}`);
   S.meta = meta;
   $("#videoSelect").value = id;
@@ -107,6 +275,7 @@ async function loadVideo(id) {
   const lc = $("#lightChip");
   if (meta.trip_stats?.lighting) { lc.textContent = meta.trip_stats.lighting; lc.hidden = false; } else lc.hidden = true;
   $("#stageEmpty").hidden = true;
+
   if (meta.status !== "ready") {
     $("#stageBusy").hidden = false;
     video.removeAttribute("src"); video.load();
@@ -121,15 +290,32 @@ async function loadVideo(id) {
   ]);
   S.frames = frames;
   S.world3d = world3d;
+  precomputeSeries(frames, world3d);
+
+  // Static route anchor for this video
+  const rawRoute = window.LAN_ROUTES?.[id] || window.LAN_ROUTES?.hanoi_city;
+  S.route = window.LanRouteHelper?.prepare(rawRoute) || null;
+  if (S.route) {
+    SatMap.setRoute(S.route);
+    $("#mapDest").textContent = S.route.destination;
+    $("#mapCity").textContent = S.route.roadName;
+  }
+
   video.src = `/media/${id}/video.mp4`;
   video.playbackRate = +$("#rate").value;
-  $("#hudRes").textContent = `${meta.width} × ${meta.height} · ${Math.round(S.fps)} FPS`;
-  $("#hudModel").textContent = meta.model?.split("·")[0].trim() || "YOLO";
+  $("#hudRes").textContent = `${meta.width}×${meta.height} · ${Math.round(S.fps)}fps`;
+  $("#hudModel").textContent = meta.model?.split("·")[0].trim() || "YOLO11";
+  $("#drvCamInfo").textContent = `${meta.title} · ${meta.width}×${meta.height}`;
+  $("#awClahe").textContent = `${meta.trip_stats?.enhanced_pct ?? 0}% khung`;
+  $("#w3DistBadge").textContent = meta.trip_stats ? `~${meta.trip_stats.total_dist_m} m` : "—";
+  $("#w3Empty").hidden = !!world3d;
+
   renderStatic();
+  renderScenarios();
+
   if (window.World3D) {
     World3D.init($("#w3Stage"), $("#w3Labels"));
     if (world3d) World3D.loadWorld(world3d, meta, frames);
-    syncWorld3DUI();
   }
   resize();
   video.play().catch(() => {});
@@ -147,348 +333,233 @@ async function pollBusy(id) {
   S.pollers.busy = setTimeout(() => pollBusy(id), 1200);
 }
 
-/* ================= static (per video) panels ================= */
+/* ================= STATIC PANELS ================= */
 function renderStatic() {
   const m = S.meta, ev = m.events || [];
-  // seek marks
   const marksHtml = ev.filter((e) => e.level > 0).map((e) =>
-    `<i style="left:${(e.t / m.duration) * 100}%;background:${e.level === 2 ? "#e11d48" : "#f59e0b"}"></i>`).join("");
+    `<i style="left:${(e.t / m.duration) * 100}%;background:${e.level === 2 ? "#f43f5e" : "#f59e0b"}"></i>`).join("");
   $("#seekMarks").innerHTML = marksHtml;
-  if ($("#w3SeekMarks")) $("#w3SeekMarks").innerHTML = marksHtml;
-  // timeline
   $("#evCount").textContent = `${ev.length} sự kiện`;
+
   $("#timeline").innerHTML = ev.length ? ev.map((e, i) => {
-    const [ic, col, bg] = EV_STYLE[e.kind] || EV_STYLE.lead;
-    const icn = e.kind === "lead" ? `c-${CLS[e.cls].key}` : ic;
+    const [, col] = EV_STYLE[e.kind] || EV_STYLE.lead;
     return `<div class="ev" data-i="${i}" data-t="${e.t}">
       <i class="dot" style="background:${col}"></i><time>${fmtTms(e.t)}</time>
-      <span class="ico" style="background:${bg}">${icon(icn, col)}</span>
       <div><b>${esc(e.title)}</b><span>${esc(e.detail)}</span></div></div>`;
   }).join("") : `<div class="empty">Chưa có sự kiện</div>`;
-  // snapshots
+
   $("#snaps").innerHTML = ev.length ? ev.map((e) => {
     const [, col] = EV_STYLE[e.kind] || EV_STYLE.lead;
     return `<div class="snap" data-t="${e.t}"><img loading="lazy" src="/media/${m.id}/${e.thumb}" alt="">
-      <div><b style="color:${e.level === 2 ? col : "inherit"}">${esc(CLS[e.cls].vi)}${e.dist ? ` · ${e.dist} m` : ""}</b><span>${fmtTms(e.t)}</span></div></div>`;
+      <div><b style="color:${e.level === 2 ? col : "inherit"}">${esc(CLS[e.cls].vi)}${e.dist ? ` · ${e.dist}m` : ""}</b><span>${fmtTms(e.t)}</span></div></div>`;
   }).join("") : `<div class="empty">Chưa có ảnh</div>`;
-  // alerts tab
+
   const lv = [0, 1, 2].map((l) => ev.filter((e) => e.level === l).length);
   $("#alertBadge").textContent = lv[2] + lv[1];
   $("#alertSummary").innerHTML = `
-    <div style="background:var(--red-50);color:var(--red)"><b>${lv[2]}</b><span>Nguy hiểm</span></div>
-    <div style="background:var(--amber-50);color:var(--amber)"><b>${lv[1]}</b><span>Chú ý</span></div>
-    <div style="background:var(--blue-50);color:var(--blue)"><b>${lv[0]}</b><span>Thông tin</span></div>`;
+    <div style="background:var(--red-soft);color:var(--red)"><b>${lv[2]}</b><span>Nguy hiểm</span></div>
+    <div style="background:var(--amber-soft);color:var(--amber)"><b>${lv[1]}</b><span>Chú ý</span></div>
+    <div style="background:var(--cyan-soft);color:var(--cyan)"><b>${lv[0]}</b><span>Thông tin</span></div>`;
   const sorted = [...ev].sort((a, b) => b.level - a.level || a.t - b.t);
   $("#alertList").innerHTML = sorted.length ? sorted.map((e) => `
-    <div class="alert-item l${e.level}" data-t="${e.t}">${icon(e.level === 2 ? "i-alert" : e.level === 1 ? "i-shield" : "i-info")}
+    <div class="alert-item" data-t="${e.t}">${icon(e.level === 2 ? "i-alert" : e.level === 1 ? "i-shield" : "i-info", e.level === 2 ? "#f43f5e" : e.level === 1 ? "#f59e0b" : "#0ea5e9")}
       <div><b>${esc(e.title)}</b><span>${esc(e.detail)}</span></div><time>${fmtTms(e.t)}</time></div>`).join("")
     : `<div class="empty">Không có cảnh báo</div>`;
-  // params
+
   const dangerSec = ((m.danger_frames || 0) / S.fps).toFixed(1);
   const ts = m.trip_stats || {};
   $("#paramList").innerHTML = [
     ["Video", m.title], ["Địa điểm", m.location], ["Độ phân giải", `${m.width} × ${m.height}`],
-    ["Tốc độ khung hình", `${Math.round(S.fps)} FPS · ${m.n_frames} khung`], ["Thời lượng", fmtT(m.duration)],
-    ["Mô hình", m.model], ["Thiết bị suy luận", `${m.device} · ${m.proc_fps} FPS`], ["Bộ theo dõi", "ByteTrack + Ổn định lớp"],
-    ["Ánh sáng / CLAHE", ts.lighting ? `${ts.lighting} (${ts.enhanced_pct ?? 0}% nâng sáng)` : "—"],
-    ["Quãng đường / An toàn", ts.total_dist_m != null ? `${ts.total_dist_m} m · Điểm ${ts.avg_safety}/100` : `${dangerSec} s nguy hiểm`],
-    ["Thời gian nguy hiểm", `${dangerSec} s`], ["Nguồn", m.source],
+    ["Khung hình", `${Math.round(S.fps)} FPS · ${m.n_frames} khung`], ["Mô hình", m.model],
+    ["Thiết bị suy luận", `${m.device} · ${m.proc_fps} FPS`], ["Ánh sáng / CLAHE", ts.lighting ? `${ts.lighting} (${ts.enhanced_pct ?? 0}%)` : "—"],
+    ["Quãng đường (ước lượng)", ts.total_dist_m != null ? `~${ts.total_dist_m} m · An toàn ${ts.avg_safety}/100` : "—"],
+    ["Thời gian nguy hiểm", `${dangerSec} s`], ["Nguồn clip", m.source],
   ].map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join("");
+
   const uq = m.unique || {}, mx = Math.max(1, ...Object.values(uq));
   $("#uniqueBars").innerHTML = CLS.map((c) => `<div class="row"><span>${c.vi}</span>
     <i style="width:${Math.max(2, ((uq[c.key] || 0) / mx) * 100)}%;background:${c.color}"></i><b>${uq[c.key] || 0}</b></div>`).join("");
-  // density legend
   $("#densityLegend").innerHTML = DENS.map((d) => `<span><i style="background:${d.color}"></i>${d.vi}</span>`).join("");
 }
 
-for (const sel of ["#timeline", "#snaps", "#alertList"]) {
-  $(sel).addEventListener("click", (e) => {
+function renderScenarios() {
+  const grid = $("#scenarioGrid");
+  if (!grid || !S.meta) return;
+  const crits = (S.meta.events || []).filter((e) => e.level >= 1);
+  grid.innerHTML = crits.length ? crits.map((e) => `
+    <div class="sc-card" data-t="${e.t}">
+      <img loading="lazy" src="/media/${S.meta.id}/${e.thumb}" alt="">
+      <div>
+        <b style="color:${e.level === 2 ? "#f43f5e" : "#f59e0b"}">${esc(e.title)}</b>
+        <span>${fmtTms(e.t)} · ${esc(e.detail)}</span>
+      </div>
+    </div>`).join("") : `<div class="empty">Chưa có tình huống nguy hiểm trong video này.</div>`;
+}
+
+for (const sel of ["#timeline", "#snaps", "#alertList", "#scenarioGrid"]) {
+  $(sel)?.addEventListener("click", (e) => {
     const el = e.target.closest("[data-t]"); if (!el) return;
-    video.currentTime = Math.max(0, +el.dataset.t - 0.2);
-    video.pause(); drawAt(true);
+    if (S.view === "library") location.hash = `#/engineer/${S.meta.id}`;
+    video.currentTime = Math.max(0, +el.dataset.t - 0.15);
+    video.pause();
+    drawAt(true);
   });
 }
 
-/* ================= overlay rendering ================= */
+/* ================= CANVAS & OVERLAY RENDERING ================= */
 let box = { x: 0, y: 0, w: 1, h: 1 };
-function resize() {
-  const st = $("#stage"), r = st.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-  overlay.width = r.width * dpr; overlay.height = r.height * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const vw = S.meta?.width || 16, vh = S.meta?.height || 9, sc = Math.min(r.width / vw, r.height / vh);
-  box = { w: vw * sc, h: vh * sc, x: (r.width - vw * sc) / 2, y: (r.height - vh * sc) / 2 };
-  sizeCanvas($("#bev")); sizeCanvas($("#density"));
-  drawAt(true);
-}
 function sizeCanvas(c) {
-  const r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-  c.width = Math.max(1, r.width * dpr); c.height = Math.max(1, r.height * dpr);
+  if (!c) return;
+  const r = c.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (!r.width || !r.height) return;
+  c.width = Math.max(1, Math.round(r.width * dpr));
+  c.height = Math.max(1, Math.round(r.height * dpr));
   c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
 }
+function resize() {
+  const st = $("#stage");
+  if (st && st.clientWidth > 0) {
+    const r = st.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    overlay.width = Math.round(r.width * dpr); overlay.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const vw = S.meta?.width || 16, vh = S.meta?.height || 9, sc = Math.min(r.width / vw, r.height / vh);
+    box = { w: vw * sc, h: vh * sc, x: (r.width - vw * sc) / 2, y: (r.height - vh * sc) / 2 };
+  }
+  sizeCanvas($("#bev"));
+  sizeCanvas($("#density"));
+  sizeCanvas($("#tsCanvas"));
+  sizeCanvas(drvCamCanvas);
+  if (S.frames) drawAt(true);
+}
 new ResizeObserver(() => resize()).observe($("#stage"));
+window.addEventListener("resize", () => { resize(); SatMap.resize(); });
 
 function frameIndex() {
   if (!S.frames) return -1;
   return Math.min(S.frames.length - 1, Math.max(0, Math.floor(video.currentTime * S.fps + 0.001)));
 }
 
-function drawAt(force) {
-  const i = frameIndex();
-  if (i < 0) { ctx.clearRect(0, 0, overlay.width, overlay.height); return; }
-  if (i === S.cur && !force) return;
-  S.cur = i;
-  const f = S.frames[i];
-  drawOverlay(f);
-  updateHud(f);
-  const now = performance.now();
-  if (force || now - S.lastPanel > 120) { S.lastPanel = now; updatePanels(i, f); }
-  updateSeek();
-}
+function rrect(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
 
-function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
-
-function drawOverlay(f) {
-  const W = overlay.width / (window.devicePixelRatio || 1), H = overlay.height / (window.devicePixelRatio || 1);
-  ctx.clearRect(0, 0, W, H);
-  const X = (v) => box.x + v * box.w, Y = (v) => box.y + v * box.h;
-  // ego lane corridor (dynamically curves with estimated steering)
-  if ($("#tgLane").checked && S.meta.corridor) {
-    const c = S.meta.corridor, risk = f.r;
-    const curve = f.ego?.[4] || 0;
-    const col = risk === 2 ? "225,29,72" : risk === 1 ? "245,158,11" : "34,197,94";
-    const g = ctx.createLinearGradient(0, Y(1), 0, Y(c.ty));
-    g.addColorStop(0, `rgba(${col},.38)`); g.addColorStop(1, `rgba(${col},0.02)`);
-    const tlx = X(c.tl + curve), trx = X(c.tr + curve), ty = Y(c.ty);
-    const midY = (Y(1) + ty) / 2;
-    const ctrlL = X((c.bl + c.tl) / 2 + curve * 0.25), ctrlR = X((c.br + c.tr) / 2 + curve * 0.25);
-    ctx.beginPath();
-    ctx.moveTo(X(c.bl), Y(1));
-    ctx.quadraticCurveTo(ctrlL, midY, tlx, ty);
-    ctx.lineTo(trx, ty);
-    ctx.quadraticCurveTo(ctrlR, midY, X(c.br), Y(1));
-    ctx.closePath();
-    ctx.fillStyle = g; ctx.fill();
-    ctx.lineWidth = 4; ctx.strokeStyle = `rgba(${col},.95)`; ctx.shadowColor = `rgba(${col},.8)`; ctx.shadowBlur = 10;
-    ctx.beginPath();
-    ctx.moveTo(X(c.bl), Y(1)); ctx.quadraticCurveTo(ctrlL, midY, tlx, ty);
-    ctx.moveTo(X(c.br), Y(1)); ctx.quadraticCurveTo(ctrlR, midY, trx, ty);
-    ctx.stroke();
-    ctx.shadowBlur = 0;
+function draw2DScene(targetCtx, W, H, drawBox, f, opts = {}) {
+  targetCtx.clearRect(0, 0, W, H);
+  if (video.readyState >= 2) {
+    targetCtx.drawImage(video, drawBox.x, drawBox.y, drawBox.w, drawBox.h);
   }
-  const showRider = $("#tgRider").checked, showLabel = $("#tgLabel").checked;
+  const X = (v) => drawBox.x + v * drawBox.w, Y = (v) => drawBox.y + v * drawBox.h;
+  if (opts.lane && S.meta?.corridor) {
+    const c = S.meta.corridor, risk = f.r, curve = f.ego?.[4] || 0;
+    const col = risk === 2 ? "244,63,94" : risk === 1 ? "245,158,11" : "14,165,233";
+    const g = targetCtx.createLinearGradient(0, Y(1), 0, Y(c.ty));
+    g.addColorStop(0, `rgba(${col},.34)`); g.addColorStop(1, `rgba(${col},0.02)`);
+    const tlx = X(c.tl + curve), trx = X(c.tr + curve), ty = Y(c.ty), midY = (Y(1) + ty) / 2;
+    const ctrlL = X((c.bl + c.tl) / 2 + curve * 0.25), ctrlR = X((c.br + c.tr) / 2 + curve * 0.25);
+    targetCtx.beginPath();
+    targetCtx.moveTo(X(c.bl), Y(1));
+    targetCtx.quadraticCurveTo(ctrlL, midY, tlx, ty);
+    targetCtx.lineTo(trx, ty);
+    targetCtx.quadraticCurveTo(ctrlR, midY, X(c.br), Y(1));
+    targetCtx.closePath();
+    targetCtx.fillStyle = g; targetCtx.fill();
+    targetCtx.lineWidth = 3; targetCtx.strokeStyle = `rgba(${col},.9)`;
+    targetCtx.beginPath();
+    targetCtx.moveTo(X(c.bl), Y(1)); targetCtx.quadraticCurveTo(ctrlL, midY, tlx, ty);
+    targetCtx.moveTo(X(c.br), Y(1)); targetCtx.quadraticCurveTo(ctrlR, midY, trx, ty);
+    targetCtx.stroke();
+  }
   const rows = [...f.d].sort((a, b) => b[R.dist] - a[R.dist]);
-  ctx.font = "600 12px 'Be Vietnam Pro', system-ui, sans-serif";
+  targetCtx.font = "600 11px 'Inter', 'Be Vietnam Pro', sans-serif";
   for (const d of rows) {
     const isRider = d[R.c] === 0 && d[R.rider];
-    if (isRider && !showRider) continue;
+    if (isRider && !opts.rider) continue;
+    const lowConf = d[R.conf] < 0.55;
+    if (opts.onlyLowConf && !lowConf) continue;
     const meta = isRider ? RIDER : CLS[d[R.c]];
-    let col = meta.color;
-    if (d[R.risk] === 2) col = "#e11d48"; else if (d[R.risk] === 1) col = "#f59e0b";
+    let col = lowConf && opts.onlyLowConf ? "#f59e0b" : meta.color;
+    if (d[R.risk] === 2) col = "#f43f5e"; else if (d[R.risk] === 1) col = "#f59e0b";
     const x = X(d[R.x1]), y = Y(d[R.y1]), w = X(d[R.x2]) - x, h = Y(d[R.y2]) - y;
-    ctx.lineWidth = d[R.risk] ? 3 : 2; ctx.strokeStyle = col;
-    ctx.fillStyle = col + "1f";
-    rrect(x, y, w, h, 4); ctx.fill(); ctx.stroke();
-    if (!showLabel || (w < 14 && h < 14)) continue;
-    let label = `${meta.vi} ${d[R.conf].toFixed(2)}`;
-    if (d[R.id] >= 0) label = `ID:${String(d[R.id]).padStart(3, "0")} ${label}`;
-    if (d[R.c] === 6 && LIGHT[d[R.light]]) label += ` · ${LIGHT[d[R.light]][0]}`;
-    if (d[R.c] !== 6 && d[R.c] !== 7 && !isRider) label += ` · ${d[R.dist].toFixed(1)}m`;
+    targetCtx.save();
+    if (lowConf) targetCtx.setLineDash([5, 3]);
+    targetCtx.lineWidth = d[R.risk] ? 2.6 : 1.8;
+    targetCtx.strokeStyle = col;
+    targetCtx.fillStyle = col + "1c";
+    rrect(targetCtx, x, y, w, h, 4); targetCtx.fill(); targetCtx.stroke();
+    targetCtx.restore();
+    if (!opts.label || (w < 14 && h < 14)) continue;
+    let label = `${d[R.id] >= 0 ? "#" + String(d[R.id]).padStart(3, "0") + " " : ""}${meta.vi} ${d[R.conf].toFixed(2)}`;
+    if (d[R.c] === 6 && LIGHT[d[R.light]]) label += `·${LIGHT[d[R.light]][0]}`;
+    if (d[R.c] < 6 && !isRider) label += ` · ${d[R.dist].toFixed(1)}±${errOf(d[R.dist])}m`;
+    if (lowConf) label += " [QA]";
     if (d[R.cutin]) label += " · TẠT ĐẦU";
-    const tw = ctx.measureText(label).width + 10, lh = 19;
-    const ly = y - lh < box.y ? y : y - lh;
-    ctx.fillStyle = col; rrect(x - 1, ly, tw, lh, 4); ctx.fill();
-    ctx.fillStyle = ["#facc15", "#eab308", "#f59e0b", "#22c55e", "#06b6d4"].includes(col) ? "#0f172a" : "#fff";
-    ctx.fillText(label, x + 4, ly + 14);
+    const tw = targetCtx.measureText(label).width + 10, lh = 18;
+    const ly = y - lh < drawBox.y ? y : y - lh;
+    targetCtx.fillStyle = "rgba(9,12,17,0.86)";
+    rrect(targetCtx, x - 1, ly, tw, lh, 4); targetCtx.fill();
+    targetCtx.strokeStyle = col; targetCtx.lineWidth = 1; targetCtx.stroke();
+    targetCtx.fillStyle = "#f8fafc";
+    targetCtx.fillText(label, x + 4, ly + 13);
   }
 }
 
-function updateHud(f) {
-  const lead = f.lead, alert = $("#hudAlert"), lane = $("#hudLane");
-  if (lead) {
-    const ld = f.d.find((d) => d[R.id] === lead[0]);
-    const nm = ld ? CLS[ld[R.c]].vi : "Vật cản";
-    $("#hudLead").textContent = `Vật cản gần nhất: ${nm} ${lead[1].toFixed(1)} m${lead[2] ? `  |  TTC: ${lead[2].toFixed(1)} s` : ""}`;
-  } else $("#hudLead").textContent = "Vật cản gần nhất: không có trong làn";
-  alert.hidden = f.r !== 2;
-  if (f.r === 2 && lead) $("#hudAlertText").textContent = `~ ${lead[1].toFixed(1)} m (ID:${String(lead[0]).padStart(3, "0")})`;
-  lane.hidden = !$("#tgLane").checked;
-  lane.className = "hud-lane" + (f.r === 2 ? " danger" : f.r === 1 ? " warn" : "");
-  lane.textContent = f.r === 2 ? "Làn hiện tại: Nguy hiểm" : f.r === 1 ? "Làn hiện tại: Cần chú ý" : lead ? "Làn hiện tại: Có xe phía trước" : "Làn hiện tại: Rõ ràng";
-  // ADAS HUD top-right
-  const ego = f.ego;
-  const adasEl = $("#hudAdas");
-  if (ego && adasEl) {
-    adasEl.hidden = false;
-    const pl = window.World3D?.PLANNER?.[ego[2]] || { vi: "Giữ làn" };
-    const act = $("#hudAction");
-    act.textContent = pl.vi;
-    act.className = "adas-act" + (ego[2] === 2 || ego[2] === 3 ? " danger" : ego[2] === 1 || ego[2] === 4 ? " warn" : "");
-    $("#hudSpeed").textContent = `${Math.round(ego[0])} km/h`;
-    $("#hudSafety").textContent = `An toàn ${ego[3]}`;
-  } else if (adasEl) adasEl.hidden = true;
-}
+/* ================= DRIVER MODE SYNC ================= */
+function updateDriverUI(fi, f) {
+  const pose = S.world3d?.poses?.[Math.min((S.world3d?.poses?.length || 1) - 1, fi)];
+  const speedKmh = pose ? pose[3] : (f.ego?.[0] || 0);
+  const steerDeg = pose ? pose[4] : (f.ego?.[1] || 0);
+  const plannerState = pose ? pose[5] : (f.ego?.[2] || 0);
+  const safetyScore = pose ? pose[6] : (f.ego?.[3] ?? 100);
+  const pl = window.World3D?.PLANNER?.[plannerState] || { vi: "Giữ làn", col: "#0ea5e9" };
 
-function countFrame(f) {
-  const n = new Array(CLS.length).fill(0);
-  for (const d of f.d) if (!(d[R.c] === 0 && d[R.rider])) n[d[R.c]]++;
-  return n;
-}
+  $("#drvSpeed").textContent = Math.round(speedKmh);
+  const tag = $("#drvPlanner");
+  tag.textContent = pl.vi;
+  tag.style.color = pl.col;
+  tag.style.borderColor = pl.col + "55";
+  tag.style.background = pl.col + "22";
 
-function updatePanels(i, f) {
-  const counts = countFrame(f), total = counts.reduce((a, b) => a + b, 0);
-  $("#kTotal").textContent = total;
-  const prevI = i - Math.round(10 * S.fps);
-  if (prevI >= 0) {
-    const pt = countFrame(S.frames[prevI]).reduce((a, b) => a + b, 0), dlt = total - pt;
-    $("#kTotalDelta").innerHTML = `<span style="color:${dlt > 0 ? "var(--green)" : dlt < 0 ? "var(--red)" : "var(--muted)"}">${dlt > 0 ? "▲ +" : dlt < 0 ? "▼ " : "■ "}${dlt}</span> so với 10 giây trước`;
-  } else $("#kTotalDelta").textContent = "Đang tích luỹ dữ liệu…";
-  const lead = f.lead, leadCard = $("#kLeadCard");
-  if (lead) {
-    const ld = f.d.find((d) => d[R.id] === lead[0]);
-    $("#kLead").textContent = `${lead[1].toFixed(1)} m`;
-    $("#kLeadCls").textContent = `${ld ? CLS[ld[R.c]].vi : "Vật cản"} (phía trước)`;
-    leadCard.classList.toggle("safe", lead[1] > 20 && f.r === 0);
-  } else { $("#kLead").textContent = "—"; $("#kLeadCls").textContent = "Làn phía trước trống"; leadCard.classList.add("safe"); }
-  const ttc = lead?.[2];
-  $("#kTTC").textContent = ttc ? `${ttc.toFixed(1)} s` : "∞";
-  $("#kTTC").className = "md " + (ttc && ttc < 2.5 ? "st-bad" : ttc && ttc < 4.5 ? "st-warn" : "");
-  const kl = $("#kLane");
-  kl.textContent = f.r === 2 ? "Nguy hiểm" : f.r === 1 ? "Chú ý" : lead && lead[1] < 25 ? "Có xe trước" : "Rõ ràng";
-  kl.className = "md " + (f.r === 2 ? "st-bad" : f.r === 1 ? "st-warn" : "st-ok");
-  const lvl = $("#kLevel"); lvl.textContent = LEVEL_TXT[f.r]; lvl.className = `lvl lvl-${f.r}`;
-  // class grid
-  $("#classGrid").innerHTML = CLS.map((c, k) => `<div class="cls ${counts[k] ? "" : "zero"}">${icon("c-" + c.key, c.color)}<span>${c.vi}</span><b>${counts[k]}</b></div>`).join("");
-  // object table
-  const rows = f.d.filter((d) => !(d[R.c] === 0 && d[R.rider])).sort((a, b) => b[R.risk] - a[R.risk] || a[R.dist] - b[R.dist]);
-  $("#objCount").textContent = `(${rows.length})`;
-  $("#objBody").innerHTML = rows.map((d) => {
-    const c = CLS[d[R.c]];
-    let st;
-    if (d[R.c] === 6) st = LIGHT[d[R.light]] ? `<span class="tag" style="background:${LIGHT[d[R.light]][1]}22;color:${LIGHT[d[R.light]][1]}">Đèn ${LIGHT[d[R.light]][0]}</span>` : `<span class="tag tag-n">Nhận diện</span>`;
-    else if (d[R.c] === 7) st = `<span class="tag tag-n">Nhận diện</span>`;
-    else st = `<span class="tag tag-${d[R.risk]}">${d[R.risk] === 2 ? "Nguy hiểm" : d[R.cutin] ? "Tạt đầu" : d[R.risk] === 1 ? "Chú ý" : d[R.lane] ? "Trong làn" : "Theo dõi"}</span>`;
-    return `<tr><td class="id" style="color:${c.color}">${d[R.id] >= 0 ? String(d[R.id]).padStart(3, "0") : "—"}</td>
-      <td><span class="cell-cls">${icon("c-" + c.key, c.color)}${c.vi}</span></td>
-      <td><span class="conf"><i><b style="width:${d[R.conf] * 100}%"></b></i>${d[R.conf].toFixed(2)}</span></td>
-      <td>${d[R.c] >= 6 ? "—" : d[R.dist].toFixed(1) + " m"}</td><td>${st}</td></tr>`;
-  }).join("") || `<tr><td colspan="5" class="empty">Không có đối tượng</td></tr>`;
-  // timeline highlight
-  const t = video.currentTime, ev = S.meta.events || [];
-  let k = -1; for (let j = 0; j < ev.length; j++) if (ev[j].t <= t + 0.05) k = j;
-  if (k !== S.evIdx) {
-    S.evIdx = k;
-    $$("#timeline .ev").forEach((el) => el.classList.toggle("active", +el.dataset.i === k));
-    const a = $(`#timeline .ev[data-i="${k}"]`);
-    if (a) { const tl = $("#timeline"); tl.scrollTo({ top: a.offsetTop - tl.clientHeight / 2 + a.clientHeight / 2, behavior: "smooth" }); }
-  }
-  drawBEV(f); drawDensity();
-}
-
-/* ================= bird's-eye view ================= */
-function drawBEV(f) {
-  const c = $("#bev"), g = c.getContext("2d"), dpr = window.devicePixelRatio || 1;
-  const W = c.width / dpr, H = c.height / dpr; g.clearRect(0, 0, W, H);
-  const maxD = 45, latR = 14, egoY = H - 34, ppmY = (egoY - 14) / maxD, ppmX = (W / 2 - 10) / latR;
-  const ppm = Math.min(ppmX, ppmY * 1.4);
-  const focal = (S.meta.width / 2) / Math.tan((72 / 2) * Math.PI / 180);
-  // rings
-  g.strokeStyle = "#dfe6f1"; g.fillStyle = "#94a3b8"; g.font = "11px 'Be Vietnam Pro',sans-serif"; g.lineWidth = 1;
-  for (let d = 10; d <= 40; d += 10) {
-    const y = egoY - d * ppmY; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(8, y); g.lineTo(W - 8, y); g.stroke(); g.setLineDash([]);
-    g.fillText(`${d} m`, 10, y - 4);
-  }
-  // road / ego lane
-  g.fillStyle = "rgba(37,99,235,.07)"; g.beginPath();
-  g.moveTo(W / 2 - 1.8 * ppm, egoY + 30); g.lineTo(W / 2 - 1.8 * ppm, 10); g.lineTo(W / 2 + 1.8 * ppm, 10); g.lineTo(W / 2 + 1.8 * ppm, egoY + 30); g.fill();
-  g.strokeStyle = "#93c5fd"; g.lineWidth = 2; g.setLineDash([10, 8]);
-  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(W / 2 + s * 1.8 * ppm, egoY + 30); g.lineTo(W / 2 + s * 1.8 * ppm, 10); g.stroke(); }
-  g.setLineDash([]);
-  // objects
-  for (const d of f.d) {
-    if (d[R.c] >= 6 || (d[R.c] === 0 && d[R.rider])) continue;
-    const dist = d[R.dist]; if (dist > maxD) continue;
-    const cx = ((d[R.x1] + d[R.x2]) / 2 - 0.5) * S.meta.width;
-    const lat = (cx / focal) * dist;
-    const x = W / 2 + lat * ppm, y = egoY - dist * ppmY;
-    if (x < 0 || x > W) continue;
-    const sz = { 0: [0.6, 0.6], 1: [0.6, 1.6], 2: [1.8, 4.2], 3: [0.8, 2], 4: [2.5, 10], 5: [2.4, 8] }[d[R.c]];
-    const w = Math.max(6, sz[0] * ppm), h = Math.max(8, sz[1] * ppmY);
-    const col = d[R.risk] === 2 ? "#e11d48" : d[R.risk] === 1 ? "#f59e0b" : CLS[d[R.c]].color;
-    g.fillStyle = col + "33"; g.strokeStyle = col; g.lineWidth = 2;
-    g.beginPath(); g.roundRect(x - w / 2, y - h, w, h, 3); g.fill(); g.stroke();
-  }
-  // ego car
-  g.fillStyle = "#2563eb"; g.beginPath(); g.roundRect(W / 2 - 0.9 * ppm, egoY, 1.8 * ppm, 26, 6); g.fill();
-  g.fillStyle = "#bfdbfe"; g.fillRect(W / 2 - 0.6 * ppm, egoY + 5, 1.2 * ppm, 6);
-}
-
-/* ================= density chart ================= */
-const DENS = [
-  { vi: "Ô tô", color: "#22c55e", k: [2] }, { vi: "Xe máy", color: "#f97316", k: [3] },
-  { vi: "Người đi bộ", color: "#a855f7", k: [0] }, { vi: "Xe buýt/tải", color: "#3b82f6", k: [4, 5] },
-];
-function drawDensity() {
-  const c = $("#density"), g = c.getContext("2d"), dpr = window.devicePixelRatio || 1;
-  const W = c.width / dpr, H = c.height / dpr; g.clearRect(0, 0, W, H);
-  const ps = S.meta.per_sec || []; if (ps.length < 2) return;
-  const series = DENS.map((s) => ps.map((row) => s.k.reduce((a, k) => a + (row[k] || 0), 0)));
-  const mx = Math.max(4, ...series.flat()), L = 26, B = H - 18, T = 8, Wd = W - L - 6;
-  const X = (i) => L + (i / (ps.length - 1)) * Wd, Y = (v) => B - (v / mx) * (B - T);
-  g.strokeStyle = "#eef2f7"; g.fillStyle = "#94a3b8"; g.font = "10.5px 'Be Vietnam Pro',sans-serif"; g.lineWidth = 1;
-  for (let k = 0; k <= 4; k++) { const v = Math.round((mx * k) / 4), y = Y(v); g.beginPath(); g.moveTo(L, y); g.lineTo(W - 6, y); g.stroke(); g.fillText(v, 4, y + 4); }
-  for (let s = 0; s < ps.length; s += Math.max(10, Math.ceil(ps.length / 6 / 10) * 10)) g.fillText(fmtT(s), X(s) - 12, H - 3);
-  series.forEach((arr, si) => {
-    g.beginPath(); arr.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))));
-    g.strokeStyle = DENS[si].color; g.lineWidth = 2; g.stroke();
-    if (si === 0 || si === 1) { g.lineTo(X(arr.length - 1), B); g.lineTo(X(0), B); g.closePath(); g.fillStyle = DENS[si].color + "18"; g.fill(); }
-  });
-  const px = X(Math.min(ps.length - 1, video.currentTime));
-  g.strokeStyle = "#2563eb"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(px, T); g.lineTo(px, B); g.stroke();
-  g.fillStyle = "#2563eb"; g.beginPath(); g.arc(px, T, 3.5, 0, Math.PI * 2); g.fill();
-}
-
-/* ================= 3D World UI sync ================= */
-function syncWorld3DUI() {
-  const has3d = !!S.world3d;
-  const emp = $("#w3Empty");
-  if (emp) emp.hidden = has3d;
-  const ts = S.world3d?.stats || S.meta?.trip_stats;
-  if ($("#w3DistBadge")) $("#w3DistBadge").textContent = ts ? `~${ts.total_dist_m} m` : "—";
-  if ($("#w3TripStats") && ts) {
-    $("#w3TripStats").innerHTML = [
-      ["Quãng đường", `${ts.total_dist_m} m`],
-      ["Tốc độ TB / Max", `${ts.avg_speed_kmh} / ${ts.max_speed_kmh} km/h`],
-      ["Điểm an toàn TB", `${ts.avg_safety} / 100`],
-      ["Tăng cường sáng", `${ts.enhanced_pct}% khung`],
-    ].map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join("");
-  }
-}
-
-function updateWorld3DTelemetry(fi) {
-  if (!S.world3d?.poses?.length) return;
-  const pose = S.world3d.poses[Math.min(S.world3d.poses.length - 1, Math.max(0, fi))];
-  const [ex, ez, eyaw, speedKmh, steerDeg, plannerState, safetyScore] = pose;
-  const pl = window.World3D?.PLANNER?.[plannerState] || { vi: "Giữ làn", col: "#16a34a" };
-  $("#w3Speed").textContent = Math.round(speedKmh);
-  $("#w3SteerTxt").textContent = `${steerDeg > 0 ? "+" : ""}${Math.round(steerDeg)}°`;
   $("#w3Wheel").style.transform = `rotate(${steerDeg * 2.5}deg)`;
-  const sf = $("#w3Safety");
-  sf.textContent = safetyScore;
+  $("#w3SteerTxt").innerHTML = `${steerDeg > 0 ? "+" : ""}${Math.round(steerDeg)}° <small>(ước lượng)</small>`;
+
+  // Motorbike Pressure Index (near < 16m)
+  let nearMotos = 0, totalMotos = 0;
+  for (const d of f.d) {
+    if (d[R.c] === 3) { totalMotos++; if (d[R.dist] < 16) nearMotos++; }
+  }
+  const mp = $("#drvMotoPill");
+  const lvlTxt = nearMotos >= 5 ? "Rất cao" : nearMotos >= 2 ? "Trung bình" : "Thấp";
+  $("#drvMotoVal").textContent = `${lvlTxt} (${nearMotos}/${totalMotos})`;
+  mp.classList.toggle("high", nearMotos >= 3);
+
+  // Bottom translucent strip
+  const distNow = S.cumDist[fi] || 0;
+  $("#drvDist").textContent = `${distNow.toFixed(0)} m`;
+  const lead = f.lead;
+  $("#drvLead").textContent = lead ? `${lead[1].toFixed(1)}±${errOf(lead[1])} m` : "Trống";
+  const ttc = lead?.[2];
+  $("#drvTTC").textContent = ttc ? `${ttc.toFixed(1)} s` : "∞";
+  $("#drvTTC").className = ttc && ttc < 2.5 ? "st-bad" : ttc && ttc < 4.5 ? "st-warn" : "";
+  const sf = $("#drvSafety");
+  sf.textContent = `${safetyScore} / 100`;
   sf.className = safetyScore >= 80 ? "st-ok" : safetyScore >= 55 ? "st-warn" : "st-bad";
-  $("#w3ActionTxt").textContent = pl.vi;
-  $("#w3ActionTxt").style.color = pl.col;
-  const badge = $("#w3PlannerBadge");
-  badge.textContent = `${pl.vi} · ${Math.round(speedKmh)} km/h`;
-  badge.style.background = pl.col;
-  const v = speedKmh / 3.6;
-  const stopDist = v * 0.8 + (v * v) / 11.0;
-  $("#w3BrakeTxt").textContent = `${stopDist.toFixed(1)} m`;
-  const f = S.frames?.[Math.min(S.frames.length - 1, fi)];
-  const lead = f?.lead;
-  $("#w3LeadTxt").textContent = lead ? `${lead[1].toFixed(1)} m${lead[2] ? ` · TTC ${lead[2]}s` : ""}` : "Thông thoáng";
-  const st = window.World3D?.getSyncStats?.();
-  if (st && $("#w3HudInfo")) {
-    $("#w3HudInfo").textContent = `Đồng bộ 1:1 · Trong làn: ${st.inLane} · Hiển thị 3D: ${st.shown}/${st.totalFrame} xe`;
+
+  const al = $("#drvAlert");
+  al.hidden = f.r !== 2;
+  if (f.r === 2 && lead) $("#drvAlertText").textContent = `Vật cản ~${lead[1].toFixed(1)}±${errOf(lead[1])} m · ID #${String(lead[0]).padStart(3, "0")}`;
+
+  // Satellite map sync by accumulated optical-flow distance s(t) (throttled ~5Hz for smooth GPU perf)
+  const now = performance.now();
+  if (S.route && (now - S.lastMap > 180 || fi === 0)) {
+    S.lastMap = now;
+    const frac = Math.min(1, Math.max(0, distNow / S.totalDistM));
+    const sample = window.LanRouteHelper.sampleAt(S.route, frac);
+    if (sample) {
+      SatMap.update(sample);
+      $("#drvLimitVal").textContent = sample.maxspeed;
+      $("#navRemDist").textContent = `${Math.round(sample.remM)} m`;
+      $("#navRoad").textContent = sample.step?.road || S.route.roadName;
+      $("#navAction").textContent = sample.step?.text || "Đi thẳng";
+      $("#mapProgress").textContent = `${Math.round(frac * 100)}%`;
+    }
   }
 }
 
@@ -499,110 +570,284 @@ function drawPipVideo(fi) {
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
   const g = c.getContext("2d");
   g.drawImage(video, 0, 0, W, H);
-  // Draw synced 2D ego lane + detection boxes + IDs directly on PiP for 1:1 verification
-  const f = S.frames?.[Math.min((S.frames?.length || 1) - 1, Math.max(0, fi))];
+  const f = S.frames?.[fi];
   if (!f) return;
-  const cor = S.meta?.corridor;
-  if (cor) {
-    const curve = f.ego?.[4] || 0;
-    const col = f.r === 2 ? "225,29,72" : f.r === 1 ? "245,158,11" : "34,197,94";
-    g.fillStyle = `rgba(${col},0.22)`;
-    g.strokeStyle = `rgba(${col},0.9)`;
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.moveTo(cor.bl * W, H);
-    g.lineTo((cor.tl + curve) * W, cor.ty * H);
-    g.lineTo((cor.tr + curve) * W, cor.ty * H);
-    g.lineTo(cor.br * W, H);
-    g.closePath();
-    g.fill();
-    g.stroke();
-  }
-  g.font = "600 9px 'Be Vietnam Pro', system-ui, sans-serif";
   for (const d of f.d) {
     if (d[R.c] >= 6 || (d[R.c] === 0 && d[R.rider])) continue;
     const x = d[R.x1] * W, y = d[R.y1] * H, bw = (d[R.x2] - d[R.x1]) * W, bh = (d[R.y2] - d[R.y1]) * H;
-    const col = d[R.risk] === 2 ? "#e11d48" : d[R.risk] === 1 ? "#f59e0b" : d[R.lane] ? "#2563eb" : "#22c55e";
-    g.strokeStyle = col;
-    g.lineWidth = d[R.lane] || d[R.risk] ? 1.8 : 1.1;
+    g.strokeStyle = d[R.risk] === 2 ? "#f43f5e" : d[R.risk] === 1 ? "#f59e0b" : d[R.lane] ? "#0ea5e9" : "#10b981";
+    g.lineWidth = d[R.lane] || d[R.risk] ? 1.8 : 1;
     g.strokeRect(x, y, bw, bh);
-    if (d[R.id] >= 0 && bw > 14) {
-      const txt = `#${String(d[R.id]).padStart(3, "0")}`;
-      const tw = g.measureText(txt).width + 4;
-      g.fillStyle = col;
-      g.fillRect(x, Math.max(0, y - 11), tw, 11);
-      g.fillStyle = "#fff";
-      g.fillText(txt, x + 2, Math.max(8, y - 2.5));
-    }
   }
 }
 
-/* ================= playback controls ================= */
+/* ================= ENGINEER MODE: RERUN TIME-SERIES, BEV, TABLE ================= */
+function drawTimeSeries(fi) {
+  const c = $("#tsCanvas"), ts = S.tsSeries;
+  if (!c || !ts || !ts.speed.length) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = c.width / dpr, H = c.height / dpr;
+  if (!W || !H) return;
+  const g = c.getContext("2d");
+  g.clearRect(0, 0, W, H);
+
+  const n = ts.speed.length, padL = 32, padR = 8, padT = 10, padB = 18;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const X = (i) => padL + (i / Math.max(1, n - 1)) * pw;
+
+  // Grid
+  g.strokeStyle = "rgba(255,255,255,0.06)"; g.fillStyle = "#64748b"; g.font = "10px 'Inter',sans-serif";
+  for (let k = 0; k <= 4; k++) {
+    const y = padT + (ph * k) / 4;
+    g.beginPath(); g.moveTo(padL, y); g.lineTo(W - padR, y); g.stroke();
+    g.fillText(`${100 - k * 25}`, 4, y + 3);
+  }
+
+  const drawLine = (arr, minV, maxV, col, lw = 1.6) => {
+    g.beginPath();
+    const step = Math.max(1, Math.floor(n / 300));
+    for (let i = 0; i < n; i += step) {
+      const norm = Math.max(0, Math.min(1, (arr[i] - minV) / (maxV - minV)));
+      const x = X(i), y = padT + ph * (1 - norm);
+      i === 0 ? g.moveTo(x, y) : g.lineTo(x, y);
+    }
+    g.strokeStyle = col; g.lineWidth = lw; g.stroke();
+  };
+
+  drawLine(ts.safety, 0, 100, "#10b981", 1.5);
+  drawLine(ts.speed, 0, 80, "#0ea5e9", 1.8);
+  drawLine(ts.motos, 0, 20, "#f97316", 1.4);
+  drawLine(ts.steer, -25, 25, "#f43f5e", 1.2);
+
+  // Playhead cursor
+  const px = X(fi);
+  g.strokeStyle = "#f8fafc"; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(px, padT); g.lineTo(px, padT + ph); g.stroke();
+  g.fillStyle = "#0ea5e9"; g.beginPath(); g.arc(px, padT, 3.5, 0, Math.PI * 2); g.fill();
+}
+
+function drawBEV(f) {
+  const c = $("#bev");
+  if (!c) return;
+  const g = c.getContext("2d"), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = c.width / dpr, H = c.height / dpr;
+  if (!W || !H) return;
+  g.clearRect(0, 0, W, H);
+  const maxD = 45, latR = 14, egoY = H - 30, ppmY = (egoY - 12) / maxD, ppmX = (W / 2 - 10) / latR;
+  const ppm = Math.min(ppmX, ppmY * 1.4);
+  const focal = (S.meta.width / 2) / Math.tan((72 / 2) * Math.PI / 180);
+
+  g.strokeStyle = "rgba(255,255,255,0.08)"; g.fillStyle = "#64748b"; g.font = "10px 'Inter',sans-serif";
+  for (let d = 10; d <= 40; d += 10) {
+    const y = egoY - d * ppmY;
+    g.setLineDash([4, 4]); g.beginPath(); g.moveTo(8, y); g.lineTo(W - 8, y); g.stroke(); g.setLineDash([]);
+    g.fillText(`${d}m`, 8, y - 3);
+  }
+  g.fillStyle = "rgba(14,165,233,0.08)";
+  g.fillRect(W / 2 - 1.8 * ppm, 8, 3.6 * ppm, egoY + 22);
+  for (const d of f.d) {
+    if (d[R.c] >= 6 || (d[R.c] === 0 && d[R.rider])) continue;
+    const dist = d[R.dist]; if (dist > maxD) continue;
+    const cx = ((d[R.x1] + d[R.x2]) / 2 - 0.5) * S.meta.width;
+    const lat = (cx / focal) * dist;
+    const x = W / 2 + lat * ppm, y = egoY - dist * ppmY;
+    if (x < 0 || x > W) continue;
+    const sz = { 0: [0.6, 0.6], 1: [0.6, 1.6], 2: [1.8, 4.2], 3: [0.8, 2], 4: [2.5, 10], 5: [2.4, 8] }[d[R.c]];
+    const w = Math.max(6, sz[0] * ppm), h = Math.max(8, sz[1] * ppmY);
+    const col = d[R.risk] === 2 ? "#f43f5e" : d[R.risk] === 1 ? "#f59e0b" : CLS[d[R.c]].color;
+    g.fillStyle = col + "38"; g.strokeStyle = col; g.lineWidth = 1.6;
+    rrect(g, x - w / 2, y - h, w, h, 3); g.fill(); g.stroke();
+  }
+  g.fillStyle = "#0ea5e9"; rrect(g, W / 2 - 0.9 * ppm, egoY, 1.8 * ppm, 22, 5); g.fill();
+}
+
+function drawDensity() {
+  const c = $("#density"), ps = S.meta?.per_sec || [];
+  if (!c || ps.length < 2) return;
+  const g = c.getContext("2d"), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = c.width / dpr, H = c.height / dpr;
+  if (!W || !H) return;
+  g.clearRect(0, 0, W, H);
+  const series = DENS.map((s) => ps.map((row) => s.k.reduce((a, k) => a + (row[k] || 0), 0)));
+  const mx = Math.max(4, ...series.flat()), L = 24, B = H - 16, T = 8, Wd = W - L - 6;
+  const X = (i) => L + (i / (ps.length - 1)) * Wd, Y = (v) => B - (v / mx) * (B - T);
+  g.strokeStyle = "rgba(255,255,255,0.06)"; g.fillStyle = "#64748b"; g.font = "10px 'Inter',sans-serif";
+  for (let k = 0; k <= 4; k++) { const v = Math.round((mx * k) / 4), y = Y(v); g.beginPath(); g.moveTo(L, y); g.lineTo(W - 6, y); g.stroke(); g.fillText(v, 3, y + 3); }
+  series.forEach((arr, si) => {
+    g.beginPath(); arr.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))));
+    g.strokeStyle = DENS[si].color; g.lineWidth = 1.7; g.stroke();
+  });
+  const px = X(Math.min(ps.length - 1, video.currentTime));
+  g.strokeStyle = "#f8fafc"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(px, T); g.lineTo(px, B); g.stroke();
+}
+
+function updateEngineerPanels(fi, f) {
+  const counts = new Array(CLS.length).fill(0);
+  let lowConfCount = 0;
+  for (const d of f.d) {
+    if (d[R.c] === 0 && d[R.rider]) continue;
+    counts[d[R.c]]++;
+    if (d[R.conf] < 0.55) lowConfCount++;
+  }
+  $("#engFrameBadge").textContent = `F:${fi}`;
+  $("#awMoto").textContent = `${counts[3]} xe máy / khung`;
+  $("#awQaFlags").textContent = `${lowConfCount} box <0.55`;
+
+  // HUD in Engineer 2D view
+  const lead = f.lead;
+  $("#hudLead").textContent = lead ? `Vật cản: ${lead[1].toFixed(1)}±${errOf(lead[1])} m${lead[2] ? ` · TTC ${lead[2].toFixed(1)}s` : ""}` : "Làn phía trước trống";
+  $("#hudAlert").hidden = f.r !== 2;
+  if (f.r === 2 && lead) $("#hudAlertText").textContent = `~${lead[1].toFixed(1)}±${errOf(lead[1])} m (#${String(lead[0]).padStart(3, "0")})`;
+  const lane = $("#hudLane");
+  lane.className = "hud-lane" + (f.r === 2 ? " danger" : f.r === 1 ? " warn" : "");
+  lane.textContent = f.r === 2 ? "Làn: Nguy hiểm" : f.r === 1 ? "Làn: Cần chú ý" : "Làn: An toàn";
+  if (f.ego) {
+    const pl = window.World3D?.PLANNER?.[f.ego[2]] || { vi: "Giữ làn" };
+    const act = $("#hudAction"); act.textContent = pl.vi;
+    act.className = "adas-act" + (f.ego[2] === 2 || f.ego[2] === 3 ? " danger" : f.ego[2] === 1 || f.ego[2] === 4 ? " warn" : "");
+    $("#hudSpeed").textContent = `${Math.round(f.ego[0])} km/h (est)`;
+    $("#hudSafety").textContent = `An toàn ${f.ego[3]}`;
+  }
+
+  $("#classGrid").innerHTML = CLS.map((c, k) => `<div class="cls ${counts[k] ? "" : "zero"}">${icon("c-" + c.key, c.color)}<span>${c.vi}</span><b>${counts[k]}</b></div>`).join("");
+
+  const onlyLow = $("#tgLowConf")?.checked;
+  const rows = f.d.filter((d) => !(d[R.c] === 0 && d[R.rider]) && (!onlyLow || d[R.conf] < 0.55))
+    .sort((a, b) => b[R.risk] - a[R.risk] || a[R.dist] - b[R.dist]);
+  $("#objCount").textContent = rows.length;
+  $("#objBody").innerHTML = rows.map((d) => {
+    const c = CLS[d[R.c]];
+    const qa = d[R.conf] < 0.55 ? `<span class="tag tag-qa">QA Review</span>`
+      : `<span class="tag tag-${d[R.risk]}">${d[R.risk] === 2 ? "Nguy hiểm" : d[R.cutin] ? "Tạt đầu" : d[R.risk] === 1 ? "Chú ý" : d[R.lane] ? "Trong làn" : "Theo dõi"}</span>`;
+    return `<tr><td style="color:${c.color}">${d[R.id] >= 0 ? String(d[R.id]).padStart(3, "0") : "—"}</td>
+      <td><span class="cell-cls">${icon("c-" + c.key, c.color)}${c.vi}</span></td>
+      <td style="color:${d[R.conf] < 0.55 ? "#fbbf24" : "inherit"}">${d[R.conf].toFixed(2)}</td>
+      <td>${d[R.c] >= 6 ? "—" : `${d[R.dist].toFixed(1)}±${errOf(d[R.dist])}m`}</td><td>${qa}</td></tr>`;
+  }).join("") || `<tr><td colspan="5" class="empty">Không có đối tượng khớp bộ lọc</td></tr>`;
+
+  const t = video.currentTime, ev = S.meta.events || [];
+  let k = -1; for (let j = 0; j < ev.length; j++) if (ev[j].t <= t + 0.05) k = j;
+  if (k !== S.evIdx) {
+    S.evIdx = k;
+    $$("#timeline .ev").forEach((el) => el.classList.toggle("active", +el.dataset.i === k));
+  }
+  drawBEV(f);
+  drawDensity();
+  drawTimeSeries(fi);
+}
+
+/* ================= MASTER CLOCK (requestVideoFrameCallback + rAF fallback) ================= */
+function drawAt(force) {
+  const fi = frameIndex();
+  if (fi < 0) return;
+  if (fi === S.cur && !force) return;
+  S.cur = fi;
+  const f = S.frames[fi];
+  updateSeek();
+
+  if (S.view === "driver") {
+    if (S.layout === "cam2d") {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const W = drvCamCanvas.width / dpr, H = drvCamCanvas.height / dpr;
+      const vw = S.meta?.width || 16, vh = S.meta?.height || 9, sc = Math.min(W / vw, H / vh);
+      const db = { w: vw * sc, h: vh * sc, x: (W - vw * sc) / 2, y: (H - vh * sc) / 2 };
+      draw2DScene(drvCamCtx, W, H, db, f, { lane: true, label: true, rider: false });
+    } else if (window.World3D) {
+      World3D.update(fi);
+      drawPipVideo(fi);
+    }
+    updateDriverUI(fi, f);
+  } else if (S.view === "engineer") {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = overlay.width / dpr, H = overlay.height / dpr;
+    draw2DScene(ctx, W, H, box, f, {
+      lane: $("#tgLane").checked,
+      rider: $("#tgRider").checked,
+      label: $("#tgLabel").checked,
+      onlyLowConf: $("#tgLowConf").checked,
+    });
+    const now = performance.now();
+    if (force || now - S.lastPanel > 110) {
+      S.lastPanel = now;
+      updateEngineerPanels(fi, f);
+    }
+    // Also refresh optical flow local minimap in Engineer view
+    if (window.World3D && S.world3d) World3D.update(fi);
+  }
+}
+
 function updateSeek() {
   const d = video.duration || S.meta?.duration || 1, p = (video.currentTime / d) * 100;
-  const tStr = `${fmtT(video.currentTime)} / ${fmtT(d)}`;
-  $("#seekFill").style.width = `${p}%`; $("#seekThumb").style.left = `${p}%`;
-  $("#timeText").textContent = tStr;
-  if ($("#w3SeekFill")) {
-    $("#w3SeekFill").style.width = `${p}%`; $("#w3SeekThumb").style.left = `${p}%`;
-    $("#w3TimeText").textContent = tStr;
-  }
+  $("#seekFill").style.width = `${p}%`;
+  $("#seekThumb").style.left = `${p}%`;
+  $("#timeText").textContent = `${fmtT(video.currentTime)} / ${fmtT(d)}`;
 }
-function loop() {
-  const i = frameIndex();
-  if (S.view === "world3d") {
-    if (i >= 0 && window.World3D) {
-      World3D.update(i);
-      updateWorld3DTelemetry(i);
-      drawPipVideo(i);
-      updateSeek();
-    }
-  } else {
-    drawAt(false);
-  }
-  requestAnimationFrame(loop);
-}
-video.addEventListener("play", () => { setPlayIcon(); const p = $("#playState"); p.className = "pill pill-green small"; p.lastElementChild.textContent = "Đang phát"; });
-video.addEventListener("pause", () => { setPlayIcon(); const p = $("#playState"); p.className = "pill pill-blue small"; p.lastElementChild.textContent = "Tạm dừng"; });
-video.addEventListener("seeked", () => { drawAt(true); if (S.view === "world3d" && window.World3D) { const i = frameIndex(); if (i >= 0) { World3D.update(i); updateWorld3DTelemetry(i); drawPipVideo(i); } } });
-video.addEventListener("ended", () => { video.currentTime = 0; video.play(); });
-video.addEventListener("loadedmetadata", () => { resize(); updateSeek(); });
-function setPlayIcon() {
-  const href = video.paused ? "#i-play" : "#i-pause";
-  $("#playBtn use").setAttribute("href", href);
-  if ($("#w3PlayBtn use")) $("#w3PlayBtn use").setAttribute("href", href);
-}
-$("#playBtn").addEventListener("click", () => (video.paused ? video.play() : video.pause()));
-$("#w3PlayBtn")?.addEventListener("click", () => (video.paused ? video.play() : video.pause()));
-$("#rate").addEventListener("change", (e) => { video.playbackRate = +e.target.value; if ($("#w3Rate")) $("#w3Rate").value = e.target.value; });
-$("#w3Rate")?.addEventListener("change", (e) => { video.playbackRate = +e.target.value; $("#rate").value = e.target.value; });
-$$(".toggles input").forEach((i) => i.addEventListener("change", () => drawAt(true)));
-$("#fsBtn").addEventListener("click", () => { const st = $("#stage"); document.fullscreenElement ? document.exitFullscreen() : st.requestFullscreen(); });
 
-// Camera preset & 3D layer controls
+const hasRVFC = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
+$("#syncBadge").textContent = hasRVFC ? "rVFC 1:1" : "rAF";
+function startMasterClock() {
+  if (hasRVFC) {
+    const onVFrame = () => { drawAt(false); video.requestVideoFrameCallback(onVFrame); };
+    video.requestVideoFrameCallback(onVFrame);
+  }
+  // Keep lightweight rAF loop for orbit-drag / paused interactions
+  const rafLoop = () => {
+    if (video.paused && S.view === "driver" && S.layout !== "cam2d" && S.cur >= 0 && window.World3D) {
+      World3D.update(S.cur);
+    } else if (!hasRVFC) {
+      drawAt(false);
+    }
+    requestAnimationFrame(rafLoop);
+  };
+  requestAnimationFrame(rafLoop);
+}
+
+/* ================= CONTROLS & EXPORTS ================= */
+function setPlayIcon() { $("#playBtn use").setAttribute("href", video.paused ? "#i-play" : "#i-pause"); }
+video.addEventListener("play", setPlayIcon);
+video.addEventListener("pause", setPlayIcon);
+video.addEventListener("seeked", () => drawAt(true));
+video.addEventListener("ended", () => { video.currentTime = 0; video.play().catch(() => {}); });
+video.addEventListener("loadedmetadata", () => { resize(); updateSeek(); });
+
+$("#playBtn").addEventListener("click", () => (video.paused ? video.play() : video.pause()));
+$("#rate").addEventListener("change", (e) => (video.playbackRate = +e.target.value));
+$("#fsBtn")?.addEventListener("click", () => { const st = $("#stage"); document.fullscreenElement ? document.exitFullscreen() : st.requestFullscreen(); });
+
+// Driver layout switcher (Split / Full 3D / Camera 2D)
+function setDriverLayout(mode) {
+  S.layout = mode;
+  $("#driverWorkspace").dataset.layout = mode;
+  $$("#layoutBtns .seg").forEach((b) => b.classList.toggle("active", b.dataset.layout === mode));
+  $("#drvCam2d").hidden = mode !== "cam2d";
+  window.World3D?.setActive(S.view === "driver" && mode !== "cam2d");
+  setTimeout(() => { World3D?.resize(); SatMap.resize(); resize(); drawAt(true); }, 30);
+}
+$$("#layoutBtns .seg").forEach((b) => b.addEventListener("click", () => setDriverLayout(b.dataset.layout)));
+$("#drvBack3d").addEventListener("click", () => setDriverLayout("split"));
+
 $$(".cam-btn").forEach((b) => b.addEventListener("click", () => {
   $$(".cam-btn").forEach((x) => x.classList.toggle("active", x === b));
   window.World3D?.setCamera(b.dataset.cam);
 }));
-$$(".w3-layers input").forEach((inp) => inp.addEventListener("change", () => {
+$$(".layer-dock input").forEach((inp) => inp.addEventListener("change", () => {
   const k = inp.dataset.layer;
   if (k === "pip") $("#w3Pip").hidden = !inp.checked;
   else window.World3D?.setLayer(k, inp.checked);
 }));
+$$("#tgLane, #tgRider, #tgLabel, #tgLowConf").forEach((el) => el.addEventListener("change", () => drawAt(true)));
 
-function bindSeekBar(seekEl) {
-  if (!seekEl) return;
+// Seek bar
+(function bindSeek(seekEl) {
   let drag = false;
   const go = (e) => { const r = seekEl.getBoundingClientRect(); video.currentTime = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (video.duration || 0); };
   seekEl.addEventListener("pointerdown", (e) => { drag = true; seekEl.setPointerCapture(e.pointerId); go(e); });
   seekEl.addEventListener("pointermove", (e) => drag && go(e));
   seekEl.addEventListener("pointerup", () => (drag = false));
-}
-bindSeekBar($("#seek"));
-bindSeekBar($("#w3Seek"));
+})($("#seek"));
 
 document.addEventListener("keydown", (e) => {
-  if (e.target.matches("input,select,textarea") || (S.view !== "monitor" && S.view !== "world3d")) return;
+  if (e.target.matches("input,select,textarea") || (S.view !== "driver" && S.view !== "engineer")) return;
   if (e.code === "Space") { e.preventDefault(); video.paused ? video.play() : video.pause(); }
   if (e.code === "ArrowRight") video.currentTime += e.shiftKey ? 1 / S.fps : 5;
   if (e.code === "ArrowLeft") video.currentTime -= e.shiftKey ? 1 / S.fps : 5;
@@ -612,22 +857,75 @@ $$(".tab").forEach((t) => t.addEventListener("click", () => {
   $$(".tab-body").forEach((b) => (b.hidden = b.dataset.body !== t.dataset.tab));
 }));
 
-/* ================= library / upload ================= */
+// Export 1: CVAT / YOLO normalized TXT for current frame
+$("#btnExportCvat").addEventListener("click", () => {
+  const fi = frameIndex();
+  if (fi < 0 || !S.frames?.[fi]) return;
+  const lines = S.frames[fi].d
+    .filter((d) => !(d[R.c] === 0 && d[R.rider]))
+    .map((d) => {
+      const cx = ((d[R.x1] + d[R.x2]) / 2).toFixed(6);
+      const cy = ((d[R.y1] + d[R.y2]) / 2).toFixed(6);
+      const w = (d[R.x2] - d[R.x1]).toFixed(6);
+      const h = (d[R.y2] - d[R.y1]).toFixed(6);
+      return `${d[R.c]} ${cx} ${cy} ${w} ${h}`;
+    });
+  downloadFile(`${S.meta.id}_frame_${String(fi).padStart(5, "0")}_yolo.txt`, lines.join("\n"), "text/plain");
+  toast(`Đã xuất ${lines.length} nhãn YOLO/CVAT cho khung hình F:${fi}`);
+});
+
+// Export 2: Critical Scenarios JSON (Cut-in & Low TTC)
+function exportScenarios() {
+  if (!S.meta) return;
+  const payload = {
+    schema_version: "1.0",
+    video_id: S.meta.id,
+    title: S.meta.title,
+    location: S.meta.location,
+    disclaimer: "Monocular camera estimates for research/L2 QA; not certified ADAS ground truth.",
+    critical_scenarios: (S.meta.events || []).filter((e) => e.level >= 1),
+  };
+  downloadFile(`${S.meta.id}_critical_scenarios.json`, JSON.stringify(payload, null, 2));
+  toast(`Đã xuất ${payload.critical_scenarios.length} tình huống nguy hiểm (.json)`);
+}
+$("#btnExportScenarios").addEventListener("click", exportScenarios);
+$("#btnExportScenariosLib")?.addEventListener("click", exportScenarios);
+
+// Export 3: Rerun-ready multimodal log JSON
+$("#btnExportRerun").addEventListener("click", () => {
+  const fi = frameIndex();
+  if (fi < 0 || !S.meta) return;
+  const pose = S.world3d?.poses?.[fi] || null;
+  const payload = {
+    format: "lan_vision_rerun_snapshot_v1",
+    hint: "Log with rerun-sdk (MIT/Apache-2.0): rr.log('ego/pose', ...), rr.log('perception/boxes2d', ...)",
+    video_id: S.meta.id,
+    frame_index: fi,
+    timestamp_sec: +(fi / S.fps).toFixed(3),
+    ego_estimated: pose ? { x: pose[0], z: pose[1], yaw_rad: pose[2], speed_kmh_est: pose[3], steer_deg_est: pose[4], planner_state: pose[5], safety_score: pose[6] } : null,
+    detections: (S.frames[fi]?.d || []).map((d) => ({
+      track_id: d[R.id], class_key: CLS[d[R.c]]?.key, conf: d[R.conf],
+      bbox_xyxy_norm: [d[R.x1], d[R.y1], d[R.x2], d[R.y2]],
+      dist_m_est: d[R.dist], dist_uncertainty_m: errOf(d[R.dist]),
+      risk: d[R.risk], cut_in: !!d[R.cutin],
+    })),
+  };
+  downloadFile(`${S.meta.id}_f${fi}_rerun_log.json`, JSON.stringify(payload, null, 2));
+  toast(`Đã xuất Rerun-ready JSON snapshot tại F:${fi}`);
+});
+
+/* ================= LIBRARY & UPLOAD ================= */
 function renderLibrary() {
   $("#libCount").textContent = `${S.videos.length} video`;
   $("#libGrid").innerHTML = S.videos.map((v) => {
     const uq = v.unique || {};
     const tags = CLS.filter((c) => uq[c.key]).map((c) => `<em>${c.vi}: ${uq[c.key]}</em>`).join("");
-    const st = v.status === "ready" ? `<span class="pill pill-green small st"><i class="dot"></i>Đã nhận diện</span>`
-      : v.status === "error" ? `<span class="pill pill-red small st">Lỗi</span>`
-      : `<span class="pill pill-amber small st"><i class="dot"></i>Đang xử lý</span>`;
-    const prog = v.status === "processing" ? `<div class="lib-prog"><div class="bar"><i style="width:${Math.round((v.job?.progress || 0) * 100)}%"></i></div><span>${esc(v.job?.message || "")}</span></div>` : "";
-    return `<div class="lib-card" data-id="${v.id}" data-ready="${v.status === "ready"}">
+    return `<div class="lib-card" data-id="${v.id}">
       <div class="lib-thumb">${v.status === "ready" ? `<img src="/media/${v.id}/poster.jpg" alt="" onerror="this.remove()">` : ""}
-        ${st}${v.duration ? `<span class="dur">${fmtT(v.duration)}</span>` : ""}</div>
+        ${v.duration ? `<span class="dur">${fmtT(v.duration)}</span>` : ""}</div>
       ${v.builtin ? "" : `<button class="lib-del" data-del="${v.id}" title="Xoá">${icon("i-trash")}</button>`}
-      <div class="lib-body"><b>${esc(v.title)}</b><span>${esc(v.location || "")} · ${v.events || 0} sự kiện${v.builtin ? " · video mẫu" : ""}</span>
-        <div class="lib-tags">${tags}</div>${prog}</div></div>`;
+      <div class="lib-body"><b>${esc(v.title)}</b><span>${esc(v.location || "")} · ${v.events || 0} sự kiện${v.builtin ? " · mẫu" : ""}</span>
+        <div class="lib-tags">${tags}</div></div></div>`;
   }).join("");
 }
 $("#libGrid").addEventListener("click", async (e) => {
@@ -640,14 +938,15 @@ $("#libGrid").addEventListener("click", async (e) => {
     await refreshVideos(); renderLibrary(); return;
   }
   const card = e.target.closest(".lib-card"); if (!card) return;
-  location.hash = `#/monitor/${card.dataset.id}`;
+  location.hash = `#/driver/${card.dataset.id}`;
 });
+
 const drop = $("#drop");
-$("#pickFile").addEventListener("click", (e) => { e.preventDefault(); $("#fileInput").click(); });
-$("#fileInput").addEventListener("change", (e) => e.target.files[0] && upload(e.target.files[0]));
-["dragenter", "dragover"].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add("over"); }));
-["dragleave", "drop"].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
-drop.addEventListener("drop", (e) => e.dataTransfer.files[0] && upload(e.dataTransfer.files[0]));
+$("#pickFile")?.addEventListener("click", (e) => { e.preventDefault(); $("#fileInput").click(); });
+$("#fileInput")?.addEventListener("change", (e) => e.target.files[0] && upload(e.target.files[0]));
+["dragenter", "dragover"].forEach((n) => drop?.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((n) => drop?.addEventListener(n, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop?.addEventListener("drop", (e) => e.dataTransfer.files[0] && upload(e.dataTransfer.files[0]));
 
 function upload(file) {
   const fd = new FormData();
@@ -664,13 +963,10 @@ function upload(file) {
     $("#fileInput").value = "";
     if (xhr.status !== 200) { $("#upText").textContent = "Tải lên thất bại: " + xhr.responseText; return; }
     const { id } = JSON.parse(xhr.responseText);
-    $("#upText").textContent = "Tải lên xong – đang nhận diện, bạn có thể xem tiến độ bên dưới.";
-    $("#upTitle").value = ""; $("#upLoc").value = "";
-    toast("Đã tải lên. Hệ thống đang nhận diện video…");
+    $("#upText").textContent = "Đã tải lên — đang phân tích video…";
     await refreshVideos(); renderLibrary();
     watchJob(id);
   };
-  xhr.onerror = () => ($("#upText").textContent = "Lỗi kết nối khi tải lên");
   xhr.open("POST", "/api/upload"); xhr.send(fd);
 }
 async function watchJob(id) {
@@ -678,10 +974,10 @@ async function watchJob(id) {
   if (!m) return;
   if (m.status === "processing") { setTimeout(() => watchJob(id), 2000); return; }
   await refreshVideos(); if (!$("#view-library").hidden) renderLibrary();
-  if (m.status === "ready") toast(`✓ Đã nhận diện xong "${m.title}" – bấm vào video để xem.`, 6000);
+  if (m.status === "ready") toast(`Đã phân tích xong "${m.title}"`, 5000);
 }
 
-/* ================= model page ================= */
+/* ================= MODEL PAGE (Honest Teacher-Agreement Reporting) ================= */
 async function renderModel() {
   const m = await api("/api/model").catch(() => ({}));
   const el = $("#modelBody");
@@ -689,31 +985,36 @@ async function renderModel() {
   const pct = (v) => (v * 100).toFixed(1) + "%";
   el.innerHTML = `
     <div class="metric-row">
-      <div class="metric"><span>Mô hình</span><b style="font-size:18px">${esc(m.model)}</b></div>
-      <div class="metric"><span>mAP@0.5</span><b>${pct(m.map50)}</b></div>
-      <div class="metric"><span>mAP@0.5:0.95</span><b>${pct(m.map5095)}</b></div>
+      <div class="metric"><span>Mô hình cơ sở</span><b style="font-size:16px">${esc(m.model)}</b></div>
+      <div class="metric"><span>Độ khớp Teacher (mAP@0.5)</span><b class="st-cyan">${pct(m.map50)}</b></div>
+      <div class="metric"><span>Độ khớp Teacher (0.5:0.95)</span><b>${pct(m.map5095)}</b></div>
       <div class="metric"><span>Precision</span><b>${pct(m.precision)}</b></div>
-      <div class="metric"><span>Recall</span><b>${pct(m.recall)}</b></div>
-      <div class="metric"><span>Dữ liệu (train / val)</span><b>${m.images_train} / ${m.images_val}</b></div>
+      <div class="metric"><span>Recall (bỏ sót ~48%)</span><b class="st-warn">${pct(m.recall)}</b></div>
+      <div class="metric"><span>Ảnh Train / Val (cùng nguồn)</span><b>${m.images_train} / ${m.images_val}</b></div>
     </div>
-    <p class="muted">${esc(m.note || "")}</p>
-    <div class="sub-card"><h3>Độ chính xác theo lớp (AP@0.5, tập kiểm định)</h3><div class="bars">
-      ${(m.per_class || []).map((c) => { const k = CLS.find((x) => x.key === c.key) || CLS[0];
-        return `<div class="row"><span>${k.vi}</span><i style="width:${Math.max(2, c.ap50 * 100)}%;background:${k.color}"></i><b>${(c.ap50 * 100).toFixed(0)}%</b></div>`; }).join("")}
-    </div></div>
+    <div class="disclaimer-box" style="margin-top:0;margin-bottom:14px">
+      <b>Minh bạch đánh giá:</b> ${esc(m.note || "")} Tập kiểm định gồm 72 ảnh cắt theo thời gian từ chính 4 video train (7 lớp có AP; <code>stop_sign</code> kế thừa COCO; <code>bicycle 99.5%</code> do mẫu quá ít). Mục tiêu Giai đoạn 2 là gán nhãn tay 200–300 khung hình độc lập bằng <b>CVAT</b> để công bố mAP thật song song.
+    </div>
+    <div class="sub-head">AP@0.5 theo từng lớp (7 lớp huấn luyện · so với nhãn Teacher YOLO11l)</div>
+    <div class="bars">
+      ${(m.per_class || []).map((c) => {
+        const k = CLS.find((x) => x.key === c.key) || CLS[0];
+        return `<div class="row"><span>${k.vi}</span><i style="width:${Math.max(2, c.ap50 * 100)}%;background:${k.color}"></i><b>${(c.ap50 * 100).toFixed(1)}%</b></div>`;
+      }).join("")}
+    </div>
     <div class="plots">${(m.plots || []).map((p) => `<figure><img src="${p.src}" loading="lazy"><figcaption>${esc(p.caption)}</figcaption></figure>`).join("")}</div>`;
 }
 
-/* ================= boot ================= */
+/* ================= BOOT ================= */
 (async function boot() {
   if (STATIC) {
     $("#uploadBtnTop").hidden = true;
     $("#drop").innerHTML = `<div class="drop-ico">${icon("i-info")}</div>
-      <p><b>Bản demo trực tuyến</b> – hiển thị 4 video mẫu đã được nhận diện sẵn bằng mô hình YOLO11s đã huấn luyện.</p>
-      <p class="muted small">Chức năng tải video lên và nhận diện mới cần chạy máy chủ có GPU (phiên bản chạy trên máy cục bộ).</p>`;
+      <p><b>Bản demo tĩnh trực tuyến</b> — 4 đoạn video giao thông VN đã được tính sẵn kết quả 2D, 3D và sự kiện ADAS.</p>
+      <p class="muted small">Tính năng tải lên video mới và chạy suy luận PyTorch/GPU khả dụng trên bản máy cục bộ (FastAPI).</p>`;
   }
   try { await refreshVideos(); } catch { setStatus("red", "Mất kết nối máy chủ"); }
-  if (!S.videos.length) { $("#stageEmpty").hidden = false; }
+  if (!S.videos.length) $("#stageEmpty").hidden = false;
   route();
-  requestAnimationFrame(loop);
+  startMasterClock();
 })();

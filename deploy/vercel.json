@@ -10,7 +10,7 @@
    ]
   },
   {
-   "source": "/(index.html|app.js|world3d.js|styles.css)?",
+   "source": "/(index.html|app.js|world3d.js|routes.js|styles.css)?",
    "headers": [
     {
      "key": "Cache-Control",

@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 
 import cv2
 
@@ -24,7 +25,28 @@ def frame_count(path):
     return n
 
 
+def sync_frontend():
+    os.makedirs(OUT, exist_ok=True)
+    for fn in os.listdir(FRONTEND):
+        shutil.copy(os.path.join(FRONTEND, fn), os.path.join(OUT, fn))
+    idx = os.path.join(OUT, "index.html")
+    html = open(idx, encoding="utf-8").read()
+    html = html.replace('<script src="app.js"></script>', '<script>window.STATIC_MODE = true;</script>\n<script src="app.js"></script>')
+    open(idx, "w", encoding="utf-8").write(html)
+    json.dump({
+        "headers": [
+            {"source": "/media/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=86400"}]},
+            {"source": "/(index.html|app.js|world3d.js|routes.js|styles.css)?", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
+        ]
+    }, open(os.path.join(OUT, "vercel.json"), "w"), indent=1)
+
+
 def main():
+    if "--ui-only" in sys.argv:
+        sync_frontend()
+        print("ui-only static sync ready:", OUT)
+        return
+
     if os.path.exists(OUT):
         for name in os.listdir(OUT):
             if name == ".vercel":  # keep the project link
@@ -34,12 +56,7 @@ def main():
     os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
 
     # frontend
-    for fn in os.listdir(FRONTEND):
-        shutil.copy(os.path.join(FRONTEND, fn), os.path.join(OUT, fn))
-    idx = os.path.join(OUT, "index.html")
-    html = open(idx, encoding="utf-8").read()
-    html = html.replace('<script src="app.js"></script>', '<script>window.STATIC_MODE = true;</script>\n<script src="app.js"></script>')
-    open(idx, "w", encoding="utf-8").write(html)
+    sync_frontend()
 
     # videos
     listing = []
@@ -79,7 +96,7 @@ def main():
     json.dump({
         "headers": [
             {"source": "/media/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=86400"}]},
-            {"source": "/(index.html|app.js|world3d.js|styles.css)?", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
+            {"source": "/(index.html|app.js|world3d.js|routes.js|styles.css)?", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
         ]
     }, open(os.path.join(OUT, "vercel.json"), "w"), indent=1)
     print("static build ready:", OUT)
