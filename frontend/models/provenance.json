@@ -1,0 +1,11 @@
+{
+  "asset": "2024 Tesla Model 3",
+  "author": "RBLXSupercars",
+  "license": "CC-BY-4.0",
+  "source": "https://sketchfab.com/3d-models/2024-tesla-model-3-fd22be415215453693d67e33aa7812d0",
+  "repository": "https://github.com/R44VC0RP/dashsplat",
+  "revision": "56c652ff96df4667009f3e7e2bb30985e1963c2f",
+  "original_path": "viewer/public/models/model3.glb",
+  "sha256": "bf0866347ce97d00a4266810015210132f40325dc8b224fc14fd43212de6e4b4",
+  "changes": "Decode; dequantize; simplify to two LODs; neutral materials; remove textures; rotate from X-forward/Z-up to Z-forward/Y-up."
+}

@@ -27,10 +27,11 @@ const DENS = [
 ];
 
 const S = {
-  videos: [], meta: null, frames: null, world3d: null,
-  fps: 30, cur: -1, lastPanel: 0, lastMap: 0, evIdx: -1,
+  loadGeneration: 0,
+  videos: [], meta: null, frames: null, world3d: null, sceneLabels: null, labelMotion: null,
+  fps: 30, cur: -1, lastPanel: 0, evIdx: -1,
   pollers: {}, view: "driver", layout: "split",
-  route: null, cumDist: [], totalDistM: 1,
+  cumDist: [], totalDistM: 1,
   tsSeries: null,
 };
 
@@ -70,103 +71,7 @@ function downloadFile(filename, content, mime = "application/json") {
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
 
-/* ================= SATELLITE MAP (MapLibre GL JS + Esri World Imagery) ================= */
-const SatMap = (function () {
-  let map = null, marker = null, markerEl = null, ready = false, pendingRoute = null;
 
-  function init() {
-    if (map || typeof maplibregl === "undefined") return;
-    const el = $("#satMap");
-    if (!el) return;
-    map = new maplibregl.Map({
-      container: el,
-      attributionControl: false,
-      style: {
-        version: 8,
-        sources: {
-          "esri-sat": {
-            type: "raster",
-            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
-            tileSize: 256,
-            maxzoom: 19,
-          },
-          "esri-labels": {
-            type: "raster",
-            tiles: ["https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}"],
-            tileSize: 256,
-            maxzoom: 19,
-          },
-        },
-        layers: [
-          { id: "sat-base", type: "raster", source: "esri-sat" },
-          { id: "sat-roads", type: "raster", source: "esri-labels", paint: { "raster-opacity": 0.72 } },
-        ],
-      },
-      center: [105.8414, 20.9672],
-      zoom: 16.4,
-      pitch: 52,
-      bearing: 0,
-    });
-
-    markerEl = document.createElement("div");
-    markerEl.className = "ego-marker";
-    markerEl.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 2L20 21L12 16.5L4 21Z" fill="#0ea5e9" stroke="#ffffff" stroke-width="1.8"/></svg>`;
-    marker = new maplibregl.Marker({ element: markerEl, rotationAlignment: "map" }).setLngLat([105.8414, 20.9672]).addTo(map);
-
-    map.on("load", () => {
-      ready = true;
-      if (pendingRoute) setRoute(pendingRoute);
-    });
-  }
-
-  function setRoute(prep) {
-    pendingRoute = prep;
-    if (!map || !ready || !prep) return;
-    const geojson = {
-      type: "Feature",
-      geometry: { type: "LineString", coordinates: prep.coords },
-    };
-    if (map.getSource("lan-route")) {
-      map.getSource("lan-route").setData(geojson);
-    } else {
-      map.addSource("lan-route", { type: "geojson", data: geojson });
-      map.addLayer({
-        id: "lan-route-glow",
-        type: "line",
-        source: "lan-route",
-        layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": "#0ea5e9", "line-width": 10, "line-opacity": 0.25 },
-      });
-      map.addLayer({
-        id: "lan-route-line",
-        type: "line",
-        source: "lan-route",
-        layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": "#38bdf8", "line-width": 4.5, "line-opacity": 0.95 },
-      });
-    }
-    const start = window.LanRouteHelper.sampleAt(prep, 0);
-    if (start) {
-      marker.setLngLat([start.lng, start.lat]);
-      map.jumpTo({ center: [start.lng, start.lat], zoom: 16.5, pitch: 52, bearing: start.bearing });
-    }
-  }
-
-  function update(sample) {
-    if (!map || !ready || !sample) return;
-    marker.setLngLat([sample.lng, sample.lat]);
-    marker.setRotation(sample.bearing);
-    map.easeTo({
-      center: [sample.lng, sample.lat],
-      bearing: sample.bearing,
-      duration: 280,
-      easing: (t) => t,
-    });
-  }
-
-  function resize() { if (map) setTimeout(() => map.resize(), 40); }
-  return { init, setRoute, update, resize };
-})();
 
 /* ================= ROUTING ================= */
 function route() {
@@ -174,7 +79,11 @@ function route() {
   if (view === "monitor") view = "engineer";
   if (view === "world3d") view = "driver";
   if (view === "about") view = "pipeline";
-  if (!["driver", "engineer", "library", "model", "pipeline"].includes(view)) view = "driver";
+  if (!["driver", "engineer", "library", "model", "pipeline", "rerun"].includes(view)) view = "driver";
+  if(window.VinDemoCatalog?.excluded_video_ids.includes(id)) {
+    id=window.VinDemoCatalog.default_video_id;
+    history.replaceState(null,'',`#/${view}/${id}`);
+  }
 
   S.view = view;
   $$(".view").forEach((v) => (v.hidden = v.id !== `view-${view}`));
@@ -186,18 +95,20 @@ function route() {
     const target = id || S.meta?.id || S.videos.find((v) => v.status === "ready")?.id;
     if (view === "driver") {
       if (window.World3D) World3D.init($("#w3Stage"), $("#w3Labels"));
-      SatMap.init();
-      SatMap.resize();
     }
     if (target && target !== S.meta?.id) loadVideo(target);
     else if (S.meta) {
       resize();
-      if (view === "driver") { World3D?.resize(); SatMap.resize(); }
+      if (view === "driver") { World3D?.resize(); }
       else drawAt(true);
     }
   } else {
     video.pause();
   }
+  if(view==='rerun') {
+    const selected=id || S.meta?.id || S.videos.find(v=>v.status==='ready')?.id;
+    if(selected) {$('#videoSelect').value=selected; window.VinRerun?.open(selected);}
+  } else window.VinRerun?.suspend();
   if (view === "library") { renderLibrary(); renderScenarios(); if (!STATIC) refreshVideos().then(renderLibrary); }
   if (view === "model") renderModel();
 }
@@ -205,7 +116,7 @@ window.addEventListener("hashchange", route);
 
 /* ================= VIDEO LIST & LOADING ================= */
 async function refreshVideos() {
-  S.videos = await api("/api/videos");
+  S.videos = (await api("/api/videos")).filter(v=>!window.VinDemoCatalog?.excluded_video_ids.includes(v.id));
   const sel = $("#videoSelect");
   const curId = S.meta?.id;
   sel.innerHTML = S.videos.map((v) =>
@@ -229,7 +140,7 @@ function setStatus(kind, text) {
 }
 
 $("#videoSelect").addEventListener("change", (e) => {
-  const base = S.view === "engineer" ? "#/engineer/" : "#/driver/";
+  const base = S.view === "engineer" ? "#/engineer/" : S.view === "rerun" ? "#/rerun/" : "#/driver/";
   location.hash = `${base}${e.target.value}`;
 });
 $("#uploadBtnTop").addEventListener("click", () => { location.hash = "#/library"; setTimeout(() => $("#fileInput").click(), 60); });
@@ -265,10 +176,12 @@ function precomputeSeries(frames, world3d) {
 }
 
 async function loadVideo(id) {
+  const generation=++S.loadGeneration;
   video.pause();
   S.frames = null; S.world3d = null; S.cur = -1; S.evIdx = -1;
   $("#stageBusy").hidden = false; $("#busyText").textContent = "Đang tải dữ liệu…"; $("#busyBar").style.width = "0";
   const meta = await api(`/api/videos/${id}`);
+  if(generation!==S.loadGeneration)return;
   S.meta = meta;
   $("#videoSelect").value = id;
   $("#locChip").textContent = meta.location || "—";
@@ -284,22 +197,19 @@ async function loadVideo(id) {
   }
   $("#stageBusy").hidden = true;
   S.fps = meta.fps || 30;
-  const [frames, world3d] = await Promise.all([
+  const [frames, world3d, sceneLabels] = await Promise.all([
     api(`/api/videos/${id}/frames`),
     api(`/api/videos/${id}/world3d`).catch(() => null),
+    fetch(`/media/${encodeURIComponent(id)}/scene_labels.json`,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null),
   ]);
+  if(generation!==S.loadGeneration)return;
   S.frames = frames;
   S.world3d = world3d;
+  const matchingLabels=sceneLabels?.video_id===id && sceneLabels?.schema_version===2 && sceneLabels?.frame_count===frames.length && Math.abs(sceneLabels.fps-S.fps)<.01 && sceneLabels.projection==='road-frenet-dynamic-corridor';
+  S.sceneLabels = matchingLabels?sceneLabels:null;
+  $("#roadPositionLabel").textContent=sceneLabels?.road_profile?.label || 'Hành lang tham chiếu';
+  S.labelMotion = world3d && S.sceneLabels ? VinMotion.hydrate(S.sceneLabels,world3d) : null;
   precomputeSeries(frames, world3d);
-
-  // Static route anchor for this video
-  const rawRoute = window.LAN_ROUTES?.[id] || window.LAN_ROUTES?.hanoi_city;
-  S.route = window.LanRouteHelper?.prepare(rawRoute) || null;
-  if (S.route) {
-    SatMap.setRoute(S.route);
-    $("#mapDest").textContent = S.route.destination;
-    $("#mapCity").textContent = S.route.roadName;
-  }
 
   video.src = `/media/${id}/video.mp4`;
   video.playbackRate = +$("#rate").value;
@@ -308,17 +218,18 @@ async function loadVideo(id) {
   $("#drvCamInfo").textContent = `${meta.title} · ${meta.width}×${meta.height}`;
   $("#awClahe").textContent = `${meta.trip_stats?.enhanced_pct ?? 0}% khung`;
   $("#w3DistBadge").textContent = meta.trip_stats ? `~${meta.trip_stats.total_dist_m} m` : "—";
-  $("#w3Empty").hidden = !!world3d;
+  $("#w3Empty").hidden = !!(world3d && S.sceneLabels);
+  if(world3d && !S.sceneLabels)$("#w3Empty p").textContent="Video này cần tạo nhãn mô phỏng trước khi dựng 3D. Mở Nhãn 2D · QA để kiểm tra nhận diện.";
 
   renderStatic();
   renderScenarios();
 
   if (window.World3D) {
     World3D.init($("#w3Stage"), $("#w3Labels"));
-    if (world3d) World3D.loadWorld(world3d, meta, frames);
+    if (world3d) World3D.loadWorld(world3d, meta, frames, S.sceneLabels);
   }
   resize();
-  video.play().catch(() => {});
+  if(S.view==='driver' || S.view==='engineer')video.play().catch(() => {});
 }
 
 async function pollBusy(id) {
@@ -432,7 +343,7 @@ function resize() {
   if (S.frames) drawAt(true);
 }
 new ResizeObserver(() => resize()).observe($("#stage"));
-window.addEventListener("resize", () => { resize(); SatMap.resize(); });
+window.addEventListener("resize", () => { resize(); });
 
 function frameIndex() {
   if (!S.frames) return -1;
@@ -468,7 +379,7 @@ function draw2DScene(targetCtx, W, H, drawBox, f, opts = {}) {
     targetCtx.stroke();
   }
   const rows = [...f.d].sort((a, b) => b[R.dist] - a[R.dist]);
-  targetCtx.font = "600 11px 'Inter', 'Be Vietnam Pro', sans-serif";
+  targetCtx.font = "600 11px 'Plus Jakarta Sans', sans-serif";
   for (const d of rows) {
     const isRider = d[R.c] === 0 && d[R.rider];
     if (isRider && !opts.rider) continue;
@@ -491,6 +402,8 @@ function draw2DScene(targetCtx, W, H, drawBox, f, opts = {}) {
     if (d[R.c] < 6 && !isRider) label += ` · ${d[R.dist].toFixed(1)}±${errOf(d[R.dist])}m`;
     if (lowConf) label += " [QA]";
     if (d[R.cutin]) label += " · TẠT ĐẦU";
+    const actor=S.labelMotion ? VinMotion.at(S.labelMotion,frameIndex()).find(a=>a.id===d[R.id] && a.cls===d[R.c]) : null;
+    if(actor?.crossingConfidence>.55)label += ` · HƯỚNG NGANG ${Math.round(actor.yaw*180/Math.PI)}° (ước lượng)`;
     const tw = targetCtx.measureText(label).width + 10, lh = 18;
     const ly = y - lh < drawBox.y ? y : y - lh;
     targetCtx.fillStyle = "rgba(9,12,17,0.86)";
@@ -546,32 +459,27 @@ function updateDriverUI(fi, f) {
   al.hidden = f.r !== 2;
   if (f.r === 2 && lead) $("#drvAlertText").textContent = `Vật cản ~${lead[1].toFixed(1)}±${errOf(lead[1])} m · ID #${String(lead[0]).padStart(3, "0")}`;
 
-  // Satellite map sync by accumulated optical-flow distance s(t) (throttled ~5Hz for smooth GPU perf)
-  const now = performance.now();
-  if (S.route && (now - S.lastMap > 180 || fi === 0)) {
-    S.lastMap = now;
-    const frac = Math.min(1, Math.max(0, distNow / S.totalDistM));
-    const sample = window.LanRouteHelper.sampleAt(S.route, frac);
-    if (sample) {
-      SatMap.update(sample);
-      $("#drvLimitVal").textContent = sample.maxspeed;
-      $("#navRemDist").textContent = `${Math.round(sample.remM)} m`;
-      $("#navRoad").textContent = sample.step?.road || S.route.roadName;
-      $("#navAction").textContent = sample.step?.text || "Đi thẳng";
-      $("#mapProgress").textContent = `${Math.round(frac * 100)}%`;
-    }
-  }
+  const stats=window.World3D?.getSyncStats();
+  $("#sceneObjects").textContent=`${stats?.shown||0} hiển thị / ${stats?.totalFrame||0} đối tượng`;
+
 }
+
+
+document.getElementById('expandSourceVideo').addEventListener('click',()=>setDriverLayout('cam2d'));
+document.getElementById('sourceBoxes').addEventListener('change',()=>drawPipVideo(frameIndex()));
+document.getElementById('focusLane').addEventListener('change', e => window.World3D?.setFocusLane(e.target.checked));
 
 function drawPipVideo(fi) {
   const pip = $("#w3Pip"), c = $("#w3PipCanvas");
-  if (!pip || pip.hidden || !c || video.readyState < 2) return;
-  const W = 320, H = 180;
+  if (!pip || pip.hidden || !c || !c.clientWidth || video.readyState < 2) return;
+  const W = Math.max(640,Math.min(1280,Math.round(c.clientWidth*Math.min(devicePixelRatio||1,2))));
+  const H = Math.round(W*(S.meta?.height||720)/(S.meta?.width||1280));
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
   const g = c.getContext("2d");
   g.drawImage(video, 0, 0, W, H);
   const f = S.frames?.[fi];
   if (!f) return;
+  if(!$("#sourceBoxes").checked)return;
   for (const d of f.d) {
     if (d[R.c] >= 6 || (d[R.c] === 0 && d[R.rider])) continue;
     const x = d[R.x1] * W, y = d[R.y1] * H, bw = (d[R.x2] - d[R.x1]) * W, bh = (d[R.y2] - d[R.y1]) * H;
@@ -596,7 +504,7 @@ function drawTimeSeries(fi) {
   const X = (i) => padL + (i / Math.max(1, n - 1)) * pw;
 
   // Grid
-  g.strokeStyle = "rgba(255,255,255,0.06)"; g.fillStyle = "#64748b"; g.font = "10px 'Inter',sans-serif";
+  g.strokeStyle = "rgba(255,255,255,0.06)"; g.fillStyle = "#64748b"; g.font = "10px 'IBM Plex Mono',monospace";
   for (let k = 0; k <= 4; k++) {
     const y = padT + (ph * k) / 4;
     g.beginPath(); g.moveTo(padL, y); g.lineTo(W - padR, y); g.stroke();
@@ -637,7 +545,7 @@ function drawBEV(f) {
   const ppm = Math.min(ppmX, ppmY * 1.4);
   const focal = (S.meta.width / 2) / Math.tan((72 / 2) * Math.PI / 180);
 
-  g.strokeStyle = "rgba(255,255,255,0.08)"; g.fillStyle = "#64748b"; g.font = "10px 'Inter',sans-serif";
+  g.strokeStyle = "rgba(255,255,255,0.08)"; g.fillStyle = "#64748b"; g.font = "10px 'IBM Plex Mono',monospace";
   for (let d = 10; d <= 40; d += 10) {
     const y = egoY - d * ppmY;
     g.setLineDash([4, 4]); g.beginPath(); g.moveTo(8, y); g.lineTo(W - 8, y); g.stroke(); g.setLineDash([]);
@@ -645,6 +553,7 @@ function drawBEV(f) {
   }
   g.fillStyle = "rgba(14,165,233,0.08)";
   g.fillRect(W / 2 - 1.8 * ppm, 8, 3.6 * ppm, egoY + 22);
+  if(!$("#sourceBoxes").checked)return;
   for (const d of f.d) {
     if (d[R.c] >= 6 || (d[R.c] === 0 && d[R.rider])) continue;
     const dist = d[R.dist]; if (dist > maxD) continue;
@@ -671,7 +580,7 @@ function drawDensity() {
   const series = DENS.map((s) => ps.map((row) => s.k.reduce((a, k) => a + (row[k] || 0), 0)));
   const mx = Math.max(4, ...series.flat()), L = 24, B = H - 16, T = 8, Wd = W - L - 6;
   const X = (i) => L + (i / (ps.length - 1)) * Wd, Y = (v) => B - (v / mx) * (B - T);
-  g.strokeStyle = "rgba(255,255,255,0.06)"; g.fillStyle = "#64748b"; g.font = "10px 'Inter',sans-serif";
+  g.strokeStyle = "rgba(255,255,255,0.06)"; g.fillStyle = "#64748b"; g.font = "10px 'IBM Plex Mono',monospace";
   for (let k = 0; k <= 4; k++) { const v = Math.round((mx * k) / 4), y = Y(v); g.beginPath(); g.moveTo(L, y); g.lineTo(W - 6, y); g.stroke(); g.fillText(v, 3, y + 3); }
   series.forEach((arr, si) => {
     g.beginPath(); arr.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))));
@@ -753,7 +662,6 @@ function drawAt(force) {
       const db = { w: vw * sc, h: vh * sc, x: (W - vw * sc) / 2, y: (H - vh * sc) / 2 };
       draw2DScene(drvCamCtx, W, H, db, f, { lane: true, label: true, rider: false });
     } else if (window.World3D) {
-      World3D.update(fi);
       drawPipVideo(fi);
     }
     updateDriverUI(fi, f);
@@ -792,9 +700,10 @@ function startMasterClock() {
   }
   // Keep lightweight rAF loop for orbit-drag / paused interactions
   const rafLoop = () => {
-    if (video.paused && S.view === "driver" && S.layout !== "cam2d" && S.cur >= 0 && window.World3D) {
-      World3D.update(S.cur);
-    } else if (!hasRVFC) {
+    if (!document.hidden && S.view === "driver" && S.layout !== "cam2d" && S.cur >= 0 && window.World3D) {
+      World3D.update(frameIndex());
+    }
+    if (!hasRVFC && !document.hidden) {
       drawAt(false);
     }
     requestAnimationFrame(rafLoop);
@@ -821,7 +730,7 @@ function setDriverLayout(mode) {
   $$("#layoutBtns .seg").forEach((b) => b.classList.toggle("active", b.dataset.layout === mode));
   $("#drvCam2d").hidden = mode !== "cam2d";
   window.World3D?.setActive(S.view === "driver" && mode !== "cam2d");
-  setTimeout(() => { World3D?.resize(); SatMap.resize(); resize(); drawAt(true); }, 30);
+  setTimeout(() => { World3D?.resize(); resize(); drawAt(true); }, 30);
 }
 $$("#layoutBtns .seg").forEach((b) => b.addEventListener("click", () => setDriverLayout(b.dataset.layout)));
 $("#drvBack3d").addEventListener("click", () => setDriverLayout("split"));
@@ -892,12 +801,16 @@ $("#btnExportScenarios").addEventListener("click", exportScenarios);
 $("#btnExportScenariosLib")?.addEventListener("click", exportScenarios);
 
 // Export 3: Rerun-ready multimodal log JSON
+document.getElementById('btnExportSceneLabels')?.addEventListener('click',()=>{
+  if(!S.sceneLabels)return toast('Video này chưa có nhãn mô phỏng.');
+  downloadFile(`${S.meta.id}_scene_labels.json`,JSON.stringify(S.sceneLabels));
+});
 $("#btnExportRerun").addEventListener("click", () => {
   const fi = frameIndex();
   if (fi < 0 || !S.meta) return;
   const pose = S.world3d?.poses?.[fi] || null;
   const payload = {
-    format: "lan_vision_rerun_snapshot_v1",
+    format: "vin_real2scenario_debug_snapshot_v2",
     hint: "Log with rerun-sdk (MIT/Apache-2.0): rr.log('ego/pose', ...), rr.log('perception/boxes2d', ...)",
     video_id: S.meta.id,
     frame_index: fi,
@@ -911,7 +824,7 @@ $("#btnExportRerun").addEventListener("click", () => {
     })),
   };
   downloadFile(`${S.meta.id}_f${fi}_rerun_log.json`, JSON.stringify(payload, null, 2));
-  toast(`Đã xuất Rerun-ready JSON snapshot tại F:${fi}`);
+  toast(`Đã xuất JSON snapshot tại F:${fi}`);
 });
 
 /* ================= LIBRARY & UPLOAD ================= */
@@ -1010,7 +923,7 @@ async function renderModel() {
   if (STATIC) {
     $("#uploadBtnTop").hidden = true;
     $("#drop").innerHTML = `<div class="drop-ico">${icon("i-info")}</div>
-      <p><b>Bản demo tĩnh trực tuyến</b> — 4 đoạn video giao thông VN đã được tính sẵn kết quả 2D, 3D và sự kiện ADAS.</p>
+      <p><b>Bản demo tĩnh trực tuyến</b> — 3 đoạn video camera ô tô tại Hà Nội đã được tính sẵn kết quả 2D, 3D và sự kiện ADAS.</p>
       <p class="muted small">Tính năng tải lên video mới và chạy suy luận PyTorch/GPU khả dụng trên bản máy cục bộ (FastAPI).</p>`;
   }
   try { await refreshVideos(); } catch { setStatus("red", "Mất kết nối máy chủ"); }

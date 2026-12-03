@@ -1,7 +1,8 @@
-# VN AutoDrive Vision – demo giám sát nhận diện xe tự hành
+# Vin-Real2Scenario · Scenario Studio
 
-Dashboard tông sáng: phát lại video camera hành trình kèm khung nhận diện, ID theo dõi, khoảng cách ước lượng,
-TTC, vùng làn đường, cảnh báo va chạm, dòng thời gian sự kiện, ảnh chụp sự kiện, bản đồ nhìn từ trên và mật độ giao thông.
+Giao diện tông sáng phát lại 3 video camera hành trình cùng cảnh đường 3D, xe có thân cong, kính nghiêng, bánh và mâm xe. Bản đồ vệ tinh đã được bỏ; bên phải là video gốc lớn để đối chiếu với mô phỏng.
+
+Mặc định tập trung làn hiện tại, giữ xe gần/nguy cơ tạt đầu và người đi bộ; có thể tắt bộ lọc. Nhịp vẽ 3D độc lập với nhịp video, nội suy chuyển động theo thời gian và xử lý lại track khi tua. Xe dùng vật liệu xám trung tính; ô tô dùng mesh GLB. Kích thước, vị trí và hướng là ước lượng từ nhãn camera đơn, chưa phải tái dựng chính xác từng xe.
 Có thể tải video mới lên để hệ thống tự nhận diện.
 
 ## Chạy
@@ -14,11 +15,11 @@ Mở http://localhost:8000
 
 ## Bản demo trực tuyến (Vercel)
 
-https://detecteoto.vercel.app – bản tĩnh: 4 video mẫu với kết quả nhận diện tính sẵn, không có chức năng tải lên
+https://vin-real2scenario.vercel.app – bản tĩnh: 3 video mẫu với kết quả nhận diện tính sẵn, không có chức năng tải lên
 (Vercel không chạy được PyTorch/GPU). Cập nhật sau khi sửa giao diện hoặc xử lý lại video:
 
 ```powershell
-cd D:\detected\backend; ..\.venv\Scripts\python build_static.py
+.venv/Scripts/python.exe backend/build_static.py --ui-only
 cd D:\detected\deploy; npx vercel deploy --prod --yes --scope ha-huy-dungs-projects
 ```
 
@@ -49,3 +50,26 @@ cd D:\detected
 - Nhãn huấn luyện do mô hình lớn YOLO11l sinh tự động (không phải người gán), nên mAP đo mức khớp với "teacher".
 - Khoảng cách được ước lượng từ chiều cao/rộng hộp bao và kích thước thực trung bình, không có LiDAR/Radar.
 - Lớp "Biển báo" kế thừa từ COCO (stop sign), nên hầu như không nhận được biển báo Việt Nam khác.
+
+## Phạm vi cập nhật giao diện
+
+Áp dụng chung cho `hanoi_street`, `hanoi_city`, `ring_road`. Không huấn luyện lại model hoặc bổ sung tính năng OpenSCENARIO/CARLA trong đợt này. Xuất tình huống hiện tại vẫn là JSON.
+
+Giảm tải bằng cách bỏ MapLibre/ảnh vệ tinh, gom vạch đường thành InstancedMesh, giới hạn 18 đối tượng 3D, giới hạn DPR 1.5 và dùng chung geometry/material của asset. Khi tạm dừng và cảnh đã ổn định, dừng vẽ lại cho đến tương tác tiếp theo. Three.js r160 được lưu cục bộ trong frontend để không phụ thuộc CDN lúc mở cảnh.
+
+Kiểm tra trình duyệt: cả 3 video phát/tạm dừng/tua về trước và sau, 4 góc camera, Camera 2D, lọc làn, các trang điều hướng và bố cục điện thoại 390×844. Không có lỗi JavaScript hoặc yêu cầu tải bản đồ trong lần kiểm tra.
+
+Chạy lại kiểm tra với Playwright đã cài ở môi trường kiểm tra và Chrome:
+
+```powershell
+$env:VIN_QA_URL = "http://localhost:8000"
+node tests/browser-smoke.cjs
+```
+
+Có thể đặt `VIN_PLAYWRIGHT_MODULE` thành đường dẫn module Playwright nếu cài ngoài dự án. Ảnh kiểm tra và kết quả lưu trong `artifacts/ui-review/` (không đưa vào Git).
+
+## Nhãn trước mô phỏng và Rerun
+
+Logo VinFast do người dùng cung cấp; ô tô dùng mesh GLB màu trung tính. Tất cả 3 video có scene_labels.json và bản ghi Rerun thật. Xem [phương pháp dựng cảnh, nội suy, kiểm tra nhãn và cách chạy Rerun](docs/visualization.md).
+
+Đã bỏ saigon_rush (TP.HCM – Giờ cao điểm) khỏi danh mục demo và gói triển khai theo yêu cầu; dữ liệu nguồn phục vụ lịch sử huấn luyện được giữ cục bộ.

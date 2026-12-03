@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "viewer_version": "0.28.2",
+  "recording": "recording.rrd",
+  "video_id": "ring_road",
+  "timeline": "video_time",
+  "frames": 1800,
+  "fps": 30,
+  "coordinates": "right-handed Y-up, +Z forward",
+  "interpolation": "monotone Hermite",
+  "dimensions": "per-track robust bbox fit with class priors; estimated",
+  "mesh_source": "RBLXSupercars / DashSplat, CC BY 4.0"
+}

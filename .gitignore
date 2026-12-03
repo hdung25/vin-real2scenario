@@ -7,3 +7,10 @@ data/vn_traffic/
 storage/videos/*/video.mp4
 deploy/media/*/video.mp4
 .claude/
+
+/artifacts/
+
+.rerun-venv/
+node_modules/
+
+*.rrd

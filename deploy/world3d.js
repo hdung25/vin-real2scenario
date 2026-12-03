@@ -1,16 +1,16 @@
 "use strict";
-/* Realistic DashSplat-inspired 3D World Reconstruction & 1:1 Synced ADAS Viewer (Three.js) */
+/* Vin-Real2Scenario: licensed GLB vehicle assets and video-time motion reconstruction. */
 (function () {
   const PLANNER = [
-    { vi: "Giữ làn", col: "#0ea5e9", bg: "rgba(14,165,233,0.16)", hex: 0x0ea5e9 },
+    { vi: "Giữ làn", col: "#0ea5e9", bg: "rgba(14,165,233,0.16)", hex: 0x1b5efa },
     { vi: "Giảm tốc", col: "#f59e0b", bg: "rgba(245,158,11,0.16)", hex: 0xf59e0b },
     { vi: "Phanh khẩn cấp", col: "#f43f5e", bg: "rgba(244,63,94,0.18)", hex: 0xf43f5e },
     { vi: "Chờ đèn đỏ", col: "#f43f5e", bg: "rgba(244,63,94,0.18)", hex: 0xf43f5e },
     { vi: "Cảnh báo tạt đầu", col: "#f59e0b", bg: "rgba(245,158,11,0.16)", hex: 0xf59e0b },
-    { vi: "Chuyển hướng", col: "#38bdf8", bg: "rgba(56,189,248,0.16)", hex: 0x38bdf8 },
+    { vi: "Chuyển hướng", col: "#38bdf8", bg: "rgba(56,189,248,0.16)", hex: 0x2969ff },
   ];
 
-  const CLS_HEX = [0x9333ea, 0x0891b2, 0x3b82f6, 0xf97316, 0x2563eb, 0xd97706, 0xfacc15, 0xef4444];
+  const CLS_HEX = [0x9333ea, 0x013fcf, 0x3b82f6, 0xf97316, 0x2563eb, 0xd97706, 0xfacc15, 0xef4444];
   const CLS_VI = ["Người đi bộ", "Xe đạp", "Ô tô", "Xe máy", "Xe buýt", "Xe tải", "Đèn GT", "Biển báo"];
   const HALF_LEN = { 0: 0.3, 1: 0.9, 2: 2.15, 3: 1.0, 4: 4.5, 5: 3.4 };
   const R = { id: 0, c: 1, conf: 2, x1: 3, y1: 4, x2: 5, y2: 6, dist: 7, risk: 8, rider: 9, light: 10, closing: 11, lane: 12, vx: 13, cutin: 14 };
@@ -28,9 +28,11 @@
     meta: null,
     frames: null,
     videoEl: null,
+    focusLane: true,
+    lastTick: 0, lastFrame: -1,
     camMode: "chase", // chase | orbit | atlas | cockpit
     camSnap: true,
-    layers: { splats: true, road: true, path: true, vectors: true, labels: true, pip: true },
+    layers: { splats: false, road: true, path: true, vectors: false, labels: true, pip: true },
     orbit: { yaw: 0.25, pitch: 0.36, dist: 18, drag: false, lx: 0, ly: 0 },
     // scene groups
     worldGroup: null,
@@ -85,9 +87,9 @@
     const d = img.data;
     for (let i = 0; i < d.length; i += 4) {
       const n = (Math.random() - 0.5) * 14;
-      d[i] = Math.min(255, Math.max(0, 24 + n));
-      d[i + 1] = Math.min(255, Math.max(0, 29 + n));
-      d[i + 2] = Math.min(255, Math.max(0, 38 + n));
+      d[i] = Math.min(255, Math.max(0, 157 + n));
+      d[i + 1] = Math.min(255, Math.max(0, 171 + n));
+      d[i + 2] = Math.min(255, Math.max(0, 164 + n));
       d[i + 3] = 255;
     }
     g.putImageData(img, 0, 0);
@@ -140,21 +142,14 @@
     W3.sampleCanvas.width = 256; W3.sampleCanvas.height = 144;
     W3.sampleCtx = W3.sampleCanvas.getContext("2d", { willReadFrequently: true });
 
-    W3.liveRoadCanvas = document.createElement("canvas");
-    W3.liveRoadCanvas.width = 160; W3.liveRoadCanvas.height = 160;
-    W3.liveRoadCtx = W3.liveRoadCanvas.getContext("2d");
-    W3.liveRoadTex = new THREE.CanvasTexture(W3.liveRoadCanvas);
-    W3.liveRoadTex.minFilter = THREE.LinearFilter;
-    W3.liveRoadTex.magFilter = THREE.LinearFilter;
-
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b0f17);
-    scene.fog = new THREE.Fog(0x0b0f17, 52, 185);
+    scene.background = new THREE.Color(0xe9ebee);
+    scene.fog = new THREE.Fog(0xe9ebee, 65, 180);
 
     const camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.2, 360);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.shadowMap.enabled = false;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
@@ -165,13 +160,14 @@
       new THREE.SphereGeometry(280, 20, 14),
       new THREE.MeshBasicMaterial({ map: makeSkyTexture(), side: THREE.BackSide, fog: false })
     );
+    sky.visible = false;
     scene.add(sky);
     W3.skyMesh = sky;
 
     // Dark industrial automotive studio lighting
-    const hemi = new THREE.HemisphereLight(0xcbd5e1, 0x1e293b, 0.78);
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x7b8294, 2.1);
     scene.add(hemi);
-    const dir = new THREE.DirectionalLight(0xe2e8f0, 1.15);
+    const dir = new THREE.DirectionalLight(0xfff8eb, 2.5);
     dir.position.set(24, 54, 18);
     dir.castShadow = true;
     dir.shadow.mapSize.set(1024, 1024);
@@ -186,7 +182,7 @@
     // Ground terrain (deep obsidian)
     const gnd = new THREE.Mesh(
       new THREE.PlaneGeometry(2400, 2400),
-      new THREE.MeshLambertMaterial({ color: 0x0d121a })
+      new THREE.MeshLambertMaterial({ color: 0xe2e4e9 })
     );
     gnd.rotation.x = -Math.PI / 2;
     gnd.position.y = -0.08;
@@ -195,10 +191,10 @@
     W3.groundMesh = gnd;
 
     // Subtle dark spatial reference grid
-    const grid = new THREE.GridHelper(220, 44, 0x1e293b, 0x151c27);
+    const grid = new THREE.GridHelper(220, 44, 0xc7cbd4, 0xd3d6dd);
     grid.position.y = -0.06;
     grid.material.transparent = true;
-    grid.material.opacity = 0.55;
+    grid.material.opacity = 0.32;
     scene.add(grid);
     W3.gridHelper = grid;
 
@@ -214,6 +210,12 @@
     W3.scene = scene;
     W3.camera = camera;
     W3.renderer = renderer;
+    if(window.VinRoomEnvironment) {
+      const pmrem=new THREE.PMREMGenerator(renderer);
+      const room=new VinRoomEnvironment();
+      scene.environment=pmrem.fromScene(room,.04).texture;
+      room.dispose();pmrem.dispose();
+    }
     W3.camPos = new THREE.Vector3(0, 5.5, -10.5);
     W3.camLook = new THREE.Vector3(0, 1.2, 16);
 
@@ -233,80 +235,35 @@
     parent.add(sh);
   }
 
+
+  function disposeAgent(ag) {
+    W3.scene.remove(ag.group);
+    ag.group.traverse(o => {
+      if(o.userData.sharedVehicleAsset) return;
+      o.geometry?.dispose();
+      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose());
+    });
+  }
+
+
+  function roundedPart(group,w,h,l,x,y,z,mat,r=.06) {
+    r=Math.min(r,w*.24,h*.24,l*.24);
+    const sh=new THREE.Shape(), a=-w/2,b=-h/2;
+    sh.moveTo(a+r,b);sh.lineTo(a+w-r,b);sh.quadraticCurveTo(a+w,b,a+w,b+r);sh.lineTo(a+w,b+h-r);sh.quadraticCurveTo(a+w,b+h,a+w-r,b+h);sh.lineTo(a+r,b+h);sh.quadraticCurveTo(a,b+h,a,b+h-r);sh.lineTo(a,b+r);sh.quadraticCurveTo(a,b,a+r,b);
+    const geo=new THREE.ExtrudeGeometry(sh,{depth:l-2*r,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:r,bevelThickness:r,curveSegments:4});geo.translate(0,0,-(l-2*r)/2);
+    const mesh=new THREE.Mesh(geo,mat);mesh.position.set(x,y,z);group.add(mesh);return mesh;
+  }
+
   function buildEgoCar() {
     const g = new THREE.Group();
-    addContactShadow(g, 2.0, 4.5);
-
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.22, metalness: 0.35 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3, metalness: 0.4 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.08, metalness: 0.75 });
-    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
-    const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.3, metalness: 0.7 });
-
-    // Lower sculpted chassis + hood
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.56, 4.3), bodyMat);
-    chassis.position.set(0, 0.52, 0);
-    chassis.castShadow = true;
-    g.add(chassis);
-
-    // Cabin + sloped windshield look
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.52, 2.1), glassMat);
-    cabin.position.set(0, 1.02, -0.22);
-    cabin.castShadow = true;
-    g.add(cabin);
-
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 1.75), bodyMat);
-    roof.position.set(0, 1.3, -0.25);
-    g.add(roof);
-
-    // Side mirrors
-    for (const mx of [-0.98, 0.98]) {
-      const mir = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.14), bodyMat);
-      mir.position.set(mx, 0.88, 0.45);
-      g.add(mir);
-    }
-
-    // Autonomous roof LiDAR sensor pod
-    const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.14, 16), trimMat);
-    pod.position.set(0, 1.41, -0.15);
-    g.add(pod);
-    W3.egoLidarPod = pod;
-
-    // 4 wheels with alloy rims
-    const wGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.24, 16);
-    wGeo.rotateZ(Math.PI / 2);
-    const rGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.25, 12);
-    rGeo.rotateZ(Math.PI / 2);
-    for (const [wx, wz] of [[-0.88, 1.32], [0.88, 1.32], [-0.88, -1.32], [0.88, -1.32]]) {
-      const w = new THREE.Mesh(wGeo, wheelMat);
-      w.position.set(wx, 0.32, wz);
-      const rm = new THREE.Mesh(rGeo, rimMat);
-      rm.position.set(wx, 0.32, wz);
-      g.add(w, rm);
-    }
-
-    // Headlights (front = +Z)
-    const headMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
-    for (const hx of [-0.64, 0.64]) {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.13, 0.06), headMat);
-      hl.position.set(hx, 0.58, 2.16);
-      g.add(hl);
-    }
-
-    // Brake lights (rear = -Z)
     W3.egoBrakeMats = [];
-    for (const bx of [-0.64, 0.64]) {
-      const bm = new THREE.MeshBasicMaterial({ color: 0x991b1b });
-      W3.egoBrakeMats.push(bm);
-      const bl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.14, 0.06), bm);
-      bl.position.set(bx, 0.62, -2.16);
-      g.add(bl);
-    }
+    g.add(VinAssets.instantiate('sedan-detail',[1.85,1.48,4.72]));
+    addContactShadow(g,2.05,4.9);
 
     // Subtle perception ground ring (Signal Cyan-Blue)
     const ringGeo = new THREE.RingGeometry(2.5, 2.72, 48);
     ringGeo.rotateX(-Math.PI / 2);
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.34, side: THREE.DoubleSide });
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x1b5efa, transparent: true, opacity: 0.34, side: THREE.DoubleSide });
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.position.y = 0.06;
     g.add(ring);
@@ -321,37 +278,17 @@
     g.add(mRing);
     W3.egoMotoRing = mRing;
 
-    // Live projected real dashcam road texture directly ahead of ego car (z = 2.6m .. 34m, width = 11.2m matching 3 lanes)
-    // In Three.js local ego frame: +Z is forward, -X is RIGHT, +X is LEFT.
-    const lrGeo = new THREE.PlaneGeometry(11.2, 31.4, 1, 1);
-    lrGeo.rotateX(-Math.PI / 2);
-    // Flip U so image left (u=0) sits on +X (left) and image right (u=1) sits on -X (right)
-    const uv = lrGeo.attributes.uv;
-    for (let i = 0; i < uv.count; i++) {
-      uv.setXY(i, 1 - uv.getX(i), 1 - uv.getY(i));
-    }
-    const lrMat = new THREE.MeshBasicMaterial({
-      map: W3.liveRoadTex,
-      transparent: true,
-      opacity: 0.85,
-      depthWrite: false,
-    });
-    const lrMesh = new THREE.Mesh(lrGeo, lrMat);
-    lrMesh.position.set(0, 0.025, 2.6 + 31.4 / 2);
-    g.add(lrMesh);
-    W3.liveRoadMesh = lrMesh;
-
     // Dynamic planned trajectory / braking zone ribbon
     const pGeo = new THREE.BufferGeometry();
-    const pPos = new Float32Array(22 * 2 * 3);
+    const pPos = new Float32Array(45 * 2 * 3);
     const pIdx = [];
-    for (let i = 0; i < 21; i++) {
+    for (let i = 0; i < 44; i++) {
       const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
       pIdx.push(a, c, b, b, c, d);
     }
     pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
     pGeo.setIndex(pIdx);
-    const pMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false });
+    const pMat = new THREE.MeshBasicMaterial({ color: 0x1b5efa, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false });
     const pMesh = new THREE.Mesh(pGeo, pMat);
     pMesh.position.y = 0.055;
     g.add(pMesh);
@@ -360,52 +297,40 @@
     W3.egoGroup = g;
   }
 
-  function updatePlannedRibbon(steerDeg, speedKmh, plannerState) {
-    if (!W3.pathMesh) return;
-    W3.pathMesh.visible = W3.layers.path;
-    if (!W3.layers.path) return;
-    const v = speedKmh / 3.6;
-    const stopDist = Math.max(7.0, Math.min(26.0, v * 0.8 + (v * v) / 11.0));
-    // Positive steerDeg = turn RIGHT (-X in local ego frame)
-    const curvature = -(steerDeg * Math.PI / 180) * 0.016;
-    const pos = W3.pathMesh.geometry.attributes.position.array;
-    const halfW = 0.95;
-    for (let i = 0; i <= 21; i++) {
-      const t = i / 21;
-      const z = 2.35 + t * stopDist;
-      const x = curvature * (z * z) * 0.6;
-      const w = halfW * (1 - t * 0.12);
-      const base = i * 6;
-      pos[base] = x - w; pos[base + 1] = 0; pos[base + 2] = z;
-      pos[base + 3] = x + w; pos[base + 4] = 0; pos[base + 5] = z;
-    }
-    W3.pathMesh.geometry.attributes.position.needsUpdate = true;
-    const pl = PLANNER[plannerState] || PLANNER[0];
-    W3.pathMesh.material.color.setHex(pl.hex);
+  function updatePlannedRibbon(frame, speedKmh, plannerState, egoX, egoZ, egoYaw) {
+    if(!W3.pathMesh || !W3.motion)return;
+    W3.pathMesh.visible=W3.layers.path;
+    if(!W3.layers.path)return;
+    const v=speedKmh/3.6;
+    let distance=Math.max(7,Math.min(26,v*.8+v*v/11));
+    const lead=W3.frames[Math.floor(frame)]?.lead;
+    if(lead)distance=Math.min(distance,Math.max(2,lead[1]-3.2));
+    const points=VinMotion.ribbon(W3.motion,frame,distance,.9,44);
+    W3.ribbonPoints=points;
+    const pos=W3.pathMesh.geometry.attributes.position.array,c=Math.cos(egoYaw),s=Math.sin(egoYaw);
+    points.forEach(([x,y,z],i)=>{
+      const dx=x-egoX,dz=z-egoZ;
+      pos[i*3]=c*dx-s*dz;pos[i*3+1]=0;pos[i*3+2]=s*dx+c*dz;
+    });
+    W3.pathMesh.geometry.attributes.position.needsUpdate=true;
+    W3.pathMesh.geometry.computeBoundingSphere();
+    W3.pathMesh.material.color.setHex((PLANNER[plannerState]||PLANNER[0]).hex);
   }
 
   function normalizeWorldData(raw) {
-    if (!raw || raw.coord_v === 2) return raw;
-    // Mirror v1 coordinates (x -> -x, yaw -> -yaw, steer -> -steer) to exact right-handed Three.js space
-    return {
-      ...raw,
-      coord_v: 2,
-      poses: (raw.poses || []).map((p) => [-p[0], p[1], -p[2], p[3], -p[4], p[5], p[6]]),
-      road: (raw.road || []).map((r) => [-r[0], r[1], -r[2]]),
-      splats: (raw.splats || []).map((s) => [-s[0], s[1], s[2], s[3], s[4], s[5], s[6]]),
-      landmarks: (raw.landmarks || []).map((l) => [-l[0], l[1], l[2], l[3], l[4]]),
-    };
+    return VinMotion.normalizeWorld(raw);
   }
 
   function clearWorld() {
     while (W3.worldGroup && W3.worldGroup.children.length) {
-      const ch = W3.worldGroup.children.pop();
+      const ch = W3.worldGroup.children[0];
+      W3.worldGroup.remove(ch);
       ch.traverse((o) => {
         if (o.geometry) o.geometry.dispose();
         if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());
       });
     }
-    for (const ag of W3.agents.values()) W3.scene.remove(ag.group);
+    for (const ag of W3.agents.values()) disposeAgent(ag);
     W3.agents.clear();
     W3.roadGroup = null;
     W3.splatPoints = null;
@@ -413,19 +338,21 @@
     W3.landmarkGroup = null;
   }
 
-  function loadWorld(worldData, meta, frames) {
+  function loadWorld(worldData, meta, frames, labels) {
     W3.data = normalizeWorldData(worldData);
     W3.meta = meta;
     W3.frames = frames;
+    W3.motion = worldData && labels ? VinMotion.hydrate(labels,W3.data) : null;
     if (!W3.ready || !W3.data) return;
     clearWorld();
+    if(!W3.motion)return;
     const road = W3.data.road || [];
     buildRoadAtlas(road);
     buildSplatCloud(W3.data.splats || []);
     buildRoadsideTrees(W3.data.splats || [], road);
-    buildLandmarks(W3.data.landmarks || [], road);
+    // Unreliable synthetic signs/poles are intentionally not rendered.
     applyLayerVisibility();
-    W3.camSnap = true;
+    W3.camSnap = true; W3.lastFrame = -1; W3.lastTick = 0;
   }
 
   function buildRoadAtlas(road) {
@@ -441,7 +368,8 @@
       ];
     }
 
-    const halfW = 5.6; // 3 lanes (~11.2m)
+    const layout=VinMotion.roadLayout(W3.motion?.roadProfile);
+    W3.roadLayout=layout;
     const verts = [], uvs = [], idx = [];
     const leftCurb = [], rightCurb = [];
     let cumD = 0;
@@ -450,11 +378,11 @@
       if (i > 0) cumD += Math.hypot(x - road[i - 1][0], z - road[i - 1][1]);
       // Right vector R = (-cos(yaw), 0, sin(yaw))
       const rx = -Math.cos(yaw), rz = Math.sin(yaw);
-      verts.push(x - rx * halfW, 0.0, z - rz * halfW); // Left edge
-      verts.push(x + rx * halfW, 0.0, z + rz * halfW); // Right edge
+      verts.push(x + rx * layout.left, 0.0, z + rz * layout.left);
+      verts.push(x + rx * layout.right, 0.0, z + rz * layout.right);
       uvs.push(0, cumD / 12, 1, cumD / 12);
-      leftCurb.push(new THREE.Vector3(x - rx * halfW, 0.06, z - rz * halfW));
-      rightCurb.push(new THREE.Vector3(x + rx * halfW, 0.06, z + rz * halfW));
+      leftCurb.push(new THREE.Vector3(x + rx * layout.left, 0.06, z + rz * layout.left));
+      rightCurb.push(new THREE.Vector3(x + rx * layout.right, 0.06, z + rz * layout.right));
       if (i < road.length - 1) {
         const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
         idx.push(a, b, c, b, d, c);
@@ -467,31 +395,57 @@
     rGeo.computeVertexNormals();
     const rMesh = new THREE.Mesh(
       rGeo,
-      new THREE.MeshLambertMaterial({ map: W3.asphaltTex, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ map: W3.asphaltTex, color:0xb6bac2, side: THREE.DoubleSide })
     );
     rMesh.receiveShadow = true;
     g.add(rMesh);
 
     // Crisp shoulder curb lines
-    const curbMat = new THREE.LineBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.9 });
-    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(leftCurb), curbMat));
-    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(rightCurb), curbMat));
-
-    // White dashed lane dividers at ±1.8m (defining exact 3.6m ego lane)
-    const dashGeo = new THREE.PlaneGeometry(0.14, 2.0);
-    dashGeo.rotateX(-Math.PI / 2);
-    const dashMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
-    for (let i = 1; i < road.length - 1; i += 2) {
-      const [x, z, yaw] = road[i];
-      const rx = -Math.cos(yaw), rz = Math.sin(yaw);
-      for (const off of [-1.8, 1.8]) {
-        const m = new THREE.Mesh(dashGeo, dashMat);
-        m.position.set(x + rx * off, 0.032, z + rz * off);
-        m.rotation.y = yaw;
-        g.add(m);
-      }
+    const curbMat = new THREE.LineBasicMaterial({ color: 0x787f8f, transparent: true, opacity: 0.9 });
+    const stations=road.map(([x,z])=>VinMotion.roadStation(W3.motion.path,x,z));
+    for(const [side,points] of [['left',leftCurb],['right',rightCurb]]) {
+      const segments=[];
+      for(let i=0;i<points.length-1;i++)if(!VinMotion.opening(W3.motion.roadProfile,(stations[i]+stations[i+1])/2,side))segments.push(points[i],points[i+1]);
+      g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(segments),curbMat));
     }
 
+    // Lane dividers come from the reviewed per-video road profile.
+    const dashGeo = new THREE.PlaneGeometry(0.19, 2.5);
+    dashGeo.rotateX(-Math.PI / 2);
+    const dashMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const count = Math.floor((road.length - 1) / 2) * layout.dividers.length;
+    const markings = new THREE.InstancedMesh(dashGeo, dashMat, count);
+    const transform = new THREE.Object3D(); let instance = 0;
+    for (let i = 1; i < road.length - 1; i += 2) {
+      const [x,z,yaw] = road[i];
+      if(VinMotion.opening(W3.motion.roadProfile,stations[i],'left') || VinMotion.opening(W3.motion.roadProfile,stations[i],'right'))continue;
+      for (const off of layout.dividers) {
+        transform.position.set(x - Math.cos(yaw)*off,.032,z + Math.sin(yaw)*off);
+        transform.rotation.y=yaw;transform.updateMatrix();
+        markings.setMatrixAt(instance++,transform.matrix);
+      }
+    }
+    markings.count=instance;markings.instanceMatrix.needsUpdate=true;g.add(markings);
+    for(const [side,offset] of [['left',layout.left+.12],['right',layout.right-.12]]) {
+      const vertices=[],indices=[];
+      road.forEach(([x,z,yaw],i)=>{
+        for(const edge of [-.055,.055])vertices.push(x-Math.cos(yaw)*(offset+edge),.045,z+Math.sin(yaw)*(offset+edge));
+        if(i<road.length-1 && !VinMotion.opening(W3.motion.roadProfile,(stations[i]+stations[i+1])/2,side)){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
+      });
+      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);
+      g.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xf5f5e8,side:THREE.DoubleSide})));
+    }
+
+    W3.junctions=VinMotion.junctionGeometry(W3.motion.path,W3.motion.roadProfile);
+    for(const junction of W3.junctions) {
+      const shape=new THREE.Shape(junction.footprint.map(([x,z])=>new THREE.Vector2(x,z)));
+      const geometry=new THREE.ShapeGeometry(shape);geometry.rotateX(Math.PI/2);
+      const branch=new THREE.Mesh(geometry,rMesh.material);branch.position.y=.008;branch.name=`junction:${junction.id}:${junction.side}`;g.add(branch);
+      const boundaryMat=new THREE.LineBasicMaterial({color:0xe8eaee});
+      for(const points of junction.boundaries)g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points.map(([x,z])=>new THREE.Vector3(x,.04,z))),boundaryMat));
+      const centerGeo=new THREE.BufferGeometry().setFromPoints(junction.centerline.map(([x,z])=>new THREE.Vector3(x,.035,z)));
+      const center=new THREE.Line(centerGeo,new THREE.LineDashedMaterial({color:0xe7e9ee,dashSize:2,gapSize:2}));center.computeLineDistances();g.add(center);
+    }
     W3.roadGroup = g;
     W3.worldGroup.add(g);
   }
@@ -595,52 +549,7 @@
     W3.worldGroup.add(g);
   }
 
-  function buildLandmarks(landmarks, road) {
-    const g = new THREE.Group();
-    const poleMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
-    const kept = [];
-    for (const lm of landmarks) {
-      let [x, y, z, cls, ls] = lm;
-      // Ignore unlit gray traffic lights (ls === 0) which are almost always tree/streetlamp false positives
-      if (cls === 6 && (!ls || ls === 0)) continue;
-      // Snap pole strictly outside the 3-lane road shoulder (>= 6.2m from centerline)
-      const nr = nearestRoadPoint(x, z, road);
-      if (nr.dist < 6.2) {
-        const dx = x - nr.rx, dz = z - nr.rz;
-        const len = Math.hypot(dx, dz) || 1;
-        x = nr.rx + (dx / len) * 6.4;
-        z = nr.rz + (dz / len) * 6.4;
-      }
-      // Spatial deduplication (18m) so multiple frames don't stack duplicate poles
-      if (kept.some((k) => k[3] === cls && Math.hypot(k[0] - x, k[2] - z) < 18)) continue;
-      kept.push([x, y, z, cls, ls]);
-
-      const item = new THREE.Group();
-      item.position.set(x, 0, z);
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, y, 8), poleMat);
-      pole.position.y = y / 2;
-      item.add(pole);
-      if (cls === 6) {
-        const box = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.05, 0.32), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
-        box.position.y = y;
-        item.add(box);
-        const lCol = ls === 1 ? 0xef4444 : ls === 2 ? 0xf59e0b : 0x22c55e;
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), new THREE.MeshBasicMaterial({ color: lCol }));
-        bulb.position.set(0, y, -0.17);
-        item.add(bulb);
-      } else {
-        const sign = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.06, 8), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
-        sign.rotation.x = Math.PI / 2;
-        sign.position.y = y;
-        item.add(sign);
-      }
-      g.add(item);
-    }
-    W3.landmarkGroup = g;
-    W3.worldGroup.add(g);
-  }
-
-  function createAgentMesh(cls) {
+  function createAgentMesh(cls, dimensions) {
     const group = new THREE.Group();
     const mat = new THREE.MeshStandardMaterial({ color: CLS_HEX[cls] || 0x64748b, roughness: 0.32, metalness: 0.3 });
     const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.7 });
@@ -662,28 +571,42 @@
       height = 1.78;
     } else if (cls === 1 || cls === 3) {
       addContactShadow(group, 0.85, 2.0);
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.52, 1.85), mat);
-      frame.position.y = 0.56;
-      frame.castShadow = true;
-      const rider = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.48), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }));
-      rider.position.set(0, 1.06, -0.1);
+      roundedPart(group,.4,.36,1.55,0,.62,0,mat,.08);
+      roundedPart(group,.38,.12,.78,0,.85,-.25,wheelMat,.04);
+      const rider = new THREE.Mesh(new THREE.CapsuleGeometry(.18,.32,4,10), new THREE.MeshStandardMaterial({ color: 0x535863, roughness: 0.6 }));
+      rider.position.set(0, 1.12, -.15);rider.rotation.x=.2;
       const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), mat);
       helmet.position.set(0, 1.48, -0.05);
-      const wGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.14, 12);
-      wGeo.rotateZ(Math.PI / 2);
+      const wGeo = new THREE.TorusGeometry(.23,.065,6,16);
+      wGeo.rotateY(Math.PI / 2);
       const wf = new THREE.Mesh(wGeo, wheelMat); wf.position.set(0, 0.28, 0.68);
       const wr = new THREE.Mesh(wGeo, wheelMat); wr.position.set(0, 0.28, -0.68);
       const tl = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.05), tailMat); tl.position.set(0, 0.7, -0.94);
-      group.add(frame, rider, helmet, wf, wr, tl);
+      roundedPart(group,.55,.045,.06,0,1.02,.55,wheelMat,.01);
+      const lamp=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),headMat);lamp.position.set(0,.85,.84);
+      group.add(rider, helmet, wf, wr, tl,lamp);
       height = 1.65;
     } else if (cls === 4 || cls === 5) {
       const len = cls === 4 ? 8.8 : 6.6;
       addContactShadow(group, 2.5, len);
-      const body = new THREE.Mesh(new THREE.BoxGeometry(2.38, 2.65, len), mat);
-      body.position.y = 1.62;
-      body.castShadow = true;
-      const win = new THREE.Mesh(new THREE.BoxGeometry(2.41, 0.78, len * 0.86), glassMat);
-      win.position.set(0, 2.1, 0.1);
+      if(cls === 4) {
+        roundedPart(group,2.34,2.55,len,0,1.65,0,mat,.21);
+        roundedPart(group,2.18,.13,len*.94,0,2.96,0,new THREE.MeshStandardMaterial({color:0xe5e7ec,roughness:.6}),.04);
+        for(const x of [-1.18,1.18]) {
+          for(let z=-len/2+.8;z<len/2-.5;z+=1.1) roundedPart(group,.035,.86,.93,x,2.17,z,glassMat,.008);
+          roundedPart(group,.035,.08,len*.9,x,.93,0,glassMat,.008);
+        }
+        roundedPart(group,2.07,.94,.04,0,2.13,len/2+.015,glassMat,.009);
+        roundedPart(group,1.86,.68,.04,0,2.22,-len/2-.015,glassMat,.009);
+        roundedPart(group,1.25,.23,1.75,0,3.10,-.65,new THREE.MeshStandardMaterial({color:0xd7d9df}),.05);
+      } else {
+        roundedPart(group,2.24,2.38,len*.67,0,1.76,-len*.15,mat,.13);
+        roundedPart(group,2.19,1.97,len*.29,0,1.47,len*.34,mat,.16);
+        roundedPart(group,1.98,.78,.04,0,1.93,len*.488,glassMat,.009);
+        for(const x of [-1.11,1.11])roundedPart(group,.035,.65,len*.23,x,1.99,len*.34,glassMat,.008);
+        for(const x of [-.55,.55])roundedPart(group,1.02,1.95,.045,x,1.81,-len*.49,new THREE.MeshStandardMaterial({color:0xd9dbdf}),.01);
+      }
+      for(const x of [-.8,.8])roundedPart(group,.35,.15,.045,x,.86,len/2+.02,headMat,.008);
       const tl1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.06), tailMat); tl1.position.set(-0.85, 0.9, -len / 2 - 0.02);
       const tl2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.06), tailMat); tl2.position.set(0.85, 0.9, -len / 2 - 0.02);
       const wGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.32, 14);
@@ -691,35 +614,19 @@
       for (const [wx, wz] of [[-1.12, len * 0.3], [1.12, len * 0.3], [-1.12, -len * 0.3], [1.12, -len * 0.3]]) {
         const w = new THREE.Mesh(wGeo, wheelMat); w.position.set(wx, 0.45, wz); group.add(w);
       }
-      group.add(body, win, tl1, tl2);
+      group.add(tl1, tl2);
       height = 3.1;
     } else {
-      // Realistic sculpted Sedan / SUV
-      addContactShadow(group, 1.95, 4.3);
-      const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.56, 4.2), mat);
-      chassis.position.set(0, 0.52, 0);
-      chassis.castShadow = true;
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.50, 2.05), glassMat);
-      cabin.position.set(0, 1.0, -0.18);
-      cabin.castShadow = true;
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.07, 1.68), mat);
-      roof.position.set(0, 1.27, -0.2);
-      const wGeo = new THREE.CylinderGeometry(0.31, 0.31, 0.22, 14);
-      wGeo.rotateZ(Math.PI / 2);
-      for (const [wx, wz] of [[-0.86, 1.3], [0.86, 1.3], [-0.86, -1.3], [0.86, -1.3]]) {
-        const w = new THREE.Mesh(wGeo, wheelMat); w.position.set(wx, 0.31, wz); group.add(w);
-      }
-      for (const tx of [-0.62, 0.62]) {
-        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.05), tailMat);
-        tl.position.set(tx, 0.60, -2.11);
-        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.11, 0.05), headMat);
-        hl.position.set(tx, 0.56, 2.11);
-        group.add(tl, hl);
-      }
-      group.add(chassis, cabin, roof);
+      mat.color.setHex(0x8791a9);
+      group.add(VinAssets.instantiate("sedan-traffic",dimensions));
+      addContactShadow(group,dimensions[0],dimensions[2]);
       height = 1.62;
     }
 
+    if(cls !== 2) {
+      const nominal=VinMotion.PRIORS[cls];
+      group.scale.set(dimensions[0]/nominal[0],dimensions[1]/nominal[1],dimensions[2]/nominal[2]);
+    }
     // Risk halo on ground (only shown for risk > 0 or cutin)
     const haloGeo = new THREE.RingGeometry(1.15, 1.42, 24);
     haloGeo.rotateX(-Math.PI / 2);
@@ -738,90 +645,11 @@
     return { group, bodyMat: mat, halo, arrow, cls, height, lastSeen: -1, colorInit: false, rgb: [120, 140, 165] };
   }
 
-  /* Grab 1 fast downsampled video frame for both real vehicle paint colors & live road projection */
-  function sampleLiveVideo(corridor) {
-    const v = W3.videoEl;
-    if (!v || v.readyState < 2) return;
-    const sw = W3.sampleCanvas.width, sh = W3.sampleCanvas.height;
-    W3.sampleCtx.drawImage(v, 0, 0, sw, sh);
-    W3.sampleData = W3.sampleCtx.getImageData(0, 0, sw, sh).data;
-
-    // Update live perspective-rectified road texture (DashSplat road projection)
-    if (W3.liveRoadMesh && W3.layers.road) {
-      const c = corridor || { bl: 0.22, br: 0.78, tl: 0.46, tr: 0.54, ty: 0.52 };
-      const ctx = W3.liveRoadCtx;
-      const rw = W3.liveRoadCanvas.width, rh = W3.liveRoadCanvas.height;
-      ctx.clearRect(0, 0, rw, rh);
-      // Sample horizontal strips from near (bottom) to far (horizon+0.05) and stretch to bird's-eye rectangle
-      const yNear = 0.92, yFar = Math.min(0.82, c.ty + 0.05);
-      const strips = 36;
-      const cxTop = (c.tl + c.tr) * 0.5, hwTop = Math.max(0.04, (c.tr - c.tl) * 0.5);
-      const cxBot = (c.bl + c.br) * 0.5, hwBot = Math.max(0.22, (c.br - c.bl) * 0.5);
-      // Span 3 lanes (11.2m) cleanly without grabbing blue fences/sky outside the road
-      const spanScale = 1.48;
-      for (let i = 0; i < strips; i++) {
-        const t = i / (strips - 1);
-        const p = 1 - Math.pow(1 - t, 1.85);
-        const sy = (yNear + (yFar - yNear) * p) * sh;
-        const shStrip = Math.max(1.5, ((yNear - yFar) * sh) / strips * 1.4);
-        const cx = (cxBot + (cxTop - cxBot) * p);
-        const hw = (hwBot + (hwTop - hwBot) * p) * spanScale;
-        const sx = Math.max(0, (cx - hw) * sw);
-        const sWidth = Math.min(sw - sx, hw * 2 * sw);
-        const dy = (1 - (i + 1) / strips) * rh;
-        const dh = rh / strips + 1;
-        if (sWidth > 4) {
-          ctx.drawImage(W3.sampleCanvas, sx, Math.max(0, sy - shStrip * 0.5), sWidth, shStrip, 0, dy, rw, dh);
-        }
-      }
-      // Soft vertical + horizontal edge feather so road projection blends seamlessly
-      ctx.globalCompositeOperation = "destination-in";
-      const gV = ctx.createLinearGradient(0, 0, 0, rh);
-      gV.addColorStop(0, "rgba(0,0,0,0)");
-      gV.addColorStop(0.24, "rgba(0,0,0,0.85)");
-      gV.addColorStop(0.88, "rgba(0,0,0,0.92)");
-      gV.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = gV;
-      ctx.fillRect(0, 0, rw, rh);
-      const gH = ctx.createLinearGradient(0, 0, rw, 0);
-      gH.addColorStop(0, "rgba(0,0,0,0)");
-      gH.addColorStop(0.12, "rgba(0,0,0,1)");
-      gH.addColorStop(0.88, "rgba(0,0,0,1)");
-      gH.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = gH;
-      ctx.fillRect(0, 0, rw, rh);
-      ctx.globalCompositeOperation = "source-over";
-      W3.liveRoadTex.needsUpdate = true;
-    }
-  }
-
-  function sampleBoxColor(d) {
-    const data = W3.sampleData;
-    if (!data) return null;
-    const sw = W3.sampleCanvas.width, sh = W3.sampleCanvas.height;
-    const x1 = Math.max(0, Math.floor((d[R.x1] + (d[R.x2] - d[R.x1]) * 0.28) * sw));
-    const x2 = Math.min(sw - 1, Math.ceil((d[R.x1] + (d[R.x2] - d[R.x1]) * 0.72) * sw));
-    const y1 = Math.max(0, Math.floor((d[R.y1] + (d[R.y2] - d[R.y1]) * 0.35) * sh));
-    const y2 = Math.min(sh - 1, Math.ceil((d[R.y1] + (d[R.y2] - d[R.y1]) * 0.72) * sh));
-    let sr = 0, sg = 0, sb = 0, n = 0;
-    for (let y = y1; y <= y2; y += 2) {
-      for (let x = x1; x <= x2; x += 2) {
-        const idx = (y * sw + x) * 4;
-        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-        const lum = r * 0.299 + g * 0.587 + b * 0.114;
-        if (lum < 22 || lum > 246) continue;
-        sr += r; sg += g; sb += b; n++;
-      }
-    }
-    if (n < 3) return null;
-    return [sr / n, sg / n, sb / n];
-  }
-
   function applyLayerVisibility() {
     if (W3.splatPoints) W3.splatPoints.visible = W3.layers.splats;
     if (W3.treeGroup) W3.treeGroup.visible = W3.layers.splats;
     if (W3.roadGroup) W3.roadGroup.visible = W3.layers.road;
-    if (W3.liveRoadMesh) W3.liveRoadMesh.visible = W3.layers.road;
+    if (W3.liveRoadMesh) W3.liveRoadMesh.visible = false;
     if (W3.landmarkGroup) W3.landmarkGroup.visible = W3.layers.road;
     if (W3.pathMesh) W3.pathMesh.visible = W3.layers.path;
   }
@@ -850,6 +678,7 @@
     el.addEventListener("pointerup", () => (W3.orbit.drag = false));
     el.addEventListener("wheel", (e) => {
       e.preventDefault();
+      W3.idleUntil = performance.now() + 650;
       W3.orbit.dist = Math.max(7, Math.min(75, W3.orbit.dist + e.deltaY * 0.02));
     }, { passive: false });
   }
@@ -858,44 +687,18 @@
     if (!W3.ready || !W3.container) return;
     const r = W3.container.getBoundingClientRect();
     if (r.width < 10 || r.height < 10) return;
+    W3.idleUntil = performance.now() + 650;
     W3.camera.aspect = r.width / r.height;
     W3.camera.updateProjectionMatrix();
     W3.renderer.setSize(r.width, r.height, false);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     W3.labelCanvas.width = r.width * dpr;
     W3.labelCanvas.height = r.height * dpr;
     W3.labelCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  /* Compute exact lane-aligned lateral offset (metres, + = right in camera, - = left in camera) */
-  function computeLateralMetres(d, f, corridor, vpX, W_vid, focal) {
-    const gx = (d[R.x1] + d[R.x2]) * 0.5;
-    const gy = d[R.y2];
-    const dist = d[R.dist];
-    const pinholeLat = ((gx - vpX) * W_vid / focal) * dist;
-
-    if (!corridor || gy < corridor.ty + 0.015) return pinholeLat;
-
-    const t = Math.max(0, Math.min(1, (gy - corridor.ty) / Math.max(0.01, 1 - corridor.ty)));
-    const curve = f?.ego?.[4] || 0;
-    const shift = curve * Math.pow(1 - t, 1.6);
-    const leftX = corridor.tl + (corridor.bl - corridor.tl) * t + shift;
-    const rightX = corridor.tr + (corridor.br - corridor.tr) * t + shift;
-    const laneCenter = (leftX + rightX) * 0.5;
-    const laneHalfW = Math.max(0.035, (rightX - leftX) * 0.5);
-    let lat = ((gx - laneCenter) / laneHalfW) * 1.8;
-
-    // Guarantee 1:1 lane consistency with the 2D corridor status
-    if (d[R.lane] === 1) {
-      lat = Math.max(-1.45, Math.min(1.45, lat));
-    } else if (Math.abs(lat) < 1.95) {
-      lat = (lat < 0 ? -1 : 1) * 2.15;
-    }
-    return Math.max(-16, Math.min(16, lat));
-  }
-
   function update(frameIdx) {
-    if (!W3.ready || !W3.active || !W3.data || !W3.frames) return;
+    if (!W3.ready || !W3.active || !W3.data || !W3.frames || !W3.motion) return;
     const poses = W3.data.poses;
     if (!poses || !poses.length) return;
     const fi = Math.max(0, Math.min(poses.length - 1, frameIdx));
@@ -903,12 +706,26 @@
     const [ex, ez, eyaw, speedKmh, steerDeg, plannerState] = pose;
     const f = W3.frames[Math.min(W3.frames.length - 1, fi)];
 
-    W3.clock += 0.016;
-    sampleLiveVideo(W3.meta?.corridor);
+    const now = performance.now();
+    if (W3.videoEl?.paused && fi === W3.lastFrame && !W3.orbit.drag && now > (W3.idleUntil || 0)) return;
+    const dt = W3.lastTick ? Math.min(.05, (now - W3.lastTick) / 1000) : 1/60;
+    W3.lastTick = now;
+    const jumped = W3.lastFrame < 0 || Math.abs(fi - W3.lastFrame) > Math.max(5, (W3.meta?.fps || 30) * .5);
+    const newFrame = fi !== W3.lastFrame;
+    if (newFrame) W3.idleUntil = now + 650;
+    W3.lastFrame = fi;
+    W3.clock += dt;
+    if (jumped) W3.camSnap = true;
+    // The scene and PiP use the same video clock.
+    const next = poses[Math.min(fi + 1, poses.length - 1)];
+    const phase = Math.max(0, Math.min(1, (W3.videoEl?.currentTime || 0) * (W3.meta?.fps || 30) - fi));
+    const egoX = ex + (next[0] - ex) * phase, egoZ = ez + (next[1] - ez) * phase;
+
 
     // 1) Update ego vehicle pose & world helpers
-    W3.egoGroup.position.set(ex, 0, ez);
-    W3.egoGroup.rotation.y = eyaw;
+    W3.egoGroup.position.set(egoX, 0, egoZ);
+    const smoothYaw=eyaw+VinMotion.angleDelta(eyaw,next[2])*phase;
+    W3.egoGroup.rotation.y = smoothYaw;
 
     W3.groundMesh.position.set(ex, -0.08, ez);
     if (W3.skyMesh) W3.skyMesh.position.set(ex, 0, ez);
@@ -923,13 +740,13 @@
     W3.egoBrakeMats.forEach((m) => m.color.setHex(braking ? 0xff1e42 : 0x7f1d1d));
 
     if (W3.egoLidarRing) {
-      const s = 1.0 + ((W3.clock * 1.3) % 1.0) * 1.5;
+      const s = 1.0;
       W3.egoLidarRing.scale.set(s, s, 1);
-      W3.egoLidarRing.material.opacity = Math.max(0, 0.28 * (1 - (s - 1) / 1.5));
+      W3.egoLidarRing.material.opacity = 0.12;
     }
     if (W3.egoLidarPod) W3.egoLidarPod.rotation.y += 0.08;
 
-    updatePlannedRibbon(steerDeg, speedKmh, plannerState);
+    updatePlannedRibbon(fi+phase, speedKmh, plannerState, egoX, egoZ, smoothYaw);
 
     // 2) Update tracked 3D agents (1:1 synced with 2D frame detections!)
     const W_vid = W3.meta?.width || 1280;
@@ -938,64 +755,48 @@
     const cy = Math.cos(eyaw), sy = Math.sin(eyaw);
 
     const visibleLabels = [];
+    const seenAgents = new Set();
     let inLaneCount = 0, shownCount = 0, totalVehicles = 0, nearMotos = 0;
 
-    for (const d of (f?.d || [])) {
+    // Use the smoothed track distance everywhere (filter, order, label) so a noisy
+    // per-frame box range cannot make a car blink in and out or reorder.
+    const rangeOf=a=>Number.isFinite(a.depth)?a.depth:a.d[R.dist];
+    const actors=VinMotion.at(W3.motion,fi+phase).sort((a,b)=>rangeOf(a)-rangeOf(b));
+    for (const actor of actors) {
+      const d=actor.d;
       const cls = d[R.c];
       if (cls >= 6 || (cls === 0 && d[R.rider])) continue;
       totalVehicles++;
-      const dist = d[R.dist];
-      if (dist > 68) continue;
+      const dist = rangeOf(actor);
+      if (!Number.isFinite(dist) || dist < -1 || dist > 60) continue;
+      const relevant = VinMotion.relevant(actor,pose);
+      if (W3.focusLane && !relevant) continue;
+      if (shownCount >= 24) continue;
       shownCount++;
       if (d[R.lane]) inLaneCount++;
       if (cls === 3 && dist < 16) nearMotos++;
 
-      const id = d[R.id] >= 0 ? d[R.id] : `tmp_${cls}_${Math.round(d[R.x1] * 50)}`;
-      const latX = computeLateralMetres(d, f, W3.meta?.corridor, vpX, W_vid, focal);
-      // Exact bumper-to-bumper longitudinal placement
-      const zFwd = 2.15 + dist + (HALF_LEN[cls] || 1.5);
-
-      // Exact right-handed Three.js transform: Forward=(sy,0,cy), Right=(-cy,0,sy)
-      const wx = ex - latX * cy + zFwd * sy;
-      const wz = ez + latX * sy + zFwd * cy;
+      const id=actor.key;
+      seenAgents.add(id);
+      const wx=actor.x,wz=actor.z;
 
       let ag = W3.agents.get(id);
       if (!ag || ag.cls !== cls) {
-        if (ag) W3.scene.remove(ag.group);
-        ag = createAgentMesh(cls);
+        if (ag) disposeAgent(ag);
+        ag = createAgentMesh(cls,actor.dimensions);
         ag.group.position.set(wx, 0, wz);
         W3.agents.set(id, ag);
       } else {
-        ag.group.position.lerp(new THREE.Vector3(wx, 0, wz), 0.48);
+        ag.group.position.set(wx,0,wz);
       }
-      ag.group.rotation.y = eyaw;
+      ag.group.rotation.y = actor.yaw;
       ag.group.visible = true;
       ag.lastSeen = fi;
 
-      // Real paint color sampled from the live video frame!
       const risk = d[R.risk];
       const cutin = d[R.cutin] || 0;
-      const sampled = sampleBoxColor(d);
-      if (sampled) {
-        const a = ag.colorInit ? 0.22 : 1.0;
-        ag.rgb[0] = ag.rgb[0] * (1 - a) + sampled[0] * a;
-        ag.rgb[1] = ag.rgb[1] * (1 - a) + sampled[1] * a;
-        ag.rgb[2] = ag.rgb[2] * (1 - a) + sampled[2] * a;
-        ag.colorInit = true;
-      }
-      if (risk === 2) {
-        ag.bodyMat.color.setRGB(
-          Math.min(1, ag.rgb[0] / 255 * 0.5 + 0.5),
-          ag.rgb[1] / 255 * 0.35,
-          ag.rgb[2] / 255 * 0.35
-        );
-      } else {
-        ag.bodyMat.color.setRGB(ag.rgb[0] / 255, ag.rgb[1] / 255, ag.rgb[2] / 255);
-      }
-      // Distance uncertainty fade: objects farther than 28m gently fade to reflect monocular depth uncertainty
-      const fadeAlpha = dist > 28 ? Math.max(0.35, 1 - (dist - 28) / 48) : 1.0;
-      ag.bodyMat.transparent = fadeAlpha < 0.99;
-      ag.bodyMat.opacity = fadeAlpha;
+      // Neutral vehicle material is shared; semantic risk is shown on the ground halo.
+      ag.bodyMat.color.setHex(0xa7aaad);
 
       // Ground halo for risk / cut-in / in-lane lead
       ag.halo.visible = risk > 0 || cutin > 0;
@@ -1019,11 +820,13 @@
       }
 
       if (W3.layers.labels && dist < 42) {
-        const errM = Math.max(0.5, Math.round(dist * 0.14 * 2) / 2);
+        const sceneDistance=Math.max(0,dist);
+        const errM = Math.max(0.5, Math.round(sceneDistance * 0.2 * 2) / 2);
+        const kmh = Number.isFinite(actor.speed) ? ` · ${Math.round(actor.speed * 3.6)} km/h` : "";
         visibleLabels.push({
           dist,
           pos: new THREE.Vector3(ag.group.position.x, ag.height + 0.48, ag.group.position.z),
-          text: `${d[R.id] >= 0 ? "#" + String(d[R.id]).padStart(3, "0") + " " : ""}${CLS_VI[cls]} · ${dist.toFixed(1)}±${errM}m${cutin ? " ⚠Tạt đầu" : ""}`,
+          text: `${actor.id >= 0 ? "#" + String(actor.id).padStart(3, "0") + " " : ""}${CLS_VI[cls]} · ${sceneDistance.toFixed(1)}±${errM}m${kmh}${actor.crossingConfidence>.55?' · Hướng ngang':''}${cutin ? " ⚠Tạt đầu" : ""}`,
           col: risk === 2 ? "#f43f5e" : (risk === 1 || cutin) ? "#f59e0b" : d[R.lane] ? "#0ea5e9" : "#141922",
         });
       }
@@ -1037,13 +840,14 @@
       W3.egoMotoRing.scale.set(ms, ms, 1);
     }
 
-    // Hide stale agents
+    // Label interpolation handles brief gaps. Unseen tracks must not leave frozen mesh copies.
     for (const [id, ag] of W3.agents.entries()) {
-      if (ag.lastSeen !== fi) {
+      if (!seenAgents.has(id)) {
+        // Short gaps are already interpolated in the label data. Do not leave a
+        // frozen copy behind when a track or lane classification changes.
         ag.group.visible = false;
-        if (Math.abs(fi - ag.lastSeen) > 90) {
-          W3.scene.remove(ag.group);
-          W3.agents.delete(id);
+        if (jumped || Math.abs(fi - ag.lastSeen) > (W3.meta?.fps || 30) * 2) {
+          disposeAgent(ag); W3.agents.delete(id);
         }
       }
     }
@@ -1051,8 +855,8 @@
     // 3) Update camera by active mode
     let targetPos, targetLook;
     if (W3.camMode === "chase") {
-      targetPos = new THREE.Vector3(ex - sy * 10.5, 4.9, ez - cy * 10.5);
-      targetLook = new THREE.Vector3(ex + sy * 15, 1.1, ez + cy * 15);
+      targetPos = new THREE.Vector3(egoX - sy * 13 + cy * 5.5, 11, egoZ - cy * 13 - sy * 5.5);
+      targetLook = new THREE.Vector3(egoX + sy * 11, 0, egoZ + cy * 11);
     } else if (W3.camMode === "atlas") {
       targetPos = new THREE.Vector3(ex - sy * 5, 28, ez - cy * 5);
       targetLook = new THREE.Vector3(ex + sy * 12, 0, ez + cy * 12);
@@ -1066,7 +870,7 @@
       targetPos = new THREE.Vector3(ex + Math.sin(a) * horiz, Math.max(1.2, h), ez + Math.cos(a) * horiz);
       targetLook = new THREE.Vector3(ex + sy * 5, 1.0, ez + cy * 5);
     }
-    const lerpK = W3.camSnap ? 1.0 : (W3.camMode === "cockpit" ? 0.45 : 0.16);
+    const lerpK = W3.camSnap ? 1.0 : 1 - Math.exp(-8 * dt);
     W3.camSnap = false;
     W3.camPos.lerp(targetPos, lerpK);
     W3.camLook.lerp(targetLook, lerpK);
@@ -1075,19 +879,19 @@
 
     W3.renderer.render(W3.scene, W3.camera);
     draw3DLabels(visibleLabels);
-    drawRouteMiniMap(fi);
+    if (newFrame) drawRouteMiniMap(fi);
   }
 
   /* Non-overlapping 2D projected labels (closest vehicles prioritized) */
   function draw3DLabels(labels) {
     const ctx = W3.labelCtx;
     if (!ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const W = W3.labelCanvas.width / dpr, H = W3.labelCanvas.height / dpr;
     ctx.clearRect(0, 0, W, H);
     if (!W3.layers.labels || !labels.length) return;
     labels.sort((a, b) => a.dist - b.dist);
-    ctx.font = "600 11px 'Be Vietnam Pro', system-ui, sans-serif";
+    ctx.font = "600 11px 'Plus Jakarta Sans', system-ui, sans-serif";
     const placed = [];
     for (const lb of labels) {
       const p = lb.pos.clone().project(W3.camera);
@@ -1096,7 +900,7 @@
       let sy = (-p.y * 0.5 + 0.5) * H;
       if (sx < 14 || sx > W - 14 || sy < 14 || sy > H - 14) continue;
       const tw = ctx.measureText(lb.text).width + 12, th = 19;
-      let x1 = sx - tw / 2, y1 = sy - th / 2;
+      let x1 = Math.max(8, Math.min(W - tw - 8, sx - tw / 2)), y1 = sy - th / 2;
       // Nudge up once if overlapping; if still overlapping a closer label, skip to keep UI clean
       const overlaps = (ax, ay) => placed.some((r) => !(ax + tw + 4 < r[0] || ax > r[2] + 4 || ay + th + 3 < r[1] || ay > r[3] + 3));
       if (overlaps(x1, y1)) {
@@ -1201,17 +1005,28 @@
     loadWorld,
     update,
     resize,
+    setFocusLane(on) { W3.focusLane = on; W3.lastFrame = -1; },
     getSyncStats: () => W3.syncStats,
+    getMotionStats: () => ({method:'monotone-hermite',segments:W3.motion?.segments.length||0,assets:window.VinAssets?.status}),
+    getRoadLayout: () => W3.roadLayout,
+    getRibbon: () => W3.ribbonPoints||[],
+    getJunctions: () => W3.junctions||[],
+    getSignCount: () => W3.landmarkGroup?.children.length||0,
+    getActors: () => [...W3.agents].filter(([,a])=>a.group.visible).map(([key,a])=>({key,cls:a.cls,x:a.group.position.x,z:a.group.position.z,yaw:a.group.rotation.y})),
+    getRenderStats: () => ({ calls: W3.renderer?.info.render.calls || 0, triangles: W3.renderer?.info.render.triangles || 0, geometries: W3.renderer?.info.memory.geometries || 0, visibleAgents: [...W3.agents.values()].filter(a => a.group.visible).length }),
     setActive(on) {
       W3.active = on;
+      W3.idleUntil = performance.now() + 650;
       if (on) { W3.camSnap = true; setTimeout(() => resize(), 20); }
     },
     setCamera(mode) {
       W3.camMode = mode;
+      W3.idleUntil = performance.now() + 650;
       W3.camSnap = true;
     },
     setLayer(key, val) {
       W3.layers[key] = val;
+      W3.idleUntil = performance.now() + 650;
       applyLayerVisibility();
     },
   };

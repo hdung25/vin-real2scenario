@@ -1,0 +1,5 @@
+{
+  "active_demo_ids": ["hanoi_street", "hanoi_city", "ring_road"],
+  "excluded_video_ids": ["saigon_rush"],
+  "default_video_id": "hanoi_street"
+}

@@ -17,9 +17,11 @@ import processor
 ROOT = processor.ROOT
 STORAGE = processor.STORAGE
 FRONTEND = os.path.join(ROOT, "frontend")
+with open(os.path.join(FRONTEND,'demo-catalog.json'),encoding='utf-8') as catalog_file:
+    EXCLUDED_DEMOS = set(json.load(catalog_file)['excluded_video_ids'])
 os.makedirs(STORAGE, exist_ok=True)
 
-app = FastAPI(title="VN AutoDrive Vision")
+app = FastAPI(title="Vin-Real2Scenario")
 
 
 @app.middleware("http")
@@ -27,12 +29,17 @@ async def no_cache_ui(request, call_next):
     resp = await call_next(request)
     if not request.url.path.startswith("/media/"):
         resp.headers["Cache-Control"] = "no-cache"
+    if request.url.path.endswith('.rrd'):
+        resp.headers['Access-Control-Allow-Origin'] = '*'
+        resp.headers['Cache-Control'] = 'no-cache'
     return resp
 jobs = {}
 job_queue: "queue.Queue[str]" = queue.Queue()
 
 
 def read_meta(vid):
+    if vid in EXCLUDED_DEMOS:
+        return None
     p = os.path.join(STORAGE, vid, "meta.json")
     if not os.path.exists(p):
         return None
@@ -80,6 +87,8 @@ threading.Thread(target=worker, daemon=True).start()
 def list_videos():
     items = []
     for vid in os.listdir(STORAGE):
+        if vid in EXCLUDED_DEMOS:
+            continue
         m = read_meta(vid)
         if not m:
             continue
@@ -101,6 +110,8 @@ def get_video(vid: str):
 
 @app.get("/api/videos/{vid}/frames")
 def get_frames(vid: str):
+    if vid in EXCLUDED_DEMOS:
+        raise HTTPException(404)
     p = os.path.join(STORAGE, vid, "frames.json")
     if not os.path.exists(p):
         raise HTTPException(404)
@@ -109,6 +120,8 @@ def get_frames(vid: str):
 
 @app.get("/api/videos/{vid}/world3d")
 def get_world3d(vid: str):
+    if vid in EXCLUDED_DEMOS:
+        raise HTTPException(404)
     p = os.path.join(STORAGE, vid, "world3d.json")
     if not os.path.exists(p):
         raise HTTPException(404)

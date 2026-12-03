@@ -3,38 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>LÀN · Vision — Hệ thống Nhận thức &amp; Trực quan hóa Lái tự hành VN</title>
+<title>Vin-Real2Scenario · Scenario Studio</title>
+<link rel="icon" type="image/png" sizes="600x600" href="vinfast-logo.png?v=2">
+<link rel="apple-touch-icon" href="vinfast-logo.png?v=2">
+<link rel="canonical" href="https://vin-real2scenario.vercel.app/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="studio.css">
 </head>
 <body>
 
 <!-- ============ TOP BAR (Minimal Industrial HMI) ============ -->
 <header class="topbar">
   <div class="brand">
-    <a href="#/driver" class="brand-link" title="LÀN Vision">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M5 27L12.5 5h2.2L9.5 27H5z" fill="currentColor"/>
-        <path d="M27 27L19.5 5h-2.2l5.2 22H27z" fill="currentColor" opacity="0.45"/>
-        <path d="M16 7l3.2 8h-6.4L16 7z" fill="#0ea5e9"/>
-        <rect x="15.1" y="18.5" width="1.8" height="8.5" rx="0.9" fill="currentColor" opacity="0.7"/>
-      </svg>
+    <a href="#/driver" class="brand-link" title="Vin-Real2Scenario">
+      <img class="brand-mark vinfast-logo" src="vinfast-logo.png" alt="VinFast">
       <div class="brand-text">
-        <span class="brand-name">LÀN <em>VISION</em></span>
-        <span class="brand-sub">Nghiên cứu 2D · 3D · Pseudo-LiDAR · L2 QA</span>
+        <span class="brand-name">VIN <em>REAL2SCENARIO</em></span>
+        <span class="brand-sub">SCENARIO STUDIO · N3-09B</span>
       </div>
     </a>
   </div>
 
   <nav class="mode-nav" aria-label="Chế độ hiển thị">
-    <a href="#/driver" data-view="driver" class="nav-pill active"><svg viewBox="0 0 24 24"><use href="#i-cube"/></svg><span>Lái xe</span></a>
-    <a href="#/engineer" data-view="engineer" class="nav-pill"><svg viewBox="0 0 24 24"><use href="#i-activity"/></svg><span>Kỹ sư · QA</span></a>
+    <a href="#/driver" data-view="driver" class="nav-pill active"><svg viewBox="0 0 24 24"><use href="#i-cube"/></svg><span>Mô phỏng 3D</span></a>
+    <a href="#/engineer" data-view="engineer" class="nav-pill"><svg viewBox="0 0 24 24"><use href="#i-activity"/></svg><span>Nhãn 2D · QA</span></a>
     <a href="#/library" data-view="library" class="nav-pill"><svg viewBox="0 0 24 24"><use href="#i-db"/></svg><span>Dữ liệu</span></a>
     <a href="#/model" data-view="model" class="nav-pill"><svg viewBox="0 0 24 24"><use href="#i-chart"/></svg><span>Mô hình</span></a>
     <a href="#/pipeline" data-view="pipeline" class="nav-pill"><svg viewBox="0 0 24 24"><use href="#i-layers"/></svg><span>2D→3D→LiDAR</span></a>
+    <a href="#/rerun" data-view="rerun" class="nav-pill"><svg viewBox="0 0 24 24"><use href="#i-activity"/></svg><span>Rerun</span></a>
   </nav>
 
   <div class="top-actions">
@@ -54,12 +52,13 @@
 
 <!-- ============ VIEW 1: DRIVER HMI (Split-Screen 3D + Satellite Map) ============ -->
 <section class="view view-driver" id="view-driver">
+  <div class="studio-heading"><div><span class="eyebrow">WORKSPACE / REAL2SCENARIO</span><h1>Từ cảnh thật đến mô phỏng<span class="live-tag">● Đồng bộ video</span></h1></div><a href="#/library" class="studio-link">Thư viện tình huống ↗</a></div>
   <div class="driver-workspace" id="driverWorkspace" data-layout="split">
 
     <!-- LEFT: 3D HMI / Pseudo-LiDAR Splat Stage -->
     <div class="panel-3d" id="panel3d">
       <div class="w3-stage" id="w3Stage">
-        <canvas id="w3Labels"></canvas>
+        <canvas id="w3Labels"></canvas><div class="scene-caption"><i></i> SCENE VIEW <span>Quỹ đạo ước lượng · hệ tọa độ cục bộ</span></div>
 
         <!-- Minimalist Automotive Instrument Cluster (Top-Left) -->
         <div class="cluster-tl">
@@ -73,10 +72,7 @@
               <span class="unit">km/h</span>
               <span class="est-tag">ước lượng</span>
             </div>
-            <div class="speed-limit" id="drvSpeedLimit" title="Giới hạn tốc độ tham chiếu từ OpenStreetMap (maxspeed)">
-              <span class="sl-val" id="drvLimitVal">50</span>
-              <span class="sl-src">OSM</span>
-            </div>
+
           </div>
           <div class="cluster-sub">
             <div class="steer-mini" title="Góc đánh lái suy ra từ Optical Flow (ước lượng)">
@@ -98,15 +94,15 @@
         <!-- Top-Right: Layout & Camera Presets -->
         <div class="cluster-tr">
           <div class="seg-group" id="layoutBtns" title="Chuyển bố cục màn hình">
-            <button class="seg active" data-layout="split">Chia đôi</button>
+            <button class="seg active" data-layout="split">Studio</button>
             <button class="seg" data-layout="full3d">3D Toàn màn</button>
             <button class="seg" data-layout="cam2d">Camera 2D</button>
           </div>
           <div class="seg-group cam-group">
-            <button class="cam-btn active" data-cam="chase">Chase</button>
+            <button class="cam-btn active" data-cam="chase">Phối cảnh</button>
             <button class="cam-btn" data-cam="orbit">360°</button>
-            <button class="cam-btn" data-cam="atlas">Atlas</button>
-            <button class="cam-btn" data-cam="cockpit">Lái</button>
+            <button class="cam-btn" data-cam="atlas">Từ trên</button>
+            <button class="cam-btn" data-cam="cockpit">Buồng lái</button>
           </div>
         </div>
 
@@ -116,20 +112,14 @@
           <div><b>Cảnh báo va chạm sớm</b><span id="drvAlertText">—</span></div>
         </div>
 
-        <!-- Camera PiP -->
-        <div class="w3-pip" id="w3Pip">
-          <canvas id="w3PipCanvas"></canvas>
-          <span>Dashcam 2D · Sync</span>
-        </div>
-
         <!-- Compact Layer Controls (Bottom-Right of 3D pane) -->
         <div class="layer-dock">
-          <label class="lchip"><input type="checkbox" data-layer="splats" checked><span>Pseudo-LiDAR Splat</span></label>
+          <label class="lchip"><input type="checkbox" data-layer="splats"><span>Đám mây điểm</span></label>
           <label class="lchip"><input type="checkbox" data-layer="road" checked><span>Mặt đường</span></label>
           <label class="lchip"><input type="checkbox" data-layer="path" checked><span>Quỹ đạo</span></label>
-          <label class="lchip"><input type="checkbox" data-layer="vectors" checked><span>Vector</span></label>
+          <label class="lchip"><input type="checkbox" data-layer="vectors"><span>Vector</span></label>
           <label class="lchip"><input type="checkbox" data-layer="labels" checked><span>Nhãn ±m</span></label>
-          <label class="lchip"><input type="checkbox" data-layer="pip" checked><span>PiP</span></label>
+          <label class="lchip"><input type="checkbox" data-layer="pip" checked><span>Video gốc</span></label>
         </div>
 
         <!-- Bottom Translucent Odometer / Telemetry Strip (inside 3D) -->
@@ -142,7 +132,7 @@
 
         <div class="stage-empty" id="w3Empty" hidden>
           <svg viewBox="0 0 24 24"><use href="#i-cube"/></svg>
-          <p>Video này chưa có dữ liệu tái tạo 3D. Hãy chọn một trong 4 video mẫu.</p>
+          <p>Video này chưa có dữ liệu tái tạo 3D. Hãy chọn một trong 3 video mẫu.</p>
         </div>
       </div>
 
@@ -156,45 +146,22 @@
       </div>
     </div>
 
-    <!-- RIGHT: Real Satellite Map (MapLibre GL JS + Esri World Imagery + Static route.geojson) -->
-    <div class="panel-map" id="panelMap">
-      <div id="satMap" class="sat-map"></div>
-
-      <!-- Turn-by-Turn Navigation Card (Top-Left of Map) -->
-      <div class="nav-card" id="navCard">
-        <div class="nav-icon">
-          <svg viewBox="0 0 24 24"><use href="#i-nav"/></svg>
-        </div>
-        <div class="nav-info">
-          <div class="nav-dist" id="navRemDist">—</div>
-          <div class="nav-road" id="navRoad">Đang tải tuyến tham chiếu…</div>
-          <div class="nav-sub" id="navAction">—</div>
-        </div>
-      </div>
-
-      <!-- Honest Reference Corridor Pill (Top-Right of Map) -->
-      <div class="map-meta-pill" title="Video nguồn YouTube không chứa GPS; vị trí được chiếu dọc tuyến tham chiếu theo quãng đường Optical Flow s(t)">
-        <i class="dot-cyan"></i>
-        <span>Tuyến tham chiếu · s(t)</span>
-      </div>
-
-      <!-- Bottom Map Trip Summary Card -->
-      <div class="map-trip-card">
-        <div class="mtc-left">
-          <b id="mapDest">—</b>
-          <span id="mapCity">—</span>
-        </div>
-        <div class="mtc-right">
-          <span class="mtc-stat" id="mapProgress">0%</span>
-          <a href="#/engineer" class="mtc-btn">Mở Chế độ Kỹ sư →</a>
-        </div>
-      </div>
-
-      <!-- Mandatory Esri & OSM Attribution -->
-      <div class="map-attrib">Powered by Esri · © OpenStreetMap contributors · Không có GPS gốc</div>
-    </div>
-
+    <aside class="video-panel" aria-label="Video thực tế đồng bộ">
+      <div class="video-panel-head"><div><span class="eyebrow">VIDEO THỰC TẾ</span><h2>Camera hành trình</h2></div><span class="signal-dot">● Đồng bộ</span></div>
+      <div class="w3-pip" id="w3Pip"><canvas id="w3PipCanvas" aria-label="Video gốc cùng thời điểm mô phỏng"></canvas><span>Video gốc · đồng bộ theo khung hình</span></div>
+      <div class="video-panel-actions"><button class="seg" id="expandSourceVideo">Phóng lớn video ↗</button><label class="source-label-toggle"><input type="checkbox" id="sourceBoxes">Hiện nhãn 2D</label></div>
+      <div class="video-context"><span class="eyebrow">ĐỐI CHIẾU VỊ TRÍ</span><h3 id="roadPositionLabel">Đang tải làn tham chiếu…</h3><p>Vị trí xe chủ trên mặt đường mô phỏng được đặt theo làn trong từng video.</p></div>
+      <div class="focus-card"><div><b>Làn hiện tại + làn phải</b><label class="focus-switch"><input type="checkbox" id="focusLane" checked aria-label="Chỉ hiện làn hiện tại và làn bên phải"><span></span></label></div><p>Chỉ hiện xe ở làn phía trước và làn bên phải. Xe đã hiện sẽ giữ liên tục cho tới khi biến mất khỏi video.</p><span id="sceneObjects">Đang tải nhãn theo dõi…</span></div>
+      <div class="video-links"><a href="#/engineer">Kiểm tra nhãn 2D ↗</a><a href="#/rerun">Đối chiếu bằng Rerun ↗</a></div>
+    </aside>
   </div>
+</section>
+
+<section class="view view-rerun" id="view-rerun" hidden>
+  <div class="rerun-heading"><div><span class="eyebrow">REAL2SCENARIO / RERUN WORKSPACE</span><h1>Video, hình học và quỹ đạo</h1><p>Cùng một timeline trong bản ghi Rerun. Các track khác ô tô hiển thị bằng điểm để kiểm tra dữ liệu.</p></div><div class="rerun-actions"><a id="rerunDownload" class="studio-link" download>Tải bản ghi .rrd ↓</a><a id="rerunExternal" class="studio-link" target="_blank" rel="noopener">Mở cửa sổ riêng ↗</a></div></div>
+  <div class="rerun-note" id="rerunStatus" role="status">Chọn video để mở bản ghi.</div>
+  <div class="rerun-host" id="rerunHost"></div>
+  <p class="rerun-footnote">Rerun dùng thanh phát riêng; khi mở trang này, video ở Studio được tạm dừng. Mọi thông số trong bản ghi đều là ước lượng, chưa phải ground truth.</p>
 </section>
 
 <!-- ============ VIEW 2: ENGINEER & L2 LABELING QA (Rerun / Autoware Inspired) ============ -->
@@ -310,8 +277,9 @@
             <svg viewBox="0 0 24 24"><use href="#i-alert"/></svg>Xuất Kịch bản Nguy hiểm
           </button>
           <button class="btn-eng primary" id="btnExportRerun" title="Xuất snapshot dữ liệu đồng bộ (pose + detections + telemetry) sẵn sàng cho script Rerun SDK (.rrd)">
-            <svg viewBox="0 0 24 24"><use href="#i-cube"/></svg>Xuất Log Rerun JSON
+            <svg viewBox="0 0 24 24"><use href="#i-cube"/></svg>Snapshot kỹ thuật JSON
           </button>
+          <button class="btn-eng" id="btnExportSceneLabels">Xuất nhãn mô phỏng .json</button>
         </div>
       </div>
 
@@ -453,7 +421,7 @@
           <h3>ROS 2 · CARLA / AWSIM · Rerun (.rrd) · Lichtblick</h3>
           <p>Kết nối hệ sinh thái lái tự hành chuẩn công nghiệp: giả lập Unreal Engine (CARLA) hoặc Unity (AWSIM) đẩy cảm biến vào <b>Autoware Universe</b>, ghi log đa phương thức <code>.rrd</code> bằng <b>Rerun (MIT/Apache-2.0)</b> và debug bằng <b>Lichtblick (MPL-2.0)</b>.</p>
           <ul>
-            <li>Đã tích hợp sẵn nút <b>Xuất Log Rerun JSON</b> trong Chế độ Kỹ sư làm bước đệm kết nối <code>rerun-sdk</code>.</li>
+            <li>Đã tích hợp sẵn nút <b>Snapshot kỹ thuật JSON</b> trong Chế độ Kỹ sư làm bước đệm kết nối <code>rerun-sdk</code>.</li>
             <li>Cấu trúc Chế độ Kỹ sư (Time-series + Status + Timeline) mô phỏng trực tiếp workflow kiểm thử thực tế.</li>
           </ul>
         </div>
@@ -522,10 +490,7 @@
   </defs>
 </svg>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="routes.js"></script>
-<script src="world3d.js"></script>
-<script src="app.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module" src="viewer-boot.js"></script>
 </body>
 </html>

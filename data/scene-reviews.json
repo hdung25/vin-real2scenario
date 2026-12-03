@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "note": "Targeted visual checks of source video; metric positions and camera calibration remain estimated. This is not a fully hand-labeled dataset.",
+  "reviews": [
+    {
+      "video_id": "hanoi_city",
+      "track_id": 100,
+      "start_frame": 491,
+      "end_frame": 491,
+      "status": "visual_checked_heading",
+      "evidence": "Source video at 16.37 s: red car crosses left to right. Relative mesh heading about -90 degrees matches its visible side. No metric ground truth."
+    },
+    {
+      "video_id": "hanoi_street",
+      "track_id": 273,
+      "start_frame": 430,
+      "end_frame": 694,
+      "heading_relative_deg": -90,
+      "heading_reference": "road",
+      "status": "visual_corrected_heading",
+      "evidence": "Reviewed source frame 575/19.17 s and neighbouring frames: bbox x=.239..425 y=.535..652 identifies the white junction car, distinct from track #302. Its nose faces image-right toward the main road."
+    }
+  ]
+}

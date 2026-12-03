@@ -10,7 +10,38 @@
    ]
   },
   {
-   "source": "/(index.html|app.js|world3d.js|routes.js|styles.css)?",
+   "source": "/(index.html|app.js|world3d.js|motion.js|viewer-boot.js|rerun-view.js|demo-catalog.json|credits.html|styles.css|studio.css|favicon.svg)?",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "no-cache"
+    }
+   ]
+  },
+  {
+   "source": "/vendor/(.*)",
+   "headers": [
+    {
+     "key": "Cache-Control",
+     "value": "public, max-age=86400"
+    }
+   ]
+  },
+  {
+   "source": "/media/(.*).rrd",
+   "headers": [
+    {
+     "key": "Access-Control-Allow-Origin",
+     "value": "*"
+    },
+    {
+     "key": "Cache-Control",
+     "value": "no-cache"
+    }
+   ]
+  },
+  {
+   "source": "/media/(.*)/(scene_labels.json|rerun-manifest.json)",
    "headers": [
     {
      "key": "Cache-Control",

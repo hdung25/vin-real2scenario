@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "note": "Visual lane placement reviewed against the demo videos. Lane widths/clearances are approximate, not surveyed road geometry.",
+  "profiles": {
+    "hanoi_street": {
+      "lane_count": 3,
+      "ego_lane_index": 0,
+      "lane_width_m": 3.5,
+      "left_clearance_m": 1.6,
+      "label": "Làn sát lề trái",
+      "basis": "Video shows the median/curb immediately to ego's left; other same-direction lanes are on the right.",
+      "junctions": [
+        {
+          "id": "left-junction-19s",
+          "station_m": 151,
+          "sides": [
+            "left"
+          ],
+          "width_m": 7,
+          "length_m": 24,
+          "review_frame": 575,
+          "estimated": true
+        }
+      ]
+    },
+    "hanoi_city": {
+      "lane_count": 3,
+      "ego_lane_index": 0,
+      "lane_width_m": 3.5,
+      "left_clearance_m": 1.75,
+      "label": "Làn trái · hành lang tham chiếu",
+      "basis": "Visual review of inner/left lane near the landscaped roundabout. Junction topology remains approximate.",
+      "junctions": [
+        {
+          "id": "crossing-16s",
+          "station_m": 58,
+          "sides": [
+            "left",
+            "right"
+          ],
+          "width_m": 9,
+          "length_m": 20,
+          "review_frame": 491,
+          "estimated": true
+        }
+      ]
+    },
+    "ring_road": {
+      "lane_count": 3,
+      "ego_lane_index": 1,
+      "lane_width_m": 3.5,
+      "left_clearance_m": 1.75,
+      "label": "Làn giữa",
+      "basis": "Review at 10 s: truck/traffic to the left and another lane to the right."
+    },
+    "saigon_rush": {
+      "lane_count": 2,
+      "ego_lane_index": 1,
+      "lane_width_m": 3.2,
+      "left_clearance_m": 1.6,
+      "label": "Hành lang xe chủ · làn phải",
+      "basis": "Urban two-way reference corridor. No lane-marking segmentation or surveyed lane width available."
+    }
+  }
+}

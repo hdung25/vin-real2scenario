@@ -1,0 +1,2 @@
+rerun-sdk==0.28.2
+trimesh==5.2.2
