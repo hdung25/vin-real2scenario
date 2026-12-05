@@ -254,10 +254,68 @@
     const mesh=new THREE.Mesh(geo,mat);mesh.position.set(x,y,z);group.add(mesh);return mesh;
   }
 
+  function makeWheelUnit(radius, width, sideSign) {
+    if (!W3._wheelMats) {
+      W3._wheelMats = {
+        tire: new THREE.MeshStandardMaterial({ color: 0x1d222b, roughness: 0.88, metalness: 0.05 }),
+        rim: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.78 }),
+        disc: new THREE.MeshStandardMaterial({ color: 0x2a3140, roughness: 0.45, metalness: 0.55 }),
+      };
+    }
+    const { tire: tireMat, rim: rimMat, disc: darkRimMat } = W3._wheelMats;
+    const wheel = new THREE.Group();
+    const addPart = (geo, mat) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.userData.sharedVehicleAsset = true;
+      wheel.add(m);
+      return m;
+    };
+    const tire = addPart(new THREE.CylinderGeometry(radius, radius, width, 20), tireMat);
+    tire.rotation.z = Math.PI / 2;
+
+    const faceX = sideSign * (width * 0.5 + 0.008);
+    const disc = addPart(new THREE.CylinderGeometry(radius * 0.70, radius * 0.70, 0.02, 16), darkRimMat);
+    disc.rotation.z = Math.PI / 2;
+    disc.position.x = faceX;
+
+    const rimRing = addPart(new THREE.TorusGeometry(radius * 0.68, radius * 0.055, 8, 20), rimMat);
+    rimRing.rotation.y = Math.PI / 2;
+    rimRing.position.x = faceX + sideSign * 0.008;
+
+    const spokeGeo = new THREE.BoxGeometry(0.022, radius * 0.62, radius * 0.13);
+    for (let k = 0; k < 5; k++) {
+      const ang = (k / 5) * Math.PI * 2;
+      const spoke = addPart(spokeGeo, rimMat);
+      spoke.position.set(faceX + sideSign * 0.012, Math.cos(ang) * radius * 0.34, Math.sin(ang) * radius * 0.34);
+      spoke.rotation.x = ang;
+    }
+
+    const hub = addPart(new THREE.CylinderGeometry(radius * 0.16, radius * 0.16, 0.03, 10), rimMat);
+    hub.rotation.z = Math.PI / 2;
+    hub.position.x = faceX + sideSign * 0.014;
+    return wheel;
+  }
+
+  function attachSedanWheels(parent, dimensions) {
+    const [w, h, l] = dimensions;
+    const rW = Math.max(0.28, Math.min(0.37, h * 0.228));
+    const xOff = w * 0.452;
+    const zFront = l * 0.296, zRear = -l * 0.292;
+    const wheels = [];
+    for (const [sx, sz] of [[1, zFront], [-1, zFront], [1, zRear], [-1, zRear]]) {
+      const wh = makeWheelUnit(rW, 0.16, sx);
+      wh.position.set(sx * xOff, rW, sz);
+      parent.add(wh);
+      wheels.push(wh);
+    }
+    return wheels;
+  }
+
   function buildEgoCar() {
     const g = new THREE.Group();
     W3.egoBrakeMats = [];
     g.add(VinAssets.instantiate('sedan-detail',[1.85,1.48,4.72]));
+    W3.egoWheels = attachSedanWheels(g, [1.85, 1.48, 4.72]);
     addContactShadow(g,2.05,4.9);
 
     // Subtle perception ground ring (Signal Cyan-Blue)
@@ -558,16 +616,27 @@
     const headMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
 
     let height = 1.65;
+    let wheels = [];
+    let rWheel = 0.33;
+    let pedRig = null;
     if (cls === 0) {
       addContactShadow(group, 0.65, 0.65);
-      const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.75, 8), wheelMat);
-      legs.position.y = 0.38;
+      const pedBody = new THREE.Group();
+      const makeLimb = (rad, len, m, py) => {
+        const piv = new THREE.Group(); piv.position.y = py;
+        const limb = new THREE.Mesh(new THREE.CapsuleGeometry(rad, len, 4, 8), m);
+        limb.position.y = -len * 0.5; piv.add(limb); return piv;
+      };
+      const legL = makeLimb(0.075, 0.55, wheelMat, 0.72); legL.position.x = 0.11;
+      const legR = makeLimb(0.075, 0.55, wheelMat, 0.72); legR.position.x = -0.11;
       const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.19, 0.65, 10), mat);
       torso.position.y = 1.05;
       torso.castShadow = true;
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), new THREE.MeshLambertMaterial({ color: 0xf1c27d }));
       head.position.y = 1.54;
-      group.add(legs, torso, head);
+      pedBody.add(legL, legR, torso, head);
+      group.add(pedBody);
+      pedRig = { body: pedBody, legL, legR };
       height = 1.78;
     } else if (cls === 1 || cls === 3) {
       addContactShadow(group, 0.85, 2.0);
@@ -577,14 +646,13 @@
       rider.position.set(0, 1.12, -.15);rider.rotation.x=.2;
       const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), mat);
       helmet.position.set(0, 1.48, -0.05);
-      const wGeo = new THREE.TorusGeometry(.23,.065,6,16);
-      wGeo.rotateY(Math.PI / 2);
-      const wf = new THREE.Mesh(wGeo, wheelMat); wf.position.set(0, 0.28, 0.68);
-      const wr = new THREE.Mesh(wGeo, wheelMat); wr.position.set(0, 0.28, -0.68);
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.05), tailMat); tl.position.set(0, 0.7, -0.94);
+      const wf = makeWheelUnit(0.29, 0.10, 1); wf.position.set(0, 0.29, 0.68);
+      const wr = makeWheelUnit(0.29, 0.10, 1); wr.position.set(0, 0.29, -0.68);
       roundedPart(group,.55,.045,.06,0,1.02,.55,wheelMat,.01);
       const lamp=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),headMat);lamp.position.set(0,.85,.84);
-      group.add(rider, helmet, wf, wr, tl,lamp);
+      group.add(rider, helmet, wf, wr, lamp);
+      wheels = [wf, wr];
+      rWheel = 0.29;
       height = 1.65;
     } else if (cls === 4 || cls === 5) {
       const len = cls === 4 ? 8.8 : 6.6;
@@ -607,18 +675,17 @@
         for(const x of [-.55,.55])roundedPart(group,1.02,1.95,.045,x,1.81,-len*.49,new THREE.MeshStandardMaterial({color:0xd9dbdf}),.01);
       }
       for(const x of [-.8,.8])roundedPart(group,.35,.15,.045,x,.86,len/2+.02,headMat,.008);
-      const tl1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.06), tailMat); tl1.position.set(-0.85, 0.9, -len / 2 - 0.02);
-      const tl2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.06), tailMat); tl2.position.set(0.85, 0.9, -len / 2 - 0.02);
-      const wGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.32, 14);
-      wGeo.rotateZ(Math.PI / 2);
-      for (const [wx, wz] of [[-1.12, len * 0.3], [1.12, len * 0.3], [-1.12, -len * 0.3], [1.12, -len * 0.3]]) {
-        const w = new THREE.Mesh(wGeo, wheelMat); w.position.set(wx, 0.45, wz); group.add(w);
+      for (const [sx, wz] of [[-1, len * 0.3], [1, len * 0.3], [-1, -len * 0.3], [1, -len * 0.3]]) {
+        const w = makeWheelUnit(0.45, 0.28, sx); w.position.set(sx * 1.12, 0.45, wz); group.add(w);
+        wheels.push(w);
       }
-      group.add(tl1, tl2);
+      rWheel = 0.45;
       height = 3.1;
     } else {
       mat.color.setHex(0x8791a9);
       group.add(VinAssets.instantiate("sedan-traffic",dimensions));
+      wheels = attachSedanWheels(group, dimensions);
+      rWheel = Math.max(0.28, Math.min(0.37, dimensions[1] * 0.228));
       addContactShadow(group,dimensions[0],dimensions[2]);
       height = 1.62;
     }
@@ -642,7 +709,7 @@
     group.add(arrow);
 
     W3.scene.add(group);
-    return { group, bodyMat: mat, halo, arrow, cls, height, lastSeen: -1, colorInit: false, rgb: [120, 140, 165] };
+    return { group, bodyMat: mat, halo, arrow, cls, height, lastSeen: -1, colorInit: false, rgb: [120, 140, 165], wheels, rWheel, pedRig, wheelAngle: 0, walkDist: 0, prevX: null, prevZ: null };
   }
 
   function applyLayerVisibility() {
@@ -727,6 +794,18 @@
     const smoothYaw=eyaw+VinMotion.angleDelta(eyaw,next[2])*phase;
     W3.egoGroup.rotation.y = smoothYaw;
 
+    // Spin Ego's 4 wheels proportionally to exact cumulative path distance (works on play, pause & scrub!)
+    if (!W3.egoArc || W3._egoArcPoses !== poses) {
+      W3._egoArcPoses = poses;
+      W3.egoArc = new Float64Array(poses.length);
+      for (let i = 1; i < poses.length; i++) {
+        W3.egoArc[i] = W3.egoArc[i - 1] + Math.hypot(poses[i][0] - poses[i - 1][0], poses[i][1] - poses[i - 1][1]);
+      }
+    }
+    const s0 = W3.egoArc[fi], s1 = W3.egoArc[Math.min(fi + 1, poses.length - 1)];
+    const egoWheelAng = (s0 + (s1 - s0) * phase) / 0.335;
+    if (W3.egoWheels) for (let i = 0; i < W3.egoWheels.length; i++) W3.egoWheels[i].rotation.x = egoWheelAng;
+
     W3.groundMesh.position.set(ex, -0.08, ez);
     if (W3.skyMesh) W3.skyMesh.position.set(ex, 0, ez);
     W3.gridHelper.position.set(Math.round(ex / 5) * 5, -0.06, Math.round(ez / 5) * 5);
@@ -785,11 +864,32 @@
         if (ag) disposeAgent(ag);
         ag = createAgentMesh(cls,actor.dimensions);
         ag.group.position.set(wx, 0, wz);
+        ag.prevX = wx; ag.prevZ = wz;
         W3.agents.set(id, ag);
       } else {
+        if (ag.prevX != null && !jumped) {
+          const ddx = wx - ag.prevX, ddz = wz - ag.prevZ;
+          const distStep = Math.hypot(ddx, ddz);
+          if (distStep < 4.0) {
+            const signed = ddx * Math.sin(actor.yaw) + ddz * Math.cos(actor.yaw);
+            ag.wheelAngle += signed / (ag.rWheel || 0.33);
+            ag.walkDist += distStep;
+          }
+        }
+        ag.prevX = wx; ag.prevZ = wz;
         ag.group.position.set(wx,0,wz);
       }
       ag.group.rotation.y = actor.yaw;
+      if (ag.wheels && ag.wheels.length) {
+        for (let wi = 0; wi < ag.wheels.length; wi++) ag.wheels[wi].rotation.x = ag.wheelAngle;
+      }
+      if (ag.pedRig) {
+        const walking = Number.isFinite(actor.speed) ? actor.speed > 0.25 : true;
+        const amp = walking && !W3.videoEl?.paused ? 0.5 : 0;
+        const ph = ag.walkDist * 3.8;
+        ag.pedRig.legL.rotation.x = Math.sin(ph) * amp;
+        ag.pedRig.legR.rotation.x = -Math.sin(ph) * amp;
+      }
       ag.group.visible = true;
       ag.lastSeen = fi;
 

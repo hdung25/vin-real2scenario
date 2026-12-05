@@ -781,9 +781,7 @@
           const mats = Array.isArray(o.material) ? o.material : [o.material];
           const cloned = mats.map(m => {
             const nm = m.clone();
-            if (nm.name === "tail_lamp") {
-              brakeMats.push(nm);
-            } else if ((ent.isEgo || isTarget) && nm.name === "neutral_body") {
+            if ((ent.isEgo || isTarget) && nm.name === "neutral_body") {
               nm.color.setHex(ent.isEgo ? 0xf3f6fc : 0xe11d48);
             }
             return nm;
@@ -801,15 +799,6 @@
           wh.position.set(sx * xOff, rW, sz);
           group.add(wh);
           wheels.push(wh);
-        }
-
-        // Dedicated glowing rear brake bar (visible even from chase camera!)
-        const bMat = new T.MeshStandardMaterial({ color: 0x551118, emissive: 0xff1e2d, emissiveIntensity: 0, roughness: 0.3 });
-        brakeMats.push(bMat);
-        for (const sx of [-1, 1]) {
-          const lamp = new T.Mesh(new T.BoxGeometry(w * 0.24, h * 0.08, 0.06), bMat);
-          lamp.position.set(sx * w * 0.30, h * 0.56, -l * 0.495);
-          group.add(lamp);
         }
       } catch {
         const box = new T.Mesh(new T.BoxGeometry(w, h * 0.72, l), bodyMat);
@@ -1342,7 +1331,19 @@
     else { box.hidden = false; box.textContent = msg; }
   }
 
-  function loadParsed(sc, xodr = null, xodrName = "") {
+  let toastTimer = 0;
+  function showStatus(html, kind = "ok") {
+    const box = document.getElementById("osc3dStatus");
+    if (box) { box.hidden = !html; box.className = `osc3d-ok ${kind}`; box.innerHTML = html || ""; }
+    const toast = document.getElementById("osc3dToast");
+    if (toast && html) {
+      toast.innerHTML = html; toast.className = `osc3d-toast ${kind}`; toast.hidden = false;
+      clearTimeout(toastTimer);
+      if (kind !== "busy") toastTimer = setTimeout(() => { toast.hidden = true; }, 3500);
+    }
+  }
+
+  function loadParsed(sc, xodr = null, xodrName = "", source = "") {
     showError("");
     ST.scenario = sc;
     ST.reactiveSim = buildReactiveSim(sc);
@@ -1364,6 +1365,10 @@
     updatePlayBtn();
     renderInspector();
     rebuildScene();
+
+    const road = xodr ? `<span class="tag">${esc(xodrName || "mặt đường")}</span>` : `<span class="tag warn">chưa có mặt đường</span>`;
+    const how = source === "drop" ? "Đã nhận file" : source === "paste" ? "Đã dựng từ XML" : "Đã mở";
+    showStatus(`✓ <b>${how}</b> <span class="tag">${esc(sc.fileName)}</span>${road}<small>${sc.entities.length} thực thể · ${sc.duration.toFixed(1)} s · đang phát</small>`);
   }
 
   async function loadFromUrl(xoscUrl, fileName) {
@@ -1397,13 +1402,14 @@
     if (!files.length) return;
     let xoscFile = files.find(f => /\.xosc$/i.test(f.name)) || files.find(f => /\.xml$/i.test(f.name));
     const xodrFile = files.find(f => /\.xodr$/i.test(f.name));
+    showStatus(`⏳ Đang đọc ${files.length} file: ${files.map(f => esc(f.name)).join(", ")}…`, "busy");
 
     try {
       // Allow dropping just .xodr onto an already-loaded scenario
       if (!xoscFile && xodrFile && ST.scenario) {
         const xodr = parseXodr(await xodrFile.text());
         if (!xodr) throw new Error("Không đọc được file OpenDRIVE (.xodr).");
-        loadParsed(ST.scenario, xodr, xodrFile.name);
+        loadParsed(ST.scenario, xodr, xodrFile.name, "drop");
         return;
       }
       if (!xoscFile) throw new Error("Hãy chọn hoặc thả file có đuôi .xosc (có thể kèm thêm .xodr).");
@@ -1421,9 +1427,11 @@
         } catch {}
       }
       ST.activeSampleFile = "";
-      loadParsed(sc, xodr, xodrName);
+      loadParsed(sc, xodr, xodrName, "drop");
       highlightSampleBtn();
     } catch (e) {
+      showStatus("");
+      const t = document.getElementById("osc3dToast"); if (t) t.hidden = true;
       showError(e.message || String(e));
     }
   }
@@ -1618,6 +1626,7 @@
               </div>
             </div>
 
+            <div class="osc3d-toast" id="osc3dToast" role="status" aria-live="polite" hidden></div>
             <div class="osc3d-hint">Kéo chuột xoay 3D · Lăn chuột phóng to · Space phát/tạm dừng</div>
           </div>
 
@@ -1651,6 +1660,7 @@
                 <button class="btn-eng" id="osc3dCopyCur">Chép XML đang mở</button>
               </div>
             </details>
+            <div class="osc3d-ok" id="osc3dStatus" role="status" aria-live="polite" hidden></div>
             <div class="osc3d-err" id="osc3dError" hidden></div>
           </div>
 
@@ -1706,7 +1716,7 @@
       try {
         const sc = parseXosc(txt, "pasted_scenario.xosc");
         ST.activeSampleFile = "";
-        loadParsed(sc, null, "");
+        loadParsed(sc, null, "", "paste");
         highlightSampleBtn();
       } catch (e) { showError(e.message || String(e)); }
     };

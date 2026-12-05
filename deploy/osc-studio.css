@@ -235,3 +235,14 @@
   .view-osc3d { padding:12px; }
   .osc3d-viewport { height:360px; }
 }
+
+/* load confirmation */
+.osc3d-ok { font-size:11.5px; color:#14532d; background:#ecfdf3; border:1px solid #a7e3bd; border-radius:8px; padding:8px 10px; margin-top:8px; line-height:1.7; }
+.osc3d-ok.busy { color:#1e3a7a; background:#edf2fc; border-color:#c4d3f2; }
+.osc3d-ok .tag, .osc3d-toast .tag { display:inline-block; font:11px/1.5 ui-monospace,Consolas,monospace; background:#fff; border:1px solid #cfe9d9; border-radius:5px; padding:0 6px; margin:0 2px; color:#1f2937; }
+.osc3d-ok .tag.warn, .osc3d-toast .tag.warn { border-color:#f3d19c; color:#92400e; font-family:inherit; }
+.osc3d-ok small { display:block; color:#4b6b57; }
+.osc3d-toast { position:absolute; left:50%; top:14px; transform:translateX(-50%); z-index:6; max-width:90%; font-size:12.5px; color:#14532d; background:rgba(236,253,243,.97); border:1px solid #a7e3bd; border-radius:10px; padding:8px 14px; box-shadow:0 6px 20px rgba(16,40,90,.18); animation:osc3dToastIn .25s ease-out; pointer-events:none; text-align:center; }
+.osc3d-toast.busy { color:#1e3a7a; background:rgba(237,242,252,.97); border-color:#c4d3f2; }
+.osc3d-toast small { display:block; color:#4b6b57; font-size:11px; }
+@keyframes osc3dToastIn { from { opacity:0; transform:translate(-50%,-6px); } to { opacity:1; transform:translate(-50%,0); } }
