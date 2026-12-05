@@ -918,32 +918,60 @@ async function watchJob(id) {
   if (m.status === "ready") toast(`Đã phân tích xong "${m.title}"`, 5000);
 }
 
-/* ================= MODEL PAGE (Honest Teacher-Agreement Reporting) ================= */
+/* ================= MODEL PAGE (models in the system + honest metrics) ================= */
 async function renderModel() {
-  const m = await api("/api/model").catch(() => ({}));
   const el = $("#modelBody");
+  const m = await api("/api/model").catch(() => ({}));
   if (!m.model) { el.innerHTML = `<div class="empty">Chưa có thông tin huấn luyện.</div>`; return; }
-  const pct = (v) => (v * 100).toFixed(1) + "%";
+  const pct = (v) => (v * 100).toFixed(1).replace(".", ",") + "%";
+  // LLM + simulator numbers come straight from the exported scenario reports (nothing hard-coded).
+  const reps = (await Promise.all(S.videos.filter((v) => v.builtin).map((v) =>
+    fetch(`/media/${encodeURIComponent(v.id)}/scenarios/report.json`, { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null)))).filter((r) => r && r.agent);
+  const rows = reps.map((r) => {
+    const runs = Object.values(r.agent.runs), rounds = runs.flatMap((x) => x.rounds);
+    const gem = rounds.filter((x) => x.provider === "gemini"), steps = runs.flatMap((x) => x.ladder);
+    return { title: r.title, runs: runs.length, complete: runs.filter((x) => x.status === "complete").length,
+      near: runs.filter((x) => x.ladder.some((l) => l.tier === "near_miss")).length, rounds: rounds.length, gem: gem.length,
+      lat: gem.reduce((a, x) => a + (x.latency_s || 0), 0), llm: steps.filter((l) => l.source === "llm_plan").length,
+      probe: steps.filter((l) => l.source === "evaluator_probe").length, models: gem.map((x) => x.model),
+      files: r.generation.esmini_load?.files || 0, ok: r.generation.esmini_load?.esmini_ok || 0, xsd: r.generation.esmini_load?.xsd_ok || 0 };
+  });
+  const sum = (k) => rows.reduce((a, x) => a + x[k], 0);
+  const calls = sum("gem"), lat = calls ? sum("lat") / calls : 0;
+  const models = [...new Set(rows.flatMap((x) => x.models))];
+  const card = (kind, name, big, sub, tags) => `<article class="mdl-card"><span>${kind}</span><h3>${name}</h3><b>${big}</b><small>${sub}</small>
+      <div class="arch-tags">${tags.map((t) => `<em>${t}</em>`).join("")}</div></article>`;
   el.innerHTML = `
-    <div class="metric-row">
-      <div class="metric"><span>Mô hình cơ sở</span><b style="font-size:16px">${esc(m.model)}</b></div>
-      <div class="metric"><span>Độ khớp Teacher (mAP@0.5)</span><b class="st-cyan">${pct(m.map50)}</b></div>
-      <div class="metric"><span>Độ khớp Teacher (0.5:0.95)</span><b>${pct(m.map5095)}</b></div>
-      <div class="metric"><span>Precision</span><b>${pct(m.precision)}</b></div>
-      <div class="metric"><span>Recall (bỏ sót ~48%)</span><b class="st-warn">${pct(m.recall)}</b></div>
-      <div class="metric"><span>Ảnh Train / Val (cùng nguồn)</span><b>${m.images_train} / ${m.images_val}</b></div>
+    <header class="arch-head"><span class="osc-eyebrow">MÔ HÌNH</span><h1>Các mô hình trong hệ thống</h1>
+      <p>Hai mô hình thị giác tạo nhãn từ video, một LLM lập kế hoạch biến thể và một trình mô phỏng để kiểm chứng.</p></header>
+    <div class="mdl-cards">
+      ${card("Nhận diện", esc(m.model), pct(m.map50), "mAP@0.5 so với nhãn teacher · 7 lớp", ["ByteTrack", `${m.imgsz || 800} px`])}
+      ${card("Teacher &amp; ensemble", esc(m.teacher || "YOLO11l"), `${m.images_train} / ${m.images_val}`, "ảnh huấn luyện / kiểm định do teacher gán nhãn", ["WBF mỗi 3 khung", "COCO"])}
+      ${rows.length ? card("Lập kế hoạch biến thể", esc(models.join(", ") || "Gemini"), `${sum("complete")}/${sum("runs")}`, `tình huống đủ 3 mức · ${calls} lượt gọi, ${lat.toFixed(1).replace(".", ",")} s/lượt`, ["JSON schema", "≤ 3 vòng"]) : ""}
+      ${rows.length ? card("Mô phỏng kiểm chứng", "esmini 3.12.1", `${sum("ok")}/${sum("files")}`, `file xuất ra chạy được · XSD ${sum("xsd")}/${sum("files")}`, ["headless", "OpenSCENARIO 1.2"]) : ""}
     </div>
-    <div class="disclaimer-box" style="margin-top:0;margin-bottom:14px">
-      <b>Minh bạch đánh giá:</b> ${esc(m.note || "")} Tập kiểm định gồm 72 ảnh cắt theo thời gian từ chính 4 video train (7 lớp có AP; <code>stop_sign</code> kế thừa COCO; <code>bicycle 99.5%</code> do mẫu quá ít). Mục tiêu Giai đoạn 2 là gán nhãn tay 200–300 khung hình độc lập bằng <b>CVAT</b> để công bố mAP thật song song.
-    </div>
-    <div class="sub-head">AP@0.5 theo từng lớp (7 lớp huấn luyện · so với nhãn Teacher YOLO11l)</div>
-    <div class="bars">
-      ${(m.per_class || []).map((c) => {
-        const k = CLS.find((x) => x.key === c.key) || CLS[0];
-        return `<div class="row"><span>${k.vi}</span><i style="width:${Math.max(2, c.ap50 * 100)}%;background:${k.color}"></i><b>${(c.ap50 * 100).toFixed(1)}%</b></div>`;
-      }).join("")}
-    </div>
-    <div class="plots">${(m.plots || []).map((p) => `<figure><img src="${p.src}" loading="lazy"><figcaption>${esc(p.caption)}</figcaption></figure>`).join("")}</div>`;
+
+    <section class="osc-card"><h2>Nhận diện · ${esc(m.model)}</h2>
+      <div class="mdl-kpis">
+        <div><span>mAP@0.5</span><b>${pct(m.map50)}</b></div><div><span>mAP@0.5:0.95</span><b>${pct(m.map5095)}</b></div>
+        <div><span>Precision</span><b>${pct(m.precision)}</b></div><div><span>Recall</span><b class="st-warn">${pct(m.recall)}</b></div>
+        <div><span>Epoch</span><b>${m.epochs || "—"}</b></div></div>
+      <div class="mdl-split">
+        <div><div class="sub-head">AP@0.5 theo lớp</div><div class="bars">
+          ${(m.per_class || []).map((c) => { const k = CLS.find((x) => x.key === c.key) || CLS[0];
+            return `<div class="row"><span>${k.vi}</span><i style="width:${Math.max(2, c.ap50 * 100)}%;background:${k.color}"></i><b>${(c.ap50 * 100).toFixed(0)}%</b></div>`; }).join("")}</div></div>
+        <p class="mdl-note"><b>Đọc số đúng cách:</b> đây là mức khớp với nhãn của teacher ${esc(m.teacher || "YOLO11l")}, chưa phải nhãn người gán. Tập kiểm định là 15% cuối mỗi video, tách theo thời gian. Recall ${pct(m.recall)} nghĩa là còn bỏ sót khoảng ${Math.round((1 - m.recall) * 100)}% vật thể; xe tải và đèn giao thông yếu nhất.</p>
+      </div>
+      <details class="sc-more"><summary>Biểu đồ huấn luyện (${(m.plots || []).length})</summary>
+        <div class="plots">${(m.plots || []).map((p) => `<figure><img src="${p.src}" loading="lazy" alt="${esc(p.caption)}"><figcaption>${esc(p.caption)}</figcaption></figure>`).join("")}</div></details>
+    </section>
+
+    ${rows.length ? `<section class="osc-card"><h2>LLM đạo diễn · kết quả đã chạy</h2>
+      <div class="osc-table-wrap"><table class="osc-table"><thead><tr><th>Video</th><th>Đủ 3 mức</th><th>Có suýt va chạm</th><th>Vòng</th><th>Bậc từ LLM / điểm dò</th><th>Độ trễ TB</th></tr></thead><tbody>
+      ${rows.map((x) => `<tr><td>${esc(x.title)}</td><td>${x.complete}/${x.runs}</td><td>${x.near}/${x.runs}</td><td>${x.rounds}</td><td>${x.llm} / ${x.probe}</td><td>${x.gem ? (x.lat / x.gem).toFixed(1).replace(".", ",") + " s" : "offline"}</td></tr>`).join("")}
+      </tbody></table></div>
+      <p class="sc-hint">Chuỗi model: gemini-3.5-flash, tự chuyển sang gemini-3.5-flash-lite khi hết hạn mức ngày. "Điểm dò" là giá trị bộ đánh giá tự thử giữa ranh giới, ghi tách khỏi giá trị LLM đề xuất.</p></section>` : ""}`;
 }
 
 /* ================= BOOT ================= */

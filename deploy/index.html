@@ -372,72 +372,77 @@
 
 <!-- ============ VIEW 4: MODEL (Honest Teacher-Agreement Metrics) ============ -->
 <section class="view" id="view-model" hidden>
-  <div class="page-wrap">
-    <div class="card">
-      <div class="card-head">
-        <h2><svg viewBox="0 0 24 24"><use href="#i-chart"/></svg>Đánh giá Mô hình &amp; Minh bạch Dữ liệu</h2>
-        <span class="chip warn">Chỉ số đo khớp Teacher · Chưa có Ground Truth người gán</span>
-      </div>
-      <div id="modelBody" class="model-body"></div>
-    </div>
-  </div>
+  <div class="page-wrap arch" id="modelBody"></div>
 </section>
 
 <!-- ============ VIEW 5: 2D -> 3D -> LIDAR & L2 LABELING HUB ============ -->
 <section class="view" id="view-pipeline" hidden>
-  <div class="page-wrap">
-    <div class="card">
-      <div class="card-head">
-        <h2><svg viewBox="0 0 24 24"><use href="#i-layers"/></svg>Kiến trúc &amp; Lộ trình Học thuật: 2D → 3D → LiDAR → Autoware/Rerun</h2>
-        <span class="chip">Định hướng Kỹ sư AI · L2 Data Labeling</span>
-      </div>
+  <div class="page-wrap arch">
+    <header class="arch-head">
+      <span class="osc-eyebrow">KIẾN TRÚC HỆ THỐNG</span>
+      <h1>Từ video hành trình đến kịch bản mô phỏng</h1>
+      <p>Một camera trên xe → nhãn 3D theo thời gian → OpenSCENARIO → LLM tạo biến thể nguy hiểm → kiểm chứng trong esmini.</p>
+    </header>
 
-      <div class="roadmap-grid">
-        <div class="rm-card active">
-          <div class="rm-step">BƯỚC 1 · 2D PERCEPTION &amp; L2 LABEL QA</div>
-          <h3>YOLO11 Ensemble + ByteTrack + CVAT</h3>
-          <p>Nhận diện 7 lớp giao thông VN (+ COCO stop_sign), theo dõi ID liên tục, lọc khung hình có độ tin cậy thấp (&lt;0.55) hoặc tình huống tạt đầu để xuất sang <b>CVAT</b> cho quy trình gán nhãn/kiểm định L2 bằng tay.</p>
-          <ul>
-            <li>Trạng thái: <b>Đang chạy thực tế</b> (có nút xuất YOLO/CVAT trong Chế độ Kỹ sư).</li>
-            <li>Mục tiêu tiếp theo: Tạo tập kiểm định 200–300 khung hình do người gán (tách video độc lập) để đo mAP thật song song với Teacher mAP.</li>
-          </ul>
-        </div>
+    <ol class="arch-flow">
+      <li>
+        <span class="arch-n">1</span>
+        <h3>Tiền xử lý</h3>
+        <p>Tự dò đường chân trời, nắp capo và điều kiện sáng; tăng tương phản khi tối hoặc ngược sáng.</p>
+        <div class="arch-tags"><em>OpenCV</em><em>LAB-CLAHE</em></div>
+      </li>
+      <li>
+        <span class="arch-n">2</span>
+        <h3>Nhận diện &amp; bám vết</h3>
+        <p>YOLO11s tinh chỉnh cho giao thông Việt Nam, kết hợp YOLO11l mỗi 3 khung; ByteTrack giữ ID ổn định.</p>
+        <div class="arch-tags"><em>YOLO11s + 11l</em><em>WBF</em><em>ByteTrack</em></div>
+      </li>
+      <li>
+        <span class="arch-n">3</span>
+        <h3>Dựng 3D từ camera đơn</h3>
+        <p>Khoảng cách từ hình học mặt đường và kích thước vật; tốc độ, góc lái từ optical flow; quỹ đạo được làm mượt.</p>
+        <div class="arch-tags"><em>Pinhole</em><em>Optical flow</em></div>
+      </li>
+      <li>
+        <span class="arch-n">4</span>
+        <h3>Nhãn &amp; bản ghi</h3>
+        <p>Nhãn theo khung lưu thành <code>scene_labels.json</code> và bản ghi Rerun để kiểm tra trực quan.</p>
+        <div class="arch-tags"><em>Rerun 0.28</em><em>.rrd</em></div>
+      </li>
+      <li>
+        <span class="arch-n">5</span>
+        <h3>Xuất OpenSCENARIO</h3>
+        <p>Quỹ đạo giản lược SED ≤ 5 cm thành <code>.xosc</code> + mặt đường <code>.xodr</code>, kiểm bằng XSD ASAM.</p>
+        <div class="arch-tags"><em>OSC 1.2</em><em>ODR 1.6</em></div>
+      </li>
+      <li>
+        <span class="arch-n">6</span>
+        <h3>LLM đạo diễn &amp; kiểm chứng</h3>
+        <p>Gemini chọn vật thể nguy hiểm, trả kế hoạch JSON; code sinh biến thể, esmini chạy và gửi số đo lại cho LLM (≤ 3 vòng).</p>
+        <div class="arch-tags"><em>Gemini 3.5</em><em>esmini 3.12</em></div>
+      </li>
+    </ol>
 
-        <div class="rm-card active">
-          <div class="rm-step">BƯỚC 2 · MONOCULAR 3D &amp; PSEUDO-LIDAR</div>
-          <h3>Optical Flow Odometry + 3D Splat + OSM Route</h3>
-          <p>Tái tạo góc nhìn 3D từ 1 camera hành trình, hiển thị rõ sai số khoảng cách <code>±m</code>, góc lái ước lượng, chỉ số <b>Áp lực xe máy</b> và chiếu quãng đường <code>s(t)</code> lên tuyến tham chiếu vệ tinh Esri + <code>maxspeed</code> từ OpenStreetMap.</p>
-          <ul>
-            <li>Lưu ý kỹ thuật: Đám mây điểm hiện tại là <b>Pseudo-LiDAR ước lượng</b> (≤3.600 điểm), không phải LiDAR thật.</li>
-            <li>Nâng cấp Giai đoạn 2: Tích hợp <code>Depth-Anything-V2 Small</code> (giấy phép thương mại <b>Apache-2.0</b>) xuất point cloud nhị phân.</li>
-          </ul>
-        </div>
-
-        <div class="rm-card">
-          <div class="rm-step">BƯỚC 3 · LIDAR POINT CLOUD &amp; 3D CUBOID</div>
-          <h3>SUSTechPOINTS · CVAT 3D · nuScenes</h3>
-          <p>Mở rộng từ nhãn 2D sang gán nhãn <b>3D Bounding Box (Cuboid)</b> trên đám mây điểm LiDAR thật (x, y, z, dx, dy, dz, yaw) kết hợp chiếu đa camera (projection) và sensor fusion Camera–Radar–LiDAR.</p>
-          <ul>
-            <li>Công cụ mở khuyên dùng: <code>cvat-ai/cvat</code> (3D task) và <code>naurril/SUSTechPOINTS</code>.</li>
-            <li>Dữ liệu học tập: <code>nuScenes-mini</code> (CC BY-NC-SA, phi thương mại có ghi nguồn), <code>KITTI</code>.</li>
-          </ul>
-        </div>
-
-        <div class="rm-card">
-          <div class="rm-step">BƯỚC 4 · AUTOWARE, SIMULATION &amp; RERUN</div>
-          <h3>ROS 2 · CARLA / AWSIM · Rerun (.rrd) · Lichtblick</h3>
-          <p>Kết nối hệ sinh thái lái tự hành chuẩn công nghiệp: giả lập Unreal Engine (CARLA) hoặc Unity (AWSIM) đẩy cảm biến vào <b>Autoware Universe</b>, ghi log đa phương thức <code>.rrd</code> bằng <b>Rerun (MIT/Apache-2.0)</b> và debug bằng <b>Lichtblick (MPL-2.0)</b>.</p>
-          <ul>
-            <li>Đã tích hợp sẵn nút <b>Snapshot kỹ thuật JSON</b> trong Chế độ Kỹ sư làm bước đệm kết nối <code>rerun-sdk</code>.</li>
-            <li>Cấu trúc Chế độ Kỹ sư (Time-series + Status + Timeline) mô phỏng trực tiếp workflow kiểm thử thực tế.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="disclaimer-box">
-        <b>Miễn trừ trách nhiệm &amp; Bản quyền:</b> Đây là bản demo nghiên cứu thị giác máy tính và công cụ học tập cá nhân về quy trình ADAS / L2 Labeling — <b>không phải hệ thống hỗ trợ lái (ADAS) được chứng nhận an toàn</b>. Bản đồ vệ tinh sử dụng <b>Esri World Imagery (Powered by Esri)</b> và dữ liệu đường <b>© OpenStreetMap contributors</b>. Toàn bộ chỉ số tốc độ, góc đánh lái, khoảng cách và đám mây điểm đều là ước lượng từ camera đơn (monocular).
-      </div>
+    <div class="arch-grid">
+      <section class="osc-card">
+        <h2>Nguyên tắc thiết kế</h2>
+        <ul class="arch-list">
+          <li><b>LLM không viết XML.</b> LLM chỉ trả kế hoạch JSON có kiểm kiểu; file <code>.xosc</code> luôn do code sinh.</li>
+          <li><b>Số đo là đo thật.</b> Mọi biến thể qua cổng XSD + vật lý và được phát lại trong esmini để lấy TTC, ADE.</li>
+          <li><b>Không phá luồng Rerun.</b> Bản ghi so sánh dùng môi trường Python riêng, không đụng bản ghi gốc.</li>
+        </ul>
+      </section>
+      <section class="osc-card">
+        <h2>Hướng phát triển</h2>
+        <ul class="arch-list arch-next">
+          <li><b>Nhãn người gán</b> 200–300 khung độc lập (CVAT) để đo mAP thật thay cho độ khớp teacher.</li>
+          <li><b>Độ sâu học sâu</b> (Depth-Anything-V2) thay cho ước lượng hình học từ camera đơn.</li>
+          <li><b>Vòng kín</b>: chạy biến thể trên CARLA / Autoware với ego có điều khiển, đối chiếu nuScenes.</li>
+        </ul>
+      </section>
     </div>
+
+    <p class="arch-foot">Bản demo nghiên cứu, không phải hệ thống ADAS được chứng nhận. Tốc độ, khoảng cách và vị trí 3D là ước lượng từ camera đơn. Bản đồ: Esri World Imagery (Powered by Esri) · © OpenStreetMap contributors.</p>
   </div>
 </section>
 
