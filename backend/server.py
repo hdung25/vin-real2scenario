@@ -164,6 +164,33 @@ def model_info():
     return JSONResponse({})
 
 
+scenario_lock = threading.Lock()
+
+
+@app.post("/api/videos/{vid}/scenarios/llm")
+def scenario_llm(vid: str, body: dict):
+    """LLM Scenario Mutator: request/preset -> LLM JSON plan -> code-generated .xosc -> XSD + esmini
+    -> evaluator feedback -> LLM revises (<= 3 rounds) -> severity ladder. See scenario_agent.py."""
+    import pathlib
+    import export_scenarios as ES
+    import real2osc as R
+    import scenario_agent as A
+    import scenario_variants as V
+    preset = body.get("preset") if body.get("preset") in A.PRESETS else None
+    request = str(body.get("request", "")).strip()[:600] or (A.PRESETS[preset]["request"] if preset else "")
+    if not request:
+        raise HTTPException(400, "empty request")
+    out_dir = os.path.join(STORAGE, vid, "scenarios")
+    if vid in EXCLUDED_DEMOS or not os.path.exists(os.path.join(out_dir, "report.json")):
+        raise HTTPException(404, "run backend/export_scenarios.py for this video first")
+    with scenario_lock:
+        scene = R.load_scene(vid)
+        seeds = V.qualify_seeds(scene, V.mine_seeds(scene))
+        result = A.run_agent(scene, seeds, request, pathlib.Path(out_dir), ES.write_and_replay,
+                             allow_llm=body.get("allow_llm", True) is not False, prefix=f"live{int(time.time())}", preset=preset)
+    return ES.r3(result)
+
+
 app.mount("/media", StaticFiles(directory=STORAGE), name="media")
 app.mount("/training", StaticFiles(directory=os.path.join(ROOT, "training")), name="training")
 app.mount("/", StaticFiles(directory=FRONTEND, html=True), name="frontend")

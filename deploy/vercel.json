@@ -10,7 +10,7 @@
    ]
   },
   {
-   "source": "/(index.html|app.js|world3d.js|motion.js|viewer-boot.js|rerun-view.js|demo-catalog.json|credits.html|styles.css|studio.css|favicon.svg)?",
+   "source": "/(index.html|app.js|world3d.js|motion.js|viewer-boot.js|rerun-view.js|scenario-view.js|osc-studio.js|osc-studio.css|demo-catalog.json|credits.html|styles.css|studio.css|ui.css|favicon.svg)?",
    "headers": [
     {
      "key": "Cache-Control",
@@ -41,7 +41,7 @@
    ]
   },
   {
-   "source": "/media/(.*)/(scene_labels.json|rerun-manifest.json)",
+   "source": "/media/(.*)/(scene_labels.json|rerun-manifest.json|scenarios/report.json)",
    "headers": [
     {
      "key": "Cache-Control",

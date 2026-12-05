@@ -1,4 +1,4 @@
-﻿.venv/
+.venv/
 __pycache__/
 *.pyc
 *.pt
@@ -14,3 +14,10 @@ deploy/media/*/video.mp4
 node_modules/
 
 *.rrd
+
+# OpenSCENARIO tooling (esmini binaries, ASAM XSDs) - see docs/scenarios.md
+/tools/sim/
+# scenarios generated live from the UI
+storage/videos/*/scenarios/live*
+.env
+*.env

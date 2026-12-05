@@ -49,10 +49,10 @@ def sync_frontend():
     json.dump({
         "headers": [
             {"source": "/media/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=86400"}]},
-            {"source": "/(index.html|app.js|world3d.js|motion.js|viewer-boot.js|rerun-view.js|demo-catalog.json|credits.html|styles.css|studio.css|favicon.svg)?", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
+            {"source": "/(index.html|app.js|world3d.js|motion.js|viewer-boot.js|rerun-view.js|scenario-view.js|osc-studio.js|osc-studio.css|demo-catalog.json|credits.html|styles.css|studio.css|ui.css|favicon.svg)?", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
             {"source": "/vendor/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=86400"}]},
             {"source": "/media/(.*).rrd", "headers": [{"key": "Access-Control-Allow-Origin", "value": "*"}, {"key": "Cache-Control", "value": "no-cache"}]},
-            {"source": "/media/(.*)/(scene_labels.json|rerun-manifest.json)", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
+            {"source": "/media/(.*)/(scene_labels.json|rerun-manifest.json|scenarios/report.json)", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
         ]
     }, open(os.path.join(OUT, "vercel.json"), "w"), indent=1)
 
@@ -90,6 +90,9 @@ def main():
             if os.path.exists(src_fn):
                 shutil.copy(src_fn, dst_dir)
         shutil.copytree(os.path.join(src_dir, "thumbs"), os.path.join(dst_dir, "thumbs"))
+        if os.path.isdir(os.path.join(src_dir, "scenarios")):  # OpenSCENARIO export (backend/export_scenarios.py)
+            shutil.copytree(os.path.join(src_dir, "scenarios"), os.path.join(dst_dir, "scenarios"),
+                            ignore=shutil.ignore_patterns("live*"))  # skip files generated live from the UI
         src_mp4, dst_mp4 = os.path.join(src_dir, "video.mp4"), os.path.join(dst_dir, "video.mp4")
         subprocess.run([processor.ffmpeg_exe(), "-y", "-loglevel", "error", "-i", src_mp4, "-an",
                         "-c:v", "libx264", "-preset", "slow", "-crf", "29", "-pix_fmt", "yuv420p",
@@ -114,10 +117,10 @@ def main():
     json.dump({
         "headers": [
             {"source": "/media/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=86400"}]},
-            {"source": "/(index.html|app.js|world3d.js|motion.js|viewer-boot.js|rerun-view.js|demo-catalog.json|credits.html|styles.css|studio.css|favicon.svg)?", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
+            {"source": "/(index.html|app.js|world3d.js|motion.js|viewer-boot.js|rerun-view.js|scenario-view.js|osc-studio.js|osc-studio.css|demo-catalog.json|credits.html|styles.css|studio.css|ui.css|favicon.svg)?", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
             {"source": "/vendor/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=86400"}]},
             {"source": "/media/(.*).rrd", "headers": [{"key": "Access-Control-Allow-Origin", "value": "*"}, {"key": "Cache-Control", "value": "no-cache"}]},
-            {"source": "/media/(.*)/(scene_labels.json|rerun-manifest.json)", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
+            {"source": "/media/(.*)/(scene_labels.json|rerun-manifest.json|scenarios/report.json)", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
         ]
     }, open(os.path.join(OUT, "vercel.json"), "w"), indent=1)
     print("static build ready:", OUT)

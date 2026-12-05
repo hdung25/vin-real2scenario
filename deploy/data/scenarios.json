@@ -1,0 +1,475 @@
+{
+ "generated_at": "2026-12-05T14:31:32",
+ "videos": [
+  {
+   "video_id": "hanoi_street",
+   "title": "Hà Nội – Đường dẫn cao tốc",
+   "replay": {
+    "baseline_1hz": {
+     "ade": 0.2152,
+     "fde": 0.0007,
+     "rmse": 0.2762,
+     "p95": 0.4986,
+     "max": 3.0246,
+     "heading_mae_deg": 0.7604,
+     "samples": 7548,
+     "entities_compared": 17,
+     "missing": []
+    },
+    "full_30hz": {
+     "ade": 0.0005,
+     "fde": 0.0009,
+     "rmse": 0.0022,
+     "p95": 0.0006,
+     "max": 0.0615,
+     "heading_mae_deg": 0.0317,
+     "samples": 7548,
+     "entities_compared": 17,
+     "missing": []
+    },
+    "pilot_sed5cm": {
+     "ade": 0.0182,
+     "fde": 0.0009,
+     "rmse": 0.0206,
+     "p95": 0.0395,
+     "max": 0.0556,
+     "heading_mae_deg": 0.3563,
+     "samples": 7548,
+     "entities_compared": 17,
+     "missing": []
+    }
+   },
+   "generation": {
+    "pilot": {
+     "generated": 89,
+     "valid": 81,
+     "rare_valid": 1,
+     "by_family": {
+      "speed_gap": {
+       "generated": 25,
+       "valid": 25,
+       "rare_valid": 0
+      },
+      "cut_in": {
+       "generated": 36,
+       "valid": 36,
+       "rare_valid": 0
+      },
+      "lead_brake": {
+       "generated": 16,
+       "valid": 14,
+       "rare_valid": 0
+      },
+      "ped_cross": {
+       "generated": 12,
+       "valid": 6,
+       "rare_valid": 1
+      }
+     },
+     "rejections": {
+      "kinematics": 3,
+      "avoidable": 6
+     },
+     "tiers": {
+      "safe": 41,
+      "mild": 7,
+      "near_miss": 0,
+      "too_severe": 33
+     },
+     "gate": {
+      "xsd": {
+       "evaluated": 89,
+       "passed": 89
+      },
+      "semantic": {
+       "evaluated": 89,
+       "passed": 89
+      },
+      "initial_overlap": {
+       "evaluated": 89,
+       "passed": 89
+      },
+      "kinematics": {
+       "evaluated": 89,
+       "passed": 86
+      },
+      "on_road": {
+       "evaluated": 77,
+       "passed": 77
+      },
+      "avoidable": {
+       "evaluated": 89,
+       "passed": 83
+      }
+     },
+     "seeds_used": 4,
+     "seeds_rejected": 6
+    },
+    "baseline_random": {
+     "generated": 89,
+     "valid": 39,
+     "rare_valid": 0,
+     "rejections": {
+      "kinematics": 42,
+      "initial_overlap": 8,
+      "construct": 4
+     },
+     "tiers": {
+      "safe": 23,
+      "mild": 0,
+      "near_miss": 1,
+      "too_severe": 15
+     },
+     "gate": {
+      "xsd": {
+       "evaluated": 85,
+       "passed": 85
+      },
+      "semantic": {
+       "evaluated": 85,
+       "passed": 85
+      },
+      "initial_overlap": {
+       "evaluated": 85,
+       "passed": 77
+      },
+      "kinematics": {
+       "evaluated": 85,
+       "passed": 43
+      },
+      "avoidable": {
+       "evaluated": 85,
+       "passed": 85
+      },
+      "on_road": {
+       "evaluated": 60,
+       "passed": 60
+      },
+      "construct": {
+       "evaluated": 4,
+       "passed": 0
+      }
+     },
+     "method": "random seed/family pairing, parameters uniform over 2x the allowed span, no seed gate"
+    }
+   }
+  },
+  {
+   "video_id": "hanoi_city",
+   "title": "Hà Nội – Khu đô thị",
+   "replay": {
+    "baseline_1hz": {
+     "ade": 0.3343,
+     "fde": 0.0003,
+     "rmse": 0.4542,
+     "p95": 0.944,
+     "max": 4.7623,
+     "heading_mae_deg": 3.0639,
+     "samples": 13314,
+     "entities_compared": 67,
+     "missing": []
+    },
+    "full_30hz": {
+     "ade": 0.0042,
+     "fde": 0.0004,
+     "rmse": 0.0161,
+     "p95": 0.0201,
+     "max": 0.28,
+     "heading_mae_deg": 0.2472,
+     "samples": 13314,
+     "entities_compared": 67,
+     "missing": []
+    },
+    "pilot_sed5cm": {
+     "ade": 0.0219,
+     "fde": 0.0004,
+     "rmse": 0.0351,
+     "p95": 0.0469,
+     "max": 1.4031,
+     "heading_mae_deg": 1.0376,
+     "samples": 13314,
+     "entities_compared": 67,
+     "missing": []
+    }
+   },
+   "generation": {
+    "pilot": {
+     "generated": 78,
+     "valid": 73,
+     "rare_valid": 4,
+     "by_family": {
+      "speed_gap": {
+       "generated": 50,
+       "valid": 50,
+       "rare_valid": 0
+      },
+      "cut_in": {
+       "generated": 0,
+       "valid": 0,
+       "rare_valid": 0
+      },
+      "lead_brake": {
+       "generated": 16,
+       "valid": 16,
+       "rare_valid": 0
+      },
+      "ped_cross": {
+       "generated": 12,
+       "valid": 7,
+       "rare_valid": 4
+      }
+     },
+     "rejections": {
+      "initial_overlap": 1,
+      "avoidable": 3,
+      "kinematics": 1
+     },
+     "tiers": {
+      "safe": 58,
+      "mild": 0,
+      "near_miss": 0,
+      "too_severe": 15
+     },
+     "gate": {
+      "xsd": {
+       "evaluated": 78,
+       "passed": 78
+      },
+      "semantic": {
+       "evaluated": 78,
+       "passed": 78
+      },
+      "initial_overlap": {
+       "evaluated": 78,
+       "passed": 77
+      },
+      "kinematics": {
+       "evaluated": 78,
+       "passed": 77
+      },
+      "on_road": {
+       "evaluated": 66,
+       "passed": 66
+      },
+      "avoidable": {
+       "evaluated": 78,
+       "passed": 75
+      }
+     },
+     "seeds_used": 3,
+     "seeds_rejected": 10
+    },
+    "baseline_random": {
+     "generated": 78,
+     "valid": 27,
+     "rare_valid": 2,
+     "rejections": {
+      "initial_overlap": 9,
+      "kinematics": 30,
+      "construct": 16,
+      "avoidable": 1
+     },
+     "tiers": {
+      "safe": 15,
+      "mild": 2,
+      "near_miss": 4,
+      "too_severe": 6
+     },
+     "gate": {
+      "xsd": {
+       "evaluated": 62,
+       "passed": 62
+      },
+      "semantic": {
+       "evaluated": 62,
+       "passed": 62
+      },
+      "initial_overlap": {
+       "evaluated": 62,
+       "passed": 53
+      },
+      "kinematics": {
+       "evaluated": 62,
+       "passed": 32
+      },
+      "avoidable": {
+       "evaluated": 62,
+       "passed": 61
+      },
+      "on_road": {
+       "evaluated": 31,
+       "passed": 31
+      },
+      "construct": {
+       "evaluated": 16,
+       "passed": 0
+      }
+     },
+     "method": "random seed/family pairing, parameters uniform over 2x the allowed span, no seed gate"
+    }
+   }
+  },
+  {
+   "video_id": "ring_road",
+   "title": "Hà Nội – Vành đai 2",
+   "replay": {
+    "baseline_1hz": {
+     "ade": 0.3353,
+     "fde": 0.0002,
+     "rmse": 0.4108,
+     "p95": 0.9437,
+     "max": 3.2391,
+     "heading_mae_deg": 0.1495,
+     "samples": 16404,
+     "entities_compared": 55,
+     "missing": []
+    },
+    "full_30hz": {
+     "ade": 0.0047,
+     "fde": 0.0002,
+     "rmse": 0.0134,
+     "p95": 0.0061,
+     "max": 0.1936,
+     "heading_mae_deg": 0.0093,
+     "samples": 16404,
+     "entities_compared": 55,
+     "missing": []
+    },
+    "pilot_sed5cm": {
+     "ade": 0.0208,
+     "fde": 0.0002,
+     "rmse": 0.0282,
+     "p95": 0.0426,
+     "max": 0.411,
+     "heading_mae_deg": 0.0704,
+     "samples": 16404,
+     "entities_compared": 55,
+     "missing": []
+    }
+   },
+   "generation": {
+    "pilot": {
+     "generated": 246,
+     "valid": 196,
+     "rare_valid": 3,
+     "by_family": {
+      "speed_gap": {
+       "generated": 150,
+       "valid": 121,
+       "rare_valid": 1
+      },
+      "cut_in": {
+       "generated": 36,
+       "valid": 21,
+       "rare_valid": 0
+      },
+      "lead_brake": {
+       "generated": 48,
+       "valid": 48,
+       "rare_valid": 0
+      },
+      "ped_cross": {
+       "generated": 12,
+       "valid": 6,
+       "rare_valid": 2
+      }
+     },
+     "rejections": {
+      "initial_overlap": 27,
+      "kinematics": 5,
+      "construct": 15,
+      "avoidable": 4
+     },
+     "tiers": {
+      "safe": 106,
+      "mild": 13,
+      "near_miss": 10,
+      "too_severe": 67
+     },
+     "gate": {
+      "xsd": {
+       "evaluated": 231,
+       "passed": 231
+      },
+      "semantic": {
+       "evaluated": 231,
+       "passed": 231
+      },
+      "initial_overlap": {
+       "evaluated": 231,
+       "passed": 204
+      },
+      "kinematics": {
+       "evaluated": 231,
+       "passed": 226
+      },
+      "on_road": {
+       "evaluated": 219,
+       "passed": 219
+      },
+      "avoidable": {
+       "evaluated": 231,
+       "passed": 227
+      },
+      "construct": {
+       "evaluated": 15,
+       "passed": 0
+      }
+     },
+     "seeds_used": 9,
+     "seeds_rejected": 3
+    },
+    "baseline_random": {
+     "generated": 246,
+     "valid": 96,
+     "rare_valid": 4,
+     "rejections": {
+      "initial_overlap": 73,
+      "kinematics": 68,
+      "construct": 15,
+      "avoidable": 3,
+      "xsd": 1,
+      "semantic": 1
+     },
+     "tiers": {
+      "safe": 52,
+      "mild": 5,
+      "near_miss": 6,
+      "too_severe": 33
+     },
+     "gate": {
+      "xsd": {
+       "evaluated": 231,
+       "passed": 230
+      },
+      "semantic": {
+       "evaluated": 231,
+       "passed": 230
+      },
+      "initial_overlap": {
+       "evaluated": 231,
+       "passed": 158
+      },
+      "kinematics": {
+       "evaluated": 231,
+       "passed": 163
+      },
+      "avoidable": {
+       "evaluated": 231,
+       "passed": 228
+      },
+      "construct": {
+       "evaluated": 15,
+       "passed": 0
+      },
+      "on_road": {
+       "evaluated": 124,
+       "passed": 124
+      }
+     },
+     "method": "random seed/family pairing, parameters uniform over 2x the allowed span, no seed gate"
+    }
+   }
+  }
+ ]
+}

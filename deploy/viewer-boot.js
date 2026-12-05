@@ -44,6 +44,8 @@ try {
   window.VinAssets.status='ready';
   await script('motion.js');
   await script('rerun-view.js');
+  await script('scenario-view.js');
+  await script('osc-studio.js');
   await script('world3d.js');
   await script('app.js');
 } catch(error) {

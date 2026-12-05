@@ -64,3 +64,4 @@ body { font-size:13px; }
 body { font-family:"Plus Jakarta Sans", system-ui, sans-serif; font-feature-settings:"ss01"; }
 .brand-name { font-weight:800; letter-spacing:-.01em; }
 .speed-num, .ts-cell b, .telemetry-chart strong, .dist-num, .kpi b, time, .mono { font-family:"IBM Plex Mono", ui-monospace, monospace; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+

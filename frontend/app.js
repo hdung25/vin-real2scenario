@@ -74,12 +74,21 @@ function downloadFile(filename, content, mime = "application/json") {
 
 
 /* ================= ROUTING ================= */
+// Four top-level groups; pages inside a group are switched with the sub-tab bar.
+const NAV_GROUPS = {
+  sim: [["driver", "Mô phỏng 3D"]],
+  label: [["engineer", "Nhãn 2D · QA"], ["rerun", "Bản ghi Rerun"]],
+  osc: [["scenario", "Kịch bản & LLM"], ["osc3d", "Xem .xosc 3D"]],
+  data: [["library", "Video"], ["model", "Mô hình"], ["pipeline", "Kiến trúc"]],
+};
+const PER_VIDEO = new Set(["driver", "engineer", "rerun", "scenario", "osc3d"]);
+const NAV_LAST = {};
 function route() {
   let [, view = "driver", id] = location.hash.split("/");
   if (view === "monitor") view = "engineer";
   if (view === "world3d") view = "driver";
   if (view === "about") view = "pipeline";
-  if (!["driver", "engineer", "library", "model", "pipeline", "rerun"].includes(view)) view = "driver";
+  if (!["driver", "engineer", "library", "model", "pipeline", "rerun", "scenario", "osc3d"].includes(view)) view = "driver";
   if(window.VinDemoCatalog?.excluded_video_ids.includes(id)) {
     id=window.VinDemoCatalog.default_video_id;
     history.replaceState(null,'',`#/${view}/${id}`);
@@ -87,8 +96,19 @@ function route() {
 
   S.view = view;
   $$(".view").forEach((v) => (v.hidden = v.id !== `view-${view}`));
-  $$(".nav-pill").forEach((a) => a.classList.toggle("active", a.dataset.view === view));
+  const group = Object.keys(NAV_GROUPS).find((g) => NAV_GROUPS[g].some(([k]) => k === view));
+  NAV_LAST[group] = view;
+  $$(".nav-pill").forEach((a) => {
+    a.classList.toggle("active", a.dataset.group === group);
+    a.setAttribute("href", `#/${NAV_LAST[a.dataset.group] || NAV_GROUPS[a.dataset.group][0][0]}`);
+  });
+  const tabs = NAV_GROUPS[group], sub = $("#subnav"), vid = id || S.meta?.id || "";
+  sub.hidden = tabs.length < 2;
+  sub.innerHTML = tabs.length < 2 ? "" : tabs.map(([k, label]) =>
+    `<a role="tab" href="#/${k}${vid && PER_VIDEO.has(k) ? "/" + encodeURIComponent(vid) : ""}" class="${k === view ? "on" : ""}" aria-selected="${k === view}">${label}</a>`).join("");
   $("#playbackDock").hidden = view !== "driver" && view !== "engineer";
+  $(".shell").classList.toggle("no-dock", $("#playbackDock").hidden);
+  $(".shell").classList.toggle("has-sub", !sub.hidden);
   window.World3D?.setActive(view === "driver" && S.layout !== "cam2d");
 
   if (view === "driver" || view === "engineer") {
@@ -109,6 +129,14 @@ function route() {
     const selected=id || S.meta?.id || S.videos.find(v=>v.status==='ready')?.id;
     if(selected) {$('#videoSelect').value=selected; window.VinRerun?.open(selected);}
   } else window.VinRerun?.suspend();
+  if(view==='scenario') {
+    const selected=id || S.meta?.id || S.videos.find(v=>v.status==='ready')?.id;
+    if(selected) {$('#videoSelect').value=selected; window.VinScenario?.open(selected);}
+  }
+  if(view==='osc3d') {
+    const selected=id || S.meta?.id || S.videos.find(v=>v.status==='ready')?.id;
+    if(selected) {$('#videoSelect').value=selected; window.VinOsc3D?.open(selected);}
+  } else window.VinOsc3D?.suspend();
   if (view === "library") { renderLibrary(); renderScenarios(); if (!STATIC) refreshVideos().then(renderLibrary); }
   if (view === "model") renderModel();
 }
@@ -140,7 +168,7 @@ function setStatus(kind, text) {
 }
 
 $("#videoSelect").addEventListener("change", (e) => {
-  const base = S.view === "engineer" ? "#/engineer/" : S.view === "rerun" ? "#/rerun/" : "#/driver/";
+  const base = S.view === "engineer" ? "#/engineer/" : S.view === "rerun" ? "#/rerun/" : S.view === "scenario" ? "#/scenario/" : S.view === "osc3d" ? "#/osc3d/" : "#/driver/";
   location.hash = `${base}${e.target.value}`;
 });
 $("#uploadBtnTop").addEventListener("click", () => { location.hash = "#/library"; setTimeout(() => $("#fileInput").click(), 60); });

@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<OpenDRIVE>
+ <header revMajor="1" revMinor="6" name="hanoi_city_reference_corridor" version="1" date="2026-12-05" vendor="Vin-Real2Scenario" />
+ <road name="ego_corridor" length="224.19" id="1" junction="-1">
+  <link />
+  <type s="0" type="town" />
+  <planView>
+   <geometry s="0" x="-29.7666" y="-0.8974" hdg="0.029916" length="30">
+    <line />
+   </geometry>
+   <geometry s="30" x="0.22" y="0" hdg="0.029916" length="4.0118">
+    <line />
+   </geometry>
+   <geometry s="34.012" x="4.23" y="0.12" hdg="0.07486" length="4.0112">
+    <line />
+   </geometry>
+   <geometry s="38.023" x="8.23" y="0.42" hdg="0.10956" length="4.0241">
+    <line />
+   </geometry>
+   <geometry s="42.047" x="12.23" y="0.86" hdg="0.15492" length="4.0181">
+    <line />
+   </geometry>
+   <geometry s="46.065" x="16.2" y="1.48" hdg="0.188105" length="4.0107">
+    <line />
+   </geometry>
+   <geometry s="50.076" x="20.14" y="2.23" hdg="0.213851" length="4.0523">
+    <line />
+   </geometry>
+   <geometry s="54.128" x="24.1" y="3.09" hdg="0.218399" length="4.0154">
+    <line />
+   </geometry>
+   <geometry s="58.144" x="28.02" y="3.96" hdg="0.227542" length="4.034">
+    <line />
+   </geometry>
+   <geometry s="62.178" x="31.95" y="4.87" hdg="0.251003" length="4.0262">
+    <line />
+   </geometry>
+   <geometry s="66.204" x="35.85" y="5.87" hdg="0.134521" length="4.0264">
+    <line />
+   </geometry>
+   <geometry s="70.23" x="39.84" y="6.41" hdg="0.100166" length="4">
+    <line />
+   </geometry>
+   <geometry s="74.23" x="43.82" y="6.81" hdg="0.70592" length="4.0078">
+    <line />
+   </geometry>
+   <geometry s="78.238" x="46.87" y="9.41" hdg="0.794155" length="4.0377">
+    <line />
+   </geometry>
+   <geometry s="82.276" x="49.7" y="12.29" hdg="0.626261" length="4.0606">
+    <line />
+   </geometry>
+   <geometry s="86.336" x="52.99" y="14.67" hdg="0.526826" length="4.0374">
+    <line />
+   </geometry>
+   <geometry s="90.374" x="56.48" y="16.7" hdg="0.541683" length="4.0731">
+    <line />
+   </geometry>
+   <geometry s="94.447" x="59.97" y="18.8" hdg="0.579153" length="4.0744">
+    <line />
+   </geometry>
+   <geometry s="98.521" x="63.38" y="21.03" hdg="0.613585" length="4.0118">
+    <line />
+   </geometry>
+   <geometry s="102.533" x="66.66" y="23.34" hdg="0.663203" length="4.0608">
+    <line />
+   </geometry>
+   <geometry s="106.594" x="69.86" y="25.84" hdg="0.694422" length="4.0472">
+    <line />
+   </geometry>
+   <geometry s="110.641" x="72.97" y="28.43" hdg="0.755738" length="4.0535">
+    <line />
+   </geometry>
+   <geometry s="114.695" x="75.92" y="31.21" hdg="0.776611" length="4.0236">
+    <line />
+   </geometry>
+   <geometry s="118.718" x="78.79" y="34.03" hdg="0.808161" length="4.0386">
+    <line />
+   </geometry>
+   <geometry s="122.757" x="81.58" y="36.95" hdg="0.864597" length="4.0219">
+    <line />
+   </geometry>
+   <geometry s="126.779" x="84.19" y="40.01" hdg="0.892196" length="4.0465">
+    <line />
+   </geometry>
+   <geometry s="130.825" x="86.73" y="43.16" hdg="0.957072" length="4.0978">
+    <line />
+   </geometry>
+   <geometry s="134.923" x="89.09" y="46.51" hdg="0.986256" length="4.005">
+    <line />
+   </geometry>
+   <geometry s="138.928" x="91.3" y="49.85" hdg="0.973944" length="4.0744">
+    <line />
+   </geometry>
+   <geometry s="143.003" x="93.59" y="53.22" hdg="0.971112" length="1.1871">
+    <line />
+   </geometry>
+   <geometry s="144.19" x="94.26" y="54.2" hdg="0.971112" length="80">
+    <line />
+   </geometry>
+  </planView>
+  <elevationProfile />
+  <lateralProfile />
+  <lanes>
+   <laneOffset s="0" a="1.75" b="0" c="0" d="0" />
+   <laneSection s="0">
+    <center>
+     <lane id="0" type="none" level="false">
+      <roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.12" />
+     </lane>
+    </center>
+    <right>
+     <lane id="-1" type="driving" level="false">
+      <link />
+      <width sOffset="0" a="3.5" b="0" c="0" d="0" />
+      <roadMark sOffset="0" type="broken" weight="standard" color="standard" width="0.12" />
+     </lane>
+     <lane id="-2" type="driving" level="false">
+      <link />
+      <width sOffset="0" a="3.5" b="0" c="0" d="0" />
+      <roadMark sOffset="0" type="broken" weight="standard" color="standard" width="0.12" />
+     </lane>
+     <lane id="-3" type="driving" level="false">
+      <link />
+      <width sOffset="0" a="3.5" b="0" c="0" d="0" />
+      <roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.12" />
+     </lane>
+    </right>
+   </laneSection>
+  </lanes>
+ </road>
+</OpenDRIVE>

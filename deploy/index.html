@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="osc-studio.css"><link rel="stylesheet" href="ui.css">
 </head>
 <body>
 
@@ -27,12 +27,10 @@
   </div>
 
   <nav class="mode-nav" aria-label="Chế độ hiển thị">
-    <a href="#/driver" data-view="driver" class="nav-pill active"><svg viewBox="0 0 24 24"><use href="#i-cube"/></svg><span>Mô phỏng 3D</span></a>
-    <a href="#/engineer" data-view="engineer" class="nav-pill"><svg viewBox="0 0 24 24"><use href="#i-activity"/></svg><span>Nhãn 2D · QA</span></a>
-    <a href="#/library" data-view="library" class="nav-pill"><svg viewBox="0 0 24 24"><use href="#i-db"/></svg><span>Dữ liệu</span></a>
-    <a href="#/model" data-view="model" class="nav-pill"><svg viewBox="0 0 24 24"><use href="#i-chart"/></svg><span>Mô hình</span></a>
-    <a href="#/pipeline" data-view="pipeline" class="nav-pill"><svg viewBox="0 0 24 24"><use href="#i-layers"/></svg><span>2D→3D→LiDAR</span></a>
-    <a href="#/rerun" data-view="rerun" class="nav-pill"><svg viewBox="0 0 24 24"><use href="#i-activity"/></svg><span>Rerun</span></a>
+    <a href="#/driver" data-group="sim" class="nav-pill active" title="Mô phỏng 3D"><svg viewBox="0 0 24 24"><use href="#i-cube"/></svg><span>Mô phỏng</span></a>
+    <a href="#/engineer" data-group="label" class="nav-pill" title="Nhãn 2D và bản ghi Rerun"><svg viewBox="0 0 24 24"><use href="#i-activity"/></svg><span>Nhãn &amp; Rerun</span></a>
+    <a href="#/scenario" data-group="osc" class="nav-pill" title="Kịch bản OpenSCENARIO và LLM"><svg viewBox="0 0 24 24"><use href="#i-layers"/></svg><span>Kịch bản</span></a>
+    <a href="#/library" data-group="data" class="nav-pill" title="Video, mô hình và kiến trúc"><svg viewBox="0 0 24 24"><use href="#i-db"/></svg><span>Dữ liệu</span></a>
   </nav>
 
   <div class="top-actions">
@@ -49,6 +47,7 @@
 <video id="video" muted playsinline preload="metadata" crossorigin="anonymous" hidden></video>
 
 <main class="shell">
+<div class="subnav" id="subnav" role="tablist" hidden></div>
 
 <!-- ============ VIEW 1: DRIVER HMI (Split-Screen 3D + Satellite Map) ============ -->
 <section class="view view-driver" id="view-driver">
@@ -162,6 +161,14 @@
   <div class="rerun-note" id="rerunStatus" role="status">Chọn video để mở bản ghi.</div>
   <div class="rerun-host" id="rerunHost"></div>
   <p class="rerun-footnote">Rerun dùng thanh phát riêng; khi mở trang này, video ở Studio được tạm dừng. Mọi thông số trong bản ghi đều là ước lượng, chưa phải ground truth.</p>
+</section>
+
+<section class="view view-scenario" id="view-scenario" hidden>
+  <div class="osc-wrap" id="oscRoot" aria-live="polite"><p class="osc-muted">Chọn video để xem kịch bản OpenSCENARIO.</p></div>
+</section>
+
+<section class="view view-osc3d" id="view-osc3d" hidden>
+  <div class="osc3d-wrap" id="osc3dRoot"></div>
 </section>
 
 <!-- ============ VIEW 2: ENGINEER & L2 LABELING QA (Rerun / Autoware Inspired) ============ -->

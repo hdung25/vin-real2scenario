@@ -1,0 +1,1642 @@
+<?xml version="1.0" encoding="utf-8"?>
+<OpenSCENARIO>
+ <!--
+  Người đi bộ băng ngang từ lề phải | seed ego_window-33 (Người đi bộ (tổng hợp)) | params {"ped_speed": 1.8, "arrival_offset_s": -0.6} | target min TTC 0.02831099500766699 s, level critical
+  window 29.27-39.27 s of the source video
+  checks: xsd=ok, semantic=ok, initial_overlap=ok, kinematics=ok, avoidable=ok
+-->
+ <FileHeader revMajor="1" revMinor="2" date="2026-12-05T14:25:14" description="Người đi bộ băng ngang từ lề phải | seed ego_window-33 (Người đi bộ (tổng hợp)) | params {&quot;ped_speed&quot;: 1.8, &quot;arrival_offset_s&quot;: -0.6} | target min TTC 0.02831099500766699 s, level critical" author="Vin-Real2Scenario (N3-09B) generator" />
+ <ParameterDeclarations>
+  <ParameterDeclaration name="ped_speed" parameterType="double" value="1.8" />
+  <ParameterDeclaration name="arrival_offset_s" parameterType="double" value="-0.6" />
+ </ParameterDeclarations>
+ <CatalogLocations />
+ <RoadNetwork>
+  <LogicFile filepath="hanoi_street.xodr" />
+ </RoadNetwork>
+ <Entities>
+  <ScenarioObject name="Ego">
+   <Vehicle name="Ego" vehicleCategory="car">
+    <ParameterDeclarations />
+    <BoundingBox>
+     <Center x="0" y="0" z="0.74" />
+     <Dimensions width="1.85" length="4.72" height="1.48" />
+    </BoundingBox>
+    <Performance maxSpeed="70" maxAcceleration="10" maxDeceleration="10" />
+    <Axles>
+     <FrontAxle maxSteering="0.5" wheelDiameter="0.6" trackWidth="1.6" positionX="1.416" positionZ="0.3" />
+     <RearAxle maxSteering="0" wheelDiameter="0.6" trackWidth="1.6" positionX="-1.416" positionZ="0.3" />
+    </Axles>
+    <Properties>
+     <Property name="source" value="ego odometry (world3d.json poses)" />
+     <Property name="synthetic" value="false" />
+     <Property name="model_id" value="0" />
+    </Properties>
+   </Vehicle>
+  </ScenarioObject>
+  <ScenarioObject name="car_1">
+   <Vehicle name="car_1" vehicleCategory="car">
+    <ParameterDeclarations />
+    <BoundingBox>
+     <Center x="0" y="0" z="0.742" />
+     <Dimensions width="1.848" length="4.664" height="1.483" />
+    </BoundingBox>
+    <Performance maxSpeed="70" maxAcceleration="10" maxDeceleration="10" />
+    <Axles>
+     <FrontAxle maxSteering="0.5" wheelDiameter="0.6" trackWidth="1.598" positionX="1.399" positionZ="0.3" />
+     <RearAxle maxSteering="0" wheelDiameter="0.6" trackWidth="1.598" positionX="-1.399" positionZ="0.3" />
+    </Axles>
+    <Properties>
+     <Property name="source" value="track #1 (1:2:0), 300 labelled frames" />
+     <Property name="synthetic" value="false" />
+     <Property name="model_id" value="1" />
+    </Properties>
+   </Vehicle>
+  </ScenarioObject>
+  <ScenarioObject name="car_426">
+   <Vehicle name="car_426" vehicleCategory="car">
+    <ParameterDeclarations />
+    <BoundingBox>
+     <Center x="0" y="0" z="0.699" />
+     <Dimensions width="1.825" length="4.623" height="1.397" />
+    </BoundingBox>
+    <Performance maxSpeed="70" maxAcceleration="10" maxDeceleration="10" />
+    <Axles>
+     <FrontAxle maxSteering="0.5" wheelDiameter="0.6" trackWidth="1.575" positionX="1.387" positionZ="0.3" />
+     <RearAxle maxSteering="0" wheelDiameter="0.6" trackWidth="1.575" positionX="-1.387" positionZ="0.3" />
+    </Axles>
+    <Properties>
+     <Property name="source" value="track #426 (426:2:120), 300 labelled frames" />
+     <Property name="synthetic" value="false" />
+     <Property name="model_id" value="1" />
+    </Properties>
+   </Vehicle>
+  </ScenarioObject>
+  <ScenarioObject name="car_460">
+   <Vehicle name="car_460" vehicleCategory="car">
+    <ParameterDeclarations />
+    <BoundingBox>
+     <Center x="0" y="0" z="0.719" />
+     <Dimensions width="1.912" length="4.78" height="1.439" />
+    </BoundingBox>
+    <Performance maxSpeed="70" maxAcceleration="10" maxDeceleration="10" />
+    <Axles>
+     <FrontAxle maxSteering="0.5" wheelDiameter="0.6" trackWidth="1.662" positionX="1.434" positionZ="0.3" />
+     <RearAxle maxSteering="0" wheelDiameter="0.6" trackWidth="1.662" positionX="-1.434" positionZ="0.3" />
+    </Axles>
+    <Properties>
+     <Property name="source" value="track #460 (460:2:132), 300 labelled frames" />
+     <Property name="synthetic" value="false" />
+     <Property name="model_id" value="1" />
+    </Properties>
+   </Vehicle>
+  </ScenarioObject>
+  <ScenarioObject name="car_502">
+   <Vehicle name="car_502" vehicleCategory="car">
+    <ParameterDeclarations />
+    <BoundingBox>
+     <Center x="0" y="0" z="0.745" />
+     <Dimensions width="1.711" length="4.418" height="1.491" />
+    </BoundingBox>
+    <Performance maxSpeed="70" maxAcceleration="10" maxDeceleration="10" />
+    <Axles>
+     <FrontAxle maxSteering="0.5" wheelDiameter="0.6" trackWidth="1.461" positionX="1.325" positionZ="0.3" />
+     <RearAxle maxSteering="0" wheelDiameter="0.6" trackWidth="1.461" positionX="-1.325" positionZ="0.3" />
+    </Axles>
+    <Properties>
+     <Property name="source" value="track #502 (502:2:147), 139 labelled frames" />
+     <Property name="synthetic" value="false" />
+     <Property name="model_id" value="1" />
+    </Properties>
+   </Vehicle>
+  </ScenarioObject>
+  <ScenarioObject name="car_396">
+   <Vehicle name="car_396" vehicleCategory="car">
+    <ParameterDeclarations />
+    <BoundingBox>
+     <Center x="0" y="0" z="0.721" />
+     <Dimensions width="1.819" length="4.612" height="1.442" />
+    </BoundingBox>
+    <Performance maxSpeed="70" maxAcceleration="10" maxDeceleration="10" />
+    <Axles>
+     <FrontAxle maxSteering="0.5" wheelDiameter="0.6" trackWidth="1.569" positionX="1.383" positionZ="0.3" />
+     <RearAxle maxSteering="0" wheelDiameter="0.6" trackWidth="1.569" positionX="-1.383" positionZ="0.3" />
+    </Axles>
+    <Properties>
+     <Property name="source" value="track #396 (396:2:111), 230 labelled frames" />
+     <Property name="synthetic" value="false" />
+     <Property name="model_id" value="1" />
+    </Properties>
+   </Vehicle>
+  </ScenarioObject>
+  <ScenarioObject name="pedestrian_synth">
+   <Pedestrian name="pedestrian_synth" mass="70" pedestrianCategory="pedestrian">
+    <ParameterDeclarations />
+    <BoundingBox>
+     <Center x="0" y="0" z="0.86" />
+     <Dimensions width="0.55" length="0.55" height="1.72" />
+    </BoundingBox>
+    <Properties>
+     <Property name="source" value="synthetic pedestrian, 1.8 m/s, kerb +9.9 m -&gt; -2.6 m" />
+     <Property name="synthetic" value="true" />
+    </Properties>
+   </Pedestrian>
+  </ScenarioObject>
+ </Entities>
+ <Storyboard>
+  <Init>
+   <Actions>
+    <Private entityRef="Ego">
+     <PrivateAction>
+      <TeleportAction>
+       <Position>
+        <WorldPosition x="203.5964" y="-32.6326" z="0" h="-0.5366" />
+       </Position>
+      </TeleportAction>
+     </PrivateAction>
+    </Private>
+    <Private entityRef="car_1">
+     <PrivateAction>
+      <TeleportAction>
+       <Position>
+        <WorldPosition x="226.652" y="-47.7906" z="0" h="-0.64982" />
+       </Position>
+      </TeleportAction>
+     </PrivateAction>
+     <PrivateAction>
+      <VisibilityAction graphics="false" traffic="false" sensors="false" />
+     </PrivateAction>
+    </Private>
+    <Private entityRef="car_426">
+     <PrivateAction>
+      <TeleportAction>
+       <Position>
+        <WorldPosition x="222.1139" y="-46.7414" z="0" h="-0.63664" />
+       </Position>
+      </TeleportAction>
+     </PrivateAction>
+     <PrivateAction>
+      <VisibilityAction graphics="false" traffic="false" sensors="false" />
+     </PrivateAction>
+    </Private>
+    <Private entityRef="car_460">
+     <PrivateAction>
+      <TeleportAction>
+       <Position>
+        <WorldPosition x="227.9126" y="-53.5532" z="0" h="-0.65164" />
+       </Position>
+      </TeleportAction>
+     </PrivateAction>
+     <PrivateAction>
+      <VisibilityAction graphics="false" traffic="false" sensors="false" />
+     </PrivateAction>
+    </Private>
+    <Private entityRef="car_502">
+     <PrivateAction>
+      <TeleportAction>
+       <Position>
+        <WorldPosition x="260.5567" y="-75.9131" z="0" h="-0.65525" />
+       </Position>
+      </TeleportAction>
+     </PrivateAction>
+     <PrivateAction>
+      <VisibilityAction graphics="false" traffic="false" sensors="false" />
+     </PrivateAction>
+    </Private>
+    <Private entityRef="car_396">
+     <PrivateAction>
+      <TeleportAction>
+       <Position>
+        <WorldPosition x="264.0929" y="-84.3367" z="0" h="-0.65751" />
+       </Position>
+      </TeleportAction>
+     </PrivateAction>
+     <PrivateAction>
+      <VisibilityAction graphics="false" traffic="false" sensors="false" />
+     </PrivateAction>
+    </Private>
+    <Private entityRef="pedestrian_synth">
+     <PrivateAction>
+      <TeleportAction>
+       <Position>
+        <WorldPosition x="246.6837" y="-71.6499" z="0" h="0.91163" />
+       </Position>
+      </TeleportAction>
+     </PrivateAction>
+    </Private>
+   </Actions>
+  </Init>
+  <Story name="ped_cross_story">
+   <Act name="ped_cross_act">
+    <ManeuverGroup maximumExecutionCount="1" name="mg_Ego">
+     <Actors selectTriggeringEntities="false">
+      <EntityRef entityRef="Ego" />
+     </Actors>
+     <Maneuver name="man_Ego">
+      <Event name="follow_Ego" priority="override" maximumExecutionCount="1">
+       <Action name="replay_Ego">
+        <PrivateAction>
+         <RoutingAction>
+          <FollowTrajectoryAction>
+           <TrajectoryRef>
+            <Trajectory name="traj_Ego" closed="false">
+             <ParameterDeclarations />
+             <Shape>
+              <Polyline>
+               <Vertex time="0.03">
+                <Position>
+                 <WorldPosition x="203.96" y="-32.86" z="0" h="-0.5366" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.43">
+                <Position>
+                 <WorldPosition x="208.83" y="-35.88" z="0" h="-0.5694" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.83">
+                <Position>
+                 <WorldPosition x="213.59" y="-39.03" z="0" h="-0.5987" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.3967">
+                <Position>
+                 <WorldPosition x="220.22" y="-43.7" z="0" h="-0.6261" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.03">
+                <Position>
+                 <WorldPosition x="227.38" y="-49.04" z="0" h="-0.6494" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.4633">
+                <Position>
+                 <WorldPosition x="243.99" y="-61.81" z="0" h="-0.6601" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.8633">
+                <Position>
+                 <WorldPosition x="248.76" y="-65.52" z="0" h="-0.6601" />
+                </Position>
+               </Vertex>
+               <Vertex time="4.23">
+                <Position>
+                 <WorldPosition x="253.25" y="-68.99" z="0" h="-0.6576" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.1633">
+                <Position>
+                 <WorldPosition x="264.5" y="-77.67" z="0" h="-0.6569" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.4633">
+                <Position>
+                 <WorldPosition x="268.04" y="-80.4" z="0" h="-0.6576" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.8633">
+                <Position>
+                 <WorldPosition x="272.6" y="-83.94" z="0" h="-0.6634" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.4967">
+                <Position>
+                 <WorldPosition x="279.37" y="-89.31" z="0" h="-0.6808" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.9967">
+                <Position>
+                 <WorldPosition x="284.65" y="-93.71" z="0" h="-0.708" />
+                </Position>
+               </Vertex>
+               <Vertex time="7.5633">
+                <Position>
+                 <WorldPosition x="290.66" y="-98.96" z="0" h="-0.7233" />
+                </Position>
+               </Vertex>
+               <Vertex time="7.8967">
+                <Position>
+                 <WorldPosition x="294.08" y="-102.01" z="0" h="-0.7342" />
+                </Position>
+               </Vertex>
+               <Vertex time="8.2633">
+                <Position>
+                 <WorldPosition x="297.92" y="-105.55" z="0" h="-0.753" />
+                </Position>
+               </Vertex>
+               <Vertex time="8.63">
+                <Position>
+                 <WorldPosition x="301.57" y="-109.03" z="0" h="-0.7693" />
+                </Position>
+               </Vertex>
+               <Vertex time="9.2967">
+                <Position>
+                 <WorldPosition x="307.97" y="-115.42" z="0" h="-0.7968" />
+                </Position>
+               </Vertex>
+               <Vertex time="9.9967">
+                <Position>
+                 <WorldPosition x="314.3" y="-122.14" z="0" h="-0.8303" />
+                </Position>
+               </Vertex>
+              </Polyline>
+             </Shape>
+            </Trajectory>
+           </TrajectoryRef>
+           <TimeReference>
+            <Timing domainAbsoluteRelative="absolute" scale="1" offset="0" />
+           </TimeReference>
+           <TrajectoryFollowingMode followingMode="position" />
+          </FollowTrajectoryAction>
+         </RoutingAction>
+        </PrivateAction>
+       </Action>
+       <StartTrigger>
+        <ConditionGroup>
+         <Condition name="start_Ego" delay="0" conditionEdge="none">
+          <ByValueCondition>
+           <SimulationTimeCondition value="-0.001" rule="greaterThan" />
+          </ByValueCondition>
+         </Condition>
+        </ConditionGroup>
+       </StartTrigger>
+      </Event>
+      <Event name="leave_Ego" priority="parallel" maximumExecutionCount="1">
+       <Action name="hide_Ego">
+        <PrivateAction>
+         <VisibilityAction graphics="false" traffic="false" sensors="false" />
+        </PrivateAction>
+       </Action>
+       <StartTrigger>
+        <ConditionGroup>
+         <Condition name="end_Ego" delay="0" conditionEdge="none">
+          <ByValueCondition>
+           <SimulationTimeCondition value="9.997" rule="greaterThan" />
+          </ByValueCondition>
+         </Condition>
+        </ConditionGroup>
+       </StartTrigger>
+      </Event>
+     </Maneuver>
+    </ManeuverGroup>
+    <ManeuverGroup maximumExecutionCount="1" name="mg_car_1">
+     <Actors selectTriggeringEntities="false">
+      <EntityRef entityRef="car_1" />
+     </Actors>
+     <Maneuver name="man_car_1">
+      <Event name="follow_car_1" priority="override" maximumExecutionCount="1">
+       <Action name="show_car_1">
+        <PrivateAction>
+         <VisibilityAction graphics="true" traffic="true" sensors="true" />
+        </PrivateAction>
+       </Action>
+       <Action name="replay_car_1">
+        <PrivateAction>
+         <RoutingAction>
+          <FollowTrajectoryAction>
+           <TrajectoryRef>
+            <Trajectory name="traj_car_1" closed="false">
+             <ParameterDeclarations />
+             <Shape>
+              <Polyline>
+               <Vertex time="0.03">
+                <Position>
+                 <WorldPosition x="226.652" y="-47.7906" z="0" h="-0.64982" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.2967">
+                <Position>
+                 <WorldPosition x="229.3284" y="-49.8329" z="0" h="-0.65043" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.53">
+                <Position>
+                 <WorldPosition x="231.7616" y="-51.7015" z="0" h="-0.65318" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.5967">
+                <Position>
+                 <WorldPosition x="243.2872" y="-60.6577" z="0" h="-0.66063" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.93">
+                <Position>
+                 <WorldPosition x="247.0076" y="-63.6016" z="0" h="-0.66018" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.43">
+                <Position>
+                 <WorldPosition x="252.8918" y="-68.2285" z="0" h="-0.6599" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.6633">
+                <Position>
+                 <WorldPosition x="255.569" y="-70.309" z="0" h="-0.65552" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.93">
+                <Position>
+                 <WorldPosition x="258.5124" y="-72.5865" z="0" h="-0.65802" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.6633">
+                <Position>
+                 <WorldPosition x="266.4183" y="-78.764" z="0" h="-0.65627" />
+                </Position>
+               </Vertex>
+               <Vertex time="4.1967">
+                <Position>
+                 <WorldPosition x="272.099" y="-83.2819" z="0" h="-0.66284" />
+                </Position>
+               </Vertex>
+               <Vertex time="4.7633">
+                <Position>
+                 <WorldPosition x="278.0022" y="-88.0446" z="0" h="-0.67464" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.2967">
+                <Position>
+                 <WorldPosition x="283.4907" y="-92.6215" z="0" h="-0.70061" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.63">
+                <Position>
+                 <WorldPosition x="286.8202" y="-95.4825" z="0" h="-0.7177" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.2967">
+                <Position>
+                 <WorldPosition x="293.1479" y="-101.0139" z="0" h="-0.73118" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.6967">
+                <Position>
+                 <WorldPosition x="296.9203" y="-104.4706" z="0" h="-0.74745" />
+                </Position>
+               </Vertex>
+               <Vertex time="7.0967">
+                <Position>
+                 <WorldPosition x="300.6387" y="-108.1262" z="0" h="-0.76495" />
+                </Position>
+               </Vertex>
+               <Vertex time="7.83">
+                <Position>
+                 <WorldPosition x="307.4501" y="-115.051" z="0" h="-0.79571" />
+                </Position>
+               </Vertex>
+               <Vertex time="8.23">
+                <Position>
+                 <WorldPosition x="311.2292" y="-118.938" z="0" h="-0.81549" />
+                </Position>
+               </Vertex>
+               <Vertex time="8.63">
+                <Position>
+                 <WorldPosition x="315.0226" y="-122.9947" z="0" h="-0.83432" />
+                </Position>
+               </Vertex>
+               <Vertex time="9.23">
+                <Position>
+                 <WorldPosition x="320.6441" y="-129.2114" z="0" h="-0.85133" />
+                </Position>
+               </Vertex>
+               <Vertex time="9.9967">
+                <Position>
+                 <WorldPosition x="327.5737" y="-137.0817" z="0" h="-0.85764" />
+                </Position>
+               </Vertex>
+              </Polyline>
+             </Shape>
+            </Trajectory>
+           </TrajectoryRef>
+           <TimeReference>
+            <Timing domainAbsoluteRelative="absolute" scale="1" offset="0" />
+           </TimeReference>
+           <TrajectoryFollowingMode followingMode="position" />
+          </FollowTrajectoryAction>
+         </RoutingAction>
+        </PrivateAction>
+       </Action>
+       <StartTrigger>
+        <ConditionGroup>
+         <Condition name="start_car_1" delay="0" conditionEdge="none">
+          <ByValueCondition>
+           <SimulationTimeCondition value="0.029" rule="greaterThan" />
+          </ByValueCondition>
+         </Condition>
+        </ConditionGroup>
+       </StartTrigger>
+      </Event>
+      <Event name="leave_car_1" priority="parallel" maximumExecutionCount="1">
+       <Action name="hide_car_1">
+        <PrivateAction>
+         <VisibilityAction graphics="false" traffic="false" sensors="false" />
+        </PrivateAction>
+       </Action>
+       <StartTrigger>
+        <ConditionGroup>
+         <Condition name="end_car_1" delay="0" conditionEdge="none">
+          <ByValueCondition>
+           <SimulationTimeCondition value="9.997" rule="greaterThan" />
+          </ByValueCondition>
+         </Condition>
+        </ConditionGroup>
+       </StartTrigger>
+      </Event>
+     </Maneuver>
+    </ManeuverGroup>
+    <ManeuverGroup maximumExecutionCount="1" name="mg_car_426">
+     <Actors selectTriggeringEntities="false">
+      <EntityRef entityRef="car_426" />
+     </Actors>
+     <Maneuver name="man_car_426">
+      <Event name="follow_car_426" priority="override" maximumExecutionCount="1">
+       <Action name="show_car_426">
+        <PrivateAction>
+         <VisibilityAction graphics="true" traffic="true" sensors="true" />
+        </PrivateAction>
+       </Action>
+       <Action name="replay_car_426">
+        <PrivateAction>
+         <RoutingAction>
+          <FollowTrajectoryAction>
+           <TrajectoryRef>
+            <Trajectory name="traj_car_426" closed="false">
+             <ParameterDeclarations />
+             <Shape>
+              <Polyline>
+               <Vertex time="0.03">
+                <Position>
+                 <WorldPosition x="222.1139" y="-46.7414" z="0" h="-0.63664" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.2967">
+                <Position>
+                 <WorldPosition x="226.1533" y="-49.3753" z="0" h="-0.64967" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.63">
+                <Position>
+                 <WorldPosition x="231.1447" y="-52.8924" z="0" h="-0.65329" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.93">
+                <Position>
+                 <WorldPosition x="235.6202" y="-56.2359" z="0" h="-0.65606" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.1967">
+                <Position>
+                 <WorldPosition x="239.7185" y="-59.3896" z="0" h="-0.6574" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.4633">
+                <Position>
+                 <WorldPosition x="243.9487" y="-62.7359" z="0" h="-0.66114" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.7633">
+                <Position>
+                 <WorldPosition x="248.792" y="-66.7078" z="0" h="-0.65869" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.2633">
+                <Position>
+                 <WorldPosition x="256.8417" y="-73.6662" z="0" h="-0.65759" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.3967">
+                <Position>
+                 <WorldPosition x="258.8767" y="-75.4902" z="0" h="-0.65673" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.53">
+                <Position>
+                 <WorldPosition x="260.7861" y="-77.2262" z="0" h="-0.65583" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.6633">
+                <Position>
+                 <WorldPosition x="262.5209" y="-78.833" z="0" h="-0.65729" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.7967">
+                <Position>
+                 <WorldPosition x="264.0635" y="-80.2923" z="0" h="-0.65681" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.93">
+                <Position>
+                 <WorldPosition x="265.4417" y="-81.6189" z="0" h="-0.65686" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.1633">
+                <Position>
+                 <WorldPosition x="267.6993" y="-83.7954" z="0" h="-0.65976" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.2967">
+                <Position>
+                 <WorldPosition x="269.0607" y="-85.0735" z="0" h="-0.66073" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.43">
+                <Position>
+                 <WorldPosition x="270.5435" y="-86.43" z="0" h="-0.66344" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.5967">
+                <Position>
+                 <WorldPosition x="272.5703" y="-88.2444" z="0" h="-0.66742" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.8633">
+                <Position>
+                 <WorldPosition x="276.0701" y="-91.3452" z="0" h="-0.67651" />
+                </Position>
+               </Vertex>
+               <Vertex time="4.23">
+                <Position>
+                 <WorldPosition x="280.9876" y="-95.8144" z="0" h="-0.70195" />
+                </Position>
+               </Vertex>
+               <Vertex time="4.7633">
+                <Position>
+                 <WorldPosition x="288.1027" y="-102.6409" z="0" h="-0.72651" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.0967">
+                <Position>
+                 <WorldPosition x="292.3075" y="-106.8315" z="0" h="-0.73974" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.43">
+                <Position>
+                 <WorldPosition x="296.303" y="-110.9669" z="0" h="-0.76122" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.73">
+                <Position>
+                 <WorldPosition x="299.8077" y="-114.7181" z="0" h="-0.77958" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.9633">
+                <Position>
+                 <WorldPosition x="302.4219" y="-117.5883" z="0" h="-0.79297" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.1633">
+                <Position>
+                 <WorldPosition x="304.5659" y="-119.9768" z="0" h="-0.80039" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.43">
+                <Position>
+                 <WorldPosition x="307.2364" y="-122.9994" z="0" h="-0.81686" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.83">
+                <Position>
+                 <WorldPosition x="310.9842" y="-127.3204" z="0" h="-0.83606" />
+                </Position>
+               </Vertex>
+               <Vertex time="7.0633">
+                <Position>
+                 <WorldPosition x="313.2188" y="-129.928" z="0" h="-0.84643" />
+                </Position>
+               </Vertex>
+               <Vertex time="7.73">
+                <Position>
+                 <WorldPosition x="319.862" y="-137.6868" z="0" h="-0.85762" />
+                </Position>
+               </Vertex>
+               <Vertex time="7.93">
+                <Position>
+                 <WorldPosition x="321.9165" y="-140.0735" z="0" h="-0.85645" />
+                </Position>
+               </Vertex>
+               <Vertex time="8.23">
+                <Position>
+                 <WorldPosition x="325.1693" y="-143.8621" z="0" h="-0.86187" />
+                </Position>
+               </Vertex>
+               <Vertex time="8.8633">
+                <Position>
+                 <WorldPosition x="332.4481" y="-152.3939" z="0" h="-0.86815" />
+                </Position>
+               </Vertex>
+               <Vertex time="9.03">
+                <Position>
+                 <WorldPosition x="334.3122" y="-154.5484" z="0" h="-0.86853" />
+                </Position>
+               </Vertex>
+               <Vertex time="9.1633">
+                <Position>
+                 <WorldPosition x="335.7374" y="-156.178" z="0" h="-0.86867" />
+                </Position>
+               </Vertex>
+               <Vertex time="9.2633">
+                <Position>
+                 <WorldPosition x="336.7523" y="-157.3271" z="0" h="-0.86774" />
+                </Position>
+               </Vertex>
+               <Vertex time="9.3967">
+                <Position>
+                 <WorldPosition x="338.0235" y="-158.7539" z="0" h="-0.86849" />
+                </Position>
+               </Vertex>
+               <Vertex time="9.7967">
+                <Position>
+                 <WorldPosition x="341.5686" y="-162.7212" z="0" h="-0.87058" />
+                </Position>
+               </Vertex>
+               <Vertex time="9.9967">
+                <Position>
+                 <WorldPosition x="343.4213" y="-164.8466" z="0" h="-0.87233" />
+                </Position>
+               </Vertex>
+              </Polyline>
+             </Shape>
+            </Trajectory>
+           </TrajectoryRef>
+           <TimeReference>
+            <Timing domainAbsoluteRelative="absolute" scale="1" offset="0" />
+           </TimeReference>
+           <TrajectoryFollowingMode followingMode="position" />
+          </FollowTrajectoryAction>
+         </RoutingAction>
+        </PrivateAction>
+       </Action>
+       <StartTrigger>
+        <ConditionGroup>
+         <Condition name="start_car_426" delay="0" conditionEdge="none">
+          <ByValueCondition>
+           <SimulationTimeCondition value="0.029" rule="greaterThan" />
+          </ByValueCondition>
+         </Condition>
+        </ConditionGroup>
+       </StartTrigger>
+      </Event>
+      <Event name="leave_car_426" priority="parallel" maximumExecutionCount="1">
+       <Action name="hide_car_426">
+        <PrivateAction>
+         <VisibilityAction graphics="false" traffic="false" sensors="false" />
+        </PrivateAction>
+       </Action>
+       <StartTrigger>
+        <ConditionGroup>
+         <Condition name="end_car_426" delay="0" conditionEdge="none">
+          <ByValueCondition>
+           <SimulationTimeCondition value="9.997" rule="greaterThan" />
+          </ByValueCondition>
+         </Condition>
+        </ConditionGroup>
+       </StartTrigger>
+      </Event>
+     </Maneuver>
+    </ManeuverGroup>
+    <ManeuverGroup maximumExecutionCount="1" name="mg_car_460">
+     <Actors selectTriggeringEntities="false">
+      <EntityRef entityRef="car_460" />
+     </Actors>
+     <Maneuver name="man_car_460">
+      <Event name="follow_car_460" priority="override" maximumExecutionCount="1">
+       <Action name="show_car_460">
+        <PrivateAction>
+         <VisibilityAction graphics="true" traffic="true" sensors="true" />
+        </PrivateAction>
+       </Action>
+       <Action name="replay_car_460">
+        <PrivateAction>
+         <RoutingAction>
+          <FollowTrajectoryAction>
+           <TrajectoryRef>
+            <Trajectory name="traj_car_460" closed="false">
+             <ParameterDeclarations />
+             <Shape>
+              <Polyline>
+               <Vertex time="0.03">
+                <Position>
+                 <WorldPosition x="227.9126" y="-53.5532" z="0" h="-0.65164" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.6967">
+                <Position>
+                 <WorldPosition x="233.7617" y="-57.8958" z="0" h="-0.65747" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.8967">
+                <Position>
+                 <WorldPosition x="235.6869" y="-59.4016" z="0" h="-0.65473" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.0633">
+                <Position>
+                 <WorldPosition x="237.4403" y="-60.7923" z="0" h="-0.65812" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.2967">
+                <Position>
+                 <WorldPosition x="240.0829" y="-62.9188" z="0" h="-0.65906" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.5967">
+                <Position>
+                 <WorldPosition x="243.6234" y="-65.8349" z="0" h="-0.66024" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.8633">
+                <Position>
+                 <WorldPosition x="246.8205" y="-68.5204" z="0" h="-0.6599" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.3967">
+                <Position>
+                 <WorldPosition x="253.35" y="-73.9938" z="0" h="-0.65621" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.6633">
+                <Position>
+                 <WorldPosition x="256.5496" y="-76.6128" z="0" h="-0.65716" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.1633">
+                <Position>
+                 <WorldPosition x="262.3618" y="-81.2856" z="0" h="-0.65707" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.6633">
+                <Position>
+                 <WorldPosition x="268.031" y="-85.8918" z="0" h="-0.66058" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.9967">
+                <Position>
+                 <WorldPosition x="271.6426" y="-88.8738" z="0" h="-0.66664" />
+                </Position>
+               </Vertex>
+               <Vertex time="4.63">
+                <Position>
+                 <WorldPosition x="278.2435" y="-94.4112" z="0" h="-0.69152" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.4633">
+                <Position>
+                 <WorldPosition x="286.9502" y="-102.1258" z="0" h="-0.72347" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.83">
+                <Position>
+                 <WorldPosition x="290.577" y="-105.3692" z="0" h="-0.73311" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.2967">
+                <Position>
+                 <WorldPosition x="294.9691" y="-109.3419" z="0" h="-0.75476" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.6633">
+                <Position>
+                 <WorldPosition x="298.3742" y="-112.5986" z="0" h="-0.77065" />
+                </Position>
+               </Vertex>
+               <Vertex time="7.03">
+                <Position>
+                 <WorldPosition x="301.7344" y="-116.077" z="0" h="-0.78763" />
+                </Position>
+               </Vertex>
+               <Vertex time="7.73">
+                <Position>
+                 <WorldPosition x="308.1947" y="-122.9721" z="0" h="-0.81908" />
+                </Position>
+               </Vertex>
+               <Vertex time="8.3633">
+                <Position>
+                 <WorldPosition x="314.1966" y="-129.3564" z="0" h="-0.84784" />
+                </Position>
+               </Vertex>
+               <Vertex time="8.5967">
+                <Position>
+                 <WorldPosition x="316.4075" y="-131.8091" z="0" h="-0.85153" />
+                </Position>
+               </Vertex>
+               <Vertex time="8.83">
+                <Position>
+                 <WorldPosition x="318.6757" y="-134.3494" z="0" h="-0.85257" />
+                </Position>
+               </Vertex>
+               <Vertex time="9.53">
+                <Position>
+                 <WorldPosition x="325.7355" y="-142.3178" z="0" h="-0.86082" />
+                </Position>
+               </Vertex>
+               <Vertex time="9.9967">
+                <Position>
+                 <WorldPosition x="330.1507" y="-147.4886" z="0" h="-0.86648" />
+                </Position>
+               </Vertex>
+              </Polyline>
+             </Shape>
+            </Trajectory>
+           </TrajectoryRef>
+           <TimeReference>
+            <Timing domainAbsoluteRelative="absolute" scale="1" offset="0" />
+           </TimeReference>
+           <TrajectoryFollowingMode followingMode="position" />
+          </FollowTrajectoryAction>
+         </RoutingAction>
+        </PrivateAction>
+       </Action>
+       <StartTrigger>
+        <ConditionGroup>
+         <Condition name="start_car_460" delay="0" conditionEdge="none">
+          <ByValueCondition>
+           <SimulationTimeCondition value="0.029" rule="greaterThan" />
+          </ByValueCondition>
+         </Condition>
+        </ConditionGroup>
+       </StartTrigger>
+      </Event>
+      <Event name="leave_car_460" priority="parallel" maximumExecutionCount="1">
+       <Action name="hide_car_460">
+        <PrivateAction>
+         <VisibilityAction graphics="false" traffic="false" sensors="false" />
+        </PrivateAction>
+       </Action>
+       <StartTrigger>
+        <ConditionGroup>
+         <Condition name="end_car_460" delay="0" conditionEdge="none">
+          <ByValueCondition>
+           <SimulationTimeCondition value="9.997" rule="greaterThan" />
+          </ByValueCondition>
+         </Condition>
+        </ConditionGroup>
+       </StartTrigger>
+      </Event>
+     </Maneuver>
+    </ManeuverGroup>
+    <ManeuverGroup maximumExecutionCount="1" name="mg_car_502">
+     <Actors selectTriggeringEntities="false">
+      <EntityRef entityRef="car_502" />
+     </Actors>
+     <Maneuver name="man_car_502">
+      <Event name="follow_car_502" priority="override" maximumExecutionCount="1">
+       <Action name="show_car_502">
+        <PrivateAction>
+         <VisibilityAction graphics="true" traffic="true" sensors="true" />
+        </PrivateAction>
+       </Action>
+       <Action name="replay_car_502">
+        <PrivateAction>
+         <RoutingAction>
+          <FollowTrajectoryAction>
+           <TrajectoryRef>
+            <Trajectory name="traj_car_502" closed="false">
+             <ParameterDeclarations />
+             <Shape>
+              <Polyline>
+               <Vertex time="1.9633">
+                <Position>
+                 <WorldPosition x="260.5567" y="-75.9131" z="0" h="-0.65525" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.4633">
+                <Position>
+                 <WorldPosition x="265.0346" y="-79.2699" z="0" h="-0.65625" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.6967">
+                <Position>
+                 <WorldPosition x="267.2217" y="-80.9446" z="0" h="-0.65816" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.93">
+                <Position>
+                 <WorldPosition x="269.6016" y="-82.7996" z="0" h="-0.66042" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.1967">
+                <Position>
+                 <WorldPosition x="272.5382" y="-85.1303" z="0" h="-0.66492" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.73">
+                <Position>
+                 <WorldPosition x="278.7028" y="-90.1868" z="0" h="-0.68161" />
+                </Position>
+               </Vertex>
+               <Vertex time="4.13">
+                <Position>
+                 <WorldPosition x="283.4794" y="-94.2721" z="0" h="-0.70654" />
+                </Position>
+               </Vertex>
+               <Vertex time="4.4633">
+                <Position>
+                 <WorldPosition x="287.6879" y="-97.8898" z="0" h="-0.71957" />
+                </Position>
+               </Vertex>
+               <Vertex time="4.9967">
+                <Position>
+                 <WorldPosition x="294.8269" y="-103.9169" z="0" h="-0.73974" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.23">
+                <Position>
+                 <WorldPosition x="297.6805" y="-106.389" z="0" h="-0.75595" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.3633">
+                <Position>
+                 <WorldPosition x="299.1431" y="-107.6927" z="0" h="-0.76241" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.4967">
+                <Position>
+                 <WorldPosition x="300.4762" y="-108.9057" z="0" h="-0.7658" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.63">
+                <Position>
+                 <WorldPosition x="301.6985" y="-110.041" z="0" h="-0.77199" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.93">
+                <Position>
+                 <WorldPosition x="304.2914" y="-112.5232" z="0" h="-0.78494" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.0967">
+                <Position>
+                 <WorldPosition x="305.8254" y="-114.0292" z="0" h="-0.79253" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.2967">
+                <Position>
+                 <WorldPosition x="307.865" y="-116.0576" z="0" h="-0.79898" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.5633">
+                <Position>
+                 <WorldPosition x="310.832" y="-119.0512" z="0" h="-0.81137" />
+                </Position>
+               </Vertex>
+              </Polyline>
+             </Shape>
+            </Trajectory>
+           </TrajectoryRef>
+           <TimeReference>
+            <Timing domainAbsoluteRelative="absolute" scale="1" offset="0" />
+           </TimeReference>
+           <TrajectoryFollowingMode followingMode="position" />
+          </FollowTrajectoryAction>
+         </RoutingAction>
+        </PrivateAction>
+       </Action>
+       <StartTrigger>
+        <ConditionGroup>
+         <Condition name="start_car_502" delay="0" conditionEdge="none">
+          <ByValueCondition>
+           <SimulationTimeCondition value="1.962" rule="greaterThan" />
+          </ByValueCondition>
+         </Condition>
+        </ConditionGroup>
+       </StartTrigger>
+      </Event>
+      <Event name="leave_car_502" priority="parallel" maximumExecutionCount="1">
+       <Action name="hide_car_502">
+        <PrivateAction>
+         <VisibilityAction graphics="false" traffic="false" sensors="false" />
+        </PrivateAction>
+       </Action>
+       <StartTrigger>
+        <ConditionGroup>
+         <Condition name="end_car_502" delay="0" conditionEdge="none">
+          <ByValueCondition>
+           <SimulationTimeCondition value="6.563" rule="greaterThan" />
+          </ByValueCondition>
+         </Condition>
+        </ConditionGroup>
+       </StartTrigger>
+      </Event>
+     </Maneuver>
+    </ManeuverGroup>
+    <ManeuverGroup maximumExecutionCount="1" name="mg_car_396">
+     <Actors selectTriggeringEntities="false">
+      <EntityRef entityRef="car_396" />
+     </Actors>
+     <Maneuver name="man_car_396">
+      <Event name="follow_car_396" priority="override" maximumExecutionCount="1">
+       <Action name="show_car_396">
+        <PrivateAction>
+         <VisibilityAction graphics="true" traffic="true" sensors="true" />
+        </PrivateAction>
+       </Action>
+       <Action name="replay_car_396">
+        <PrivateAction>
+         <RoutingAction>
+          <FollowTrajectoryAction>
+           <TrajectoryRef>
+            <Trajectory name="traj_car_396" closed="false">
+             <ParameterDeclarations />
+             <Shape>
+              <Polyline>
+               <Vertex time="0.03">
+                <Position>
+                 <WorldPosition x="264.0929" y="-84.3367" z="0" h="-0.65751" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.1967">
+                <Position>
+                 <WorldPosition x="266.0951" y="-85.5831" z="0" h="-0.65976" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.2967">
+                <Position>
+                 <WorldPosition x="267.4127" y="-86.4514" z="0" h="-0.66058" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.3967">
+                <Position>
+                 <WorldPosition x="268.9677" y="-87.5297" z="0" h="-0.66284" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.4633">
+                <Position>
+                 <WorldPosition x="270.188" y="-88.4077" z="0" h="-0.6646" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.53">
+                <Position>
+                 <WorldPosition x="271.5738" y="-89.4292" z="0" h="-0.66792" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.63">
+                <Position>
+                 <WorldPosition x="273.9452" y="-91.2221" z="0" h="-0.67396" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.6967">
+                <Position>
+                 <WorldPosition x="275.6744" y="-92.558" z="0" h="-0.6807" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.83">
+                <Position>
+                 <WorldPosition x="279.2306" y="-95.368" z="0" h="-0.69716" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.93">
+                <Position>
+                 <WorldPosition x="281.6978" y="-97.3542" z="0" h="-0.70925" />
+                </Position>
+               </Vertex>
+               <Vertex time="0.9967">
+                <Position>
+                 <WorldPosition x="283.1134" y="-98.4972" z="0" h="-0.71509" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.03">
+                <Position>
+                 <WorldPosition x="283.7303" y="-98.9925" z="0" h="-0.71748" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.0967">
+                <Position>
+                 <WorldPosition x="284.756" y="-99.8031" z="0" h="-0.71957" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.13">
+                <Position>
+                 <WorldPosition x="285.1583" y="-100.1111" z="0" h="-0.71945" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.1633">
+                <Position>
+                 <WorldPosition x="285.485" y="-100.352" z="0" h="-0.71934" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.23">
+                <Position>
+                 <WorldPosition x="285.9149" y="-100.6337" z="0" h="-0.71923" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.2633">
+                <Position>
+                 <WorldPosition x="286.0236" y="-100.6791" z="0" h="-0.71923" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.33">
+                <Position>
+                 <WorldPosition x="286.0521" y="-100.6001" z="0" h="-0.71923" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.3633">
+                <Position>
+                 <WorldPosition x="285.9846" y="-100.4871" z="0" h="-0.71923" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.43">
+                <Position>
+                 <WorldPosition x="285.7236" y="-100.148" z="0" h="-0.71945" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.63">
+                <Position>
+                 <WorldPosition x="284.5154" y="-98.7569" z="0" h="-0.71886" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.6967">
+                <Position>
+                 <WorldPosition x="284.169" y="-98.3502" z="0" h="-0.71654" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.7633">
+                <Position>
+                 <WorldPosition x="283.9269" y="-98.0423" z="0" h="-0.71423" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.83">
+                <Position>
+                 <WorldPosition x="283.8182" y="-97.8597" z="0" h="-0.71191" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.8967">
+                <Position>
+                 <WorldPosition x="283.8612" y="-97.8194" z="0" h="-0.71191" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.9633">
+                <Position>
+                 <WorldPosition x="284.0647" y="-97.93" z="0" h="-0.71423" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.03">
+                <Position>
+                 <WorldPosition x="284.4289" y="-98.1922" z="0" h="-0.71654" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.13">
+                <Position>
+                 <WorldPosition x="285.2557" y="-98.8527" z="0" h="-0.7199" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.1967">
+                <Position>
+                 <WorldPosition x="285.967" y="-99.4477" z="0" h="-0.71968" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.2967">
+                <Position>
+                 <WorldPosition x="287.2084" y="-100.5145" z="0" h="-0.72146" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.63">
+                <Position>
+                 <WorldPosition x="291.7624" y="-104.6173" z="0" h="-0.73445" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.8967">
+                <Position>
+                 <WorldPosition x="295.0967" y="-107.8117" z="0" h="-0.7511" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.03">
+                <Position>
+                 <WorldPosition x="296.8491" y="-109.5587" z="0" h="-0.75918" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.13">
+                <Position>
+                 <WorldPosition x="298.3101" y="-111.0411" z="0" h="-0.76544" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.23">
+                <Position>
+                 <WorldPosition x="299.9195" y="-112.6974" z="0" h="-0.77378" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.4633">
+                <Position>
+                 <WorldPosition x="303.9894" y="-116.9889" z="0" h="-0.79349" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.53">
+                <Position>
+                 <WorldPosition x="305.0901" y="-118.1769" z="0" h="-0.79854" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.63">
+                <Position>
+                 <WorldPosition x="306.5391" y="-119.7643" z="0" h="-0.8061" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.6967">
+                <Position>
+                 <WorldPosition x="307.3228" y="-120.6387" z="0" h="-0.81081" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.7633">
+                <Position>
+                 <WorldPosition x="307.9391" y="-121.3393" z="0" h="-0.81549" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.7967">
+                <Position>
+                 <WorldPosition x="308.1839" y="-121.6227" z="0" h="-0.81686" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.8633">
+                <Position>
+                 <WorldPosition x="308.5549" y="-122.0629" z="0" h="-0.81961" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.9633">
+                <Position>
+                 <WorldPosition x="308.8669" y="-122.4589" z="0" h="-0.82098" />
+                </Position>
+               </Vertex>
+               <Vertex time="4.1633">
+                <Position>
+                 <WorldPosition x="309.1127" y="-122.8335" z="0" h="-0.82098" />
+                </Position>
+               </Vertex>
+               <Vertex time="4.2633">
+                <Position>
+                 <WorldPosition x="309.3259" y="-123.1186" z="0" h="-0.82098" />
+                </Position>
+               </Vertex>
+               <Vertex time="4.3633">
+                <Position>
+                 <WorldPosition x="309.7233" y="-123.6096" z="0" h="-0.82352" />
+                </Position>
+               </Vertex>
+               <Vertex time="4.43">
+                <Position>
+                 <WorldPosition x="310.1048" y="-124.0694" z="0" h="-0.82521" />
+                </Position>
+               </Vertex>
+               <Vertex time="4.4967">
+                <Position>
+                 <WorldPosition x="310.5753" y="-124.6326" z="0" h="-0.82918" />
+                </Position>
+               </Vertex>
+               <Vertex time="4.5633">
+                <Position>
+                 <WorldPosition x="311.1232" y="-125.2881" z="0" h="-0.83145" />
+                </Position>
+               </Vertex>
+               <Vertex time="4.6633">
+                <Position>
+                 <WorldPosition x="312.055" y="-126.4077" z="0" h="-0.83606" />
+                </Position>
+               </Vertex>
+               <Vertex time="4.93">
+                <Position>
+                 <WorldPosition x="314.7519" y="-129.7217" z="0" h="-0.85" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.0633">
+                <Position>
+                 <WorldPosition x="316.0144" y="-131.3187" z="0" h="-0.85153" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.4633">
+                <Position>
+                 <WorldPosition x="319.4715" y="-135.7669" z="0" h="-0.85571" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.83">
+                <Position>
+                 <WorldPosition x="323.0804" y="-140.3365" z="0" h="-0.85739" />
+                </Position>
+               </Vertex>
+               <Vertex time="5.93">
+                <Position>
+                 <WorldPosition x="323.9601" y="-141.4423" z="0" h="-0.85924" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.03">
+                <Position>
+                 <WorldPosition x="324.7132" y="-142.3899" z="0" h="-0.86075" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.0967">
+                <Position>
+                 <WorldPosition x="325.1424" y="-142.9291" z="0" h="-0.86089" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.1967">
+                <Position>
+                 <WorldPosition x="325.6909" y="-143.6134" z="0" h="-0.86112" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.2967">
+                <Position>
+                 <WorldPosition x="326.1558" y="-144.1825" z="0" h="-0.86209" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.43">
+                <Position>
+                 <WorldPosition x="326.711" y="-144.8364" z="0" h="-0.86601" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.6633">
+                <Position>
+                 <WorldPosition x="327.595" y="-145.7837" z="0" h="-0.86736" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.7633">
+                <Position>
+                 <WorldPosition x="327.8653" y="-146.0191" z="0" h="-0.86555" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.83">
+                <Position>
+                 <WorldPosition x="327.9701" y="-146.0724" z="0" h="-0.86434" />
+                </Position>
+               </Vertex>
+               <Vertex time="6.93">
+                <Position>
+                 <WorldPosition x="327.9771" y="-145.9517" z="0" h="-0.86555" />
+                </Position>
+               </Vertex>
+               <Vertex time="7.03">
+                <Position>
+                 <WorldPosition x="327.7682" y="-145.5445" z="0" h="-0.86736" />
+                </Position>
+               </Vertex>
+               <Vertex time="7.1633">
+                <Position>
+                 <WorldPosition x="327.3095" y="-144.7593" z="0" h="-0.86601" />
+                </Position>
+               </Vertex>
+               <Vertex time="7.43">
+                <Position>
+                 <WorldPosition x="326.1872" y="-142.8767" z="0" h="-0.86097" />
+                </Position>
+               </Vertex>
+               <Vertex time="7.4967">
+                <Position>
+                 <WorldPosition x="325.9798" y="-142.4828" z="0" h="-0.86082" />
+                </Position>
+               </Vertex>
+               <Vertex time="7.5633">
+                <Position>
+                 <WorldPosition x="325.8406" y="-142.1683" z="0" h="-0.86067" />
+                </Position>
+               </Vertex>
+               <Vertex time="7.63">
+                <Position>
+                 <WorldPosition x="325.785" y="-141.9528" z="0" h="-0.8606" />
+                </Position>
+               </Vertex>
+               <Vertex time="7.6967">
+                <Position>
+                 <WorldPosition x="325.8309" y="-141.8591" z="0" h="-0.8606" />
+                </Position>
+               </Vertex>
+               <Vertex time="7.83">
+                <Position>
+                 <WorldPosition x="326.2012" y="-142.0099" z="0" h="-0.8606" />
+                </Position>
+               </Vertex>
+              </Polyline>
+             </Shape>
+            </Trajectory>
+           </TrajectoryRef>
+           <TimeReference>
+            <Timing domainAbsoluteRelative="absolute" scale="1" offset="0" />
+           </TimeReference>
+           <TrajectoryFollowingMode followingMode="position" />
+          </FollowTrajectoryAction>
+         </RoutingAction>
+        </PrivateAction>
+       </Action>
+       <StartTrigger>
+        <ConditionGroup>
+         <Condition name="start_car_396" delay="0" conditionEdge="none">
+          <ByValueCondition>
+           <SimulationTimeCondition value="0.029" rule="greaterThan" />
+          </ByValueCondition>
+         </Condition>
+        </ConditionGroup>
+       </StartTrigger>
+      </Event>
+      <Event name="leave_car_396" priority="parallel" maximumExecutionCount="1">
+       <Action name="hide_car_396">
+        <PrivateAction>
+         <VisibilityAction graphics="false" traffic="false" sensors="false" />
+        </PrivateAction>
+       </Action>
+       <StartTrigger>
+        <ConditionGroup>
+         <Condition name="end_car_396" delay="0" conditionEdge="none">
+          <ByValueCondition>
+           <SimulationTimeCondition value="7.83" rule="greaterThan" />
+          </ByValueCondition>
+         </Condition>
+        </ConditionGroup>
+       </StartTrigger>
+      </Event>
+     </Maneuver>
+    </ManeuverGroup>
+    <ManeuverGroup maximumExecutionCount="1" name="mg_pedestrian_synth">
+     <Actors selectTriggeringEntities="false">
+      <EntityRef entityRef="pedestrian_synth" />
+     </Actors>
+     <Maneuver name="man_pedestrian_synth">
+      <Event name="follow_pedestrian_synth" priority="override" maximumExecutionCount="1">
+       <Action name="replay_pedestrian_synth">
+        <PrivateAction>
+         <RoutingAction>
+          <FollowTrajectoryAction>
+           <TrajectoryRef>
+            <Trajectory name="traj_pedestrian_synth" closed="false">
+             <ParameterDeclarations />
+             <Shape>
+              <Polyline>
+               <Vertex time="0">
+                <Position>
+                 <WorldPosition x="246.6837" y="-71.6499" z="0" h="0.91163" />
+                </Position>
+               </Vertex>
+               <Vertex time="1.2">
+                <Position>
+                 <WorldPosition x="248.0067" y="-69.9424" z="0" h="0.91163" />
+                </Position>
+               </Vertex>
+               <Vertex time="2.4">
+                <Position>
+                 <WorldPosition x="249.3296" y="-68.2349" z="0" h="0.91163" />
+                </Position>
+               </Vertex>
+               <Vertex time="3.6">
+                <Position>
+                 <WorldPosition x="250.6525" y="-66.5274" z="0" h="0.91163" />
+                </Position>
+               </Vertex>
+               <Vertex time="4.8">
+                <Position>
+                 <WorldPosition x="251.9754" y="-64.8199" z="0" h="0.91163" />
+                </Position>
+               </Vertex>
+              </Polyline>
+             </Shape>
+            </Trajectory>
+           </TrajectoryRef>
+           <TimeReference>
+            <Timing domainAbsoluteRelative="absolute" scale="1" offset="0" />
+           </TimeReference>
+           <TrajectoryFollowingMode followingMode="position" />
+          </FollowTrajectoryAction>
+         </RoutingAction>
+        </PrivateAction>
+       </Action>
+       <StartTrigger>
+        <ConditionGroup>
+         <Condition name="start_pedestrian_synth" delay="0" conditionEdge="none">
+          <ByValueCondition>
+           <SimulationTimeCondition value="-0.001" rule="greaterThan" />
+          </ByValueCondition>
+         </Condition>
+        </ConditionGroup>
+       </StartTrigger>
+      </Event>
+      <Event name="leave_pedestrian_synth" priority="parallel" maximumExecutionCount="1">
+       <Action name="hide_pedestrian_synth">
+        <PrivateAction>
+         <VisibilityAction graphics="false" traffic="false" sensors="false" />
+        </PrivateAction>
+       </Action>
+       <StartTrigger>
+        <ConditionGroup>
+         <Condition name="end_pedestrian_synth" delay="0" conditionEdge="none">
+          <ByValueCondition>
+           <SimulationTimeCondition value="4.8" rule="greaterThan" />
+          </ByValueCondition>
+         </Condition>
+        </ConditionGroup>
+       </StartTrigger>
+      </Event>
+     </Maneuver>
+    </ManeuverGroup>
+    <StartTrigger>
+     <ConditionGroup>
+      <Condition name="act_start" delay="0" conditionEdge="none">
+       <ByValueCondition>
+        <SimulationTimeCondition value="-1" rule="greaterThan" />
+       </ByValueCondition>
+      </Condition>
+     </ConditionGroup>
+    </StartTrigger>
+   </Act>
+  </Story>
+  <StopTrigger>
+   <ConditionGroup>
+    <Condition name="scenario_end" delay="0" conditionEdge="none">
+     <ByValueCondition>
+      <SimulationTimeCondition value="10" rule="greaterThan" />
+     </ByValueCondition>
+    </Condition>
+   </ConditionGroup>
+  </StopTrigger>
+ </Storyboard>
+</OpenSCENARIO>

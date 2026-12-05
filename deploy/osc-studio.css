@@ -1,0 +1,237 @@
+/* OpenSCENARIO 1.2 Interactive 3D Drop & Paste Studio (Porcelain & Cobalt) */
+.view-osc3d { background:#f3f4f6; overflow:auto; padding:18px 22px 24px; }
+.osc3d-wrap { max-width:1380px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+
+.osc3d-head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; }
+.osc3d-head h1 { font-size:21px; font-weight:600; letter-spacing:-.5px; margin:5px 0 4px; color:#202532; }
+.osc3d-head p { font-size:11px; color:#6b7180; margin:0; max-width:740px; line-height:1.65; }
+.osc3d-head-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+
+.osc3d-grid { display:grid; grid-template-columns:minmax(0,1fr) 365px; gap:14px; align-items:start; }
+
+/* 3D Viewport Card */
+.osc3d-stage-card {
+  background:#fff; border:1px solid #dfe2ea; border-radius:16px; overflow:hidden;
+  display:flex; flex-direction:column; box-shadow:0 4px 20px rgba(16,60,162,0.04);
+}
+.osc3d-viewport {
+  position:relative; height:540px; min-height:400px; background:#e9ebee; overflow:hidden;
+  user-select:none; cursor:grab;
+}
+.osc3d-viewport:active { cursor:grabbing; }
+.osc3d-viewport canvas.osc3d-webgl { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.osc3d-viewport canvas.osc3d-labels { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:4; }
+
+/* Drag-over highlight */
+.osc3d-drop-overlay {
+  position:absolute; inset:10px; z-index:20; border:2.5px dashed #103ca2; border-radius:14px;
+  background:rgba(240,245,255,0.92); backdrop-filter:blur(4px);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+  color:#103ca2; text-align:center; padding:24px; pointer-events:none;
+}
+.osc3d-drop-overlay b { font-size:16px; }
+.osc3d-drop-overlay span { font-size:11.5px; color:#425582; }
+
+/* Empty state inside viewport */
+.osc3d-empty {
+  position:absolute; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:10px; padding:28px; text-align:center;
+  background:radial-gradient(circle at 50% 42%, #f7f9fc 0%, #e7ebf2 100%);
+}
+.osc3d-empty-icon {
+  width:54px; height:54px; border-radius:14px; background:#e4eaf6; color:#103ca2;
+  display:flex; align-items:center; justify-content:center;
+}
+.osc3d-empty-icon svg { width:26px; height:26px; }
+.osc3d-empty h2 { margin:0; font-size:17px; color:#202532; font-weight:600; }
+.osc3d-empty p { margin:0; font-size:11.5px; color:#667085; max-width:440px; line-height:1.65; }
+.osc3d-empty-btns { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:6px; }
+
+/* HUD overlays */
+.osc3d-hud-tl {
+  position:absolute; top:14px; left:14px; z-index:8; display:flex; flex-direction:column; gap:7px;
+  pointer-events:none; max-width:calc(100% - 260px);
+}
+.osc3d-file-badge {
+  display:inline-flex; align-items:center; gap:7px; padding:6px 11px; border-radius:10px;
+  background:rgba(255,255,255,0.92); border:1px solid #d9dfe9; box-shadow:0 4px 14px rgba(15,23,42,0.06);
+  font-size:11px; color:#202532; width:fit-content; max-width:100%;
+}
+.osc3d-file-badge i { width:7px; height:7px; border-radius:50%; background:#103ca2; flex:none; }
+.osc3d-file-badge b { font-family:"IBM Plex Mono",ui-monospace,monospace; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.osc3d-file-badge span { color:#6e778b; font-size:10px; white-space:nowrap; }
+
+.osc3d-metrics {
+  display:flex; gap:6px; flex-wrap:wrap;
+}
+.osc3d-metric {
+  background:rgba(255,255,255,0.9); border:1px solid #dde2ec; border-radius:9px;
+  padding:6px 10px; min-width:86px; box-shadow:0 3px 10px rgba(15,23,42,0.05);
+}
+.osc3d-metric span { display:block; font-size:8.5px; letter-spacing:.08em; text-transform:uppercase; color:#7b8394; font-weight:700; }
+.osc3d-metric b { display:block; font-family:"IBM Plex Mono",ui-monospace,monospace; font-size:15px; font-weight:600; color:#1f2738; margin-top:1px; }
+.osc3d-metric.warn { background:#fff8eb; border-color:#f3cf8a; }
+.osc3d-metric.warn b { color:#9a5b00; }
+.osc3d-metric.danger { background:#fef0ef; border-color:#f2b5b0; }
+.osc3d-metric.danger b { color:#b3261e; }
+
+.osc3d-alert {
+  display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:8px;
+  font-size:10.5px; font-weight:600; width:fit-content; box-shadow:0 3px 12px rgba(15,23,42,0.08);
+}
+.osc3d-alert.aeb { background:#fef0ef; border:1px solid #f0a8a2; color:#b3261e; }
+.osc3d-alert.yield { background:#eef4ff; border:1px solid #b3c8f5; color:#103ca2; }
+.osc3d-alert.overlap { background:#fff3dc; border:1px solid #ecc470; color:#8a5300; }
+
+.osc3d-hud-tr {
+  position:absolute; top:14px; right:14px; z-index:8; display:flex; flex-direction:column;
+  align-items:flex-end; gap:6px;
+}
+.osc3d-seg {
+  display:inline-flex; background:rgba(255,255,255,0.92); border:1px solid #d9dfe9;
+  border-radius:9px; padding:3px; gap:2px; box-shadow:0 3px 10px rgba(15,23,42,0.05);
+}
+.osc3d-seg button {
+  border:0; background:transparent; color:#60687a; font-size:10px; font-weight:600;
+  padding:5px 9px; border-radius:6px; cursor:pointer; white-space:nowrap;
+}
+.osc3d-seg button:hover { color:#103ca2; }
+.osc3d-seg button.active { background:#e5eaf6; color:#103ca2; }
+
+.osc3d-toggles { display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end; }
+.osc3d-toggle {
+  display:inline-flex; align-items:center; gap:4px; background:rgba(255,255,255,0.9);
+  border:1px solid #d9dfe9; border-radius:8px; padding:4px 8px; font-size:10px; color:#4f586b;
+  cursor:pointer;
+}
+.osc3d-toggle input { accent-color:#103ca2; margin:0; }
+
+.osc3d-hint {
+  position:absolute; bottom:10px; right:14px; z-index:7; font-size:9.5px; color:#5a6478;
+  background:rgba(255,255,255,0.82); padding:4px 8px; border-radius:6px; pointer-events:none;
+}
+
+/* Playback Controls Bar */
+.osc3d-controls {
+  display:flex; align-items:center; gap:10px; padding:11px 14px; background:#fff;
+  border-top:1px solid #e6e9f0; flex-wrap:wrap;
+}
+.osc3d-playbtn {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  height:32px; padding:0 13px; border-radius:8px; border:1px solid #103ca2;
+  background:#103ca2; color:#fff; font-size:11px; font-weight:600; cursor:pointer;
+}
+.osc3d-playbtn:hover { background:#1849bd; }
+.osc3d-iconbtn {
+  height:32px; padding:0 10px; border-radius:8px; border:1px solid #d5dbe6;
+  background:#f6f7fa; color:#333f58; font-size:11px; font-weight:600; cursor:pointer;
+}
+.osc3d-iconbtn:hover { background:#ebeef5; }
+.osc3d-scrub-wrap { flex:1; min-width:150px; display:flex; align-items:center; gap:9px; }
+.osc3d-scrub { flex:1; accent-color:#103ca2; cursor:pointer; }
+.osc3d-time { font-family:"IBM Plex Mono",ui-monospace,monospace; font-size:11px; color:#333d52; white-space:nowrap; }
+.osc3d-speeds { display:inline-flex; gap:3px; }
+.osc3d-speeds button {
+  border:1px solid #d9dfe9; background:#f7f8fb; color:#556076; font-size:10px; font-weight:600;
+  padding:4px 7px; border-radius:6px; cursor:pointer;
+}
+.osc3d-speeds button.active { background:#e5eaf6; border-color:#9eb3e6; color:#103ca2; }
+
+/* Right Inspector Panel */
+.osc3d-side { display:flex; flex-direction:column; gap:12px; min-width:0; }
+.osc3d-card {
+  background:#fff; border:1px solid #e1e3e8; border-radius:14px; padding:14px 15px; min-width:0;
+}
+.osc3d-card header {
+  display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:9px;
+}
+.osc3d-card h2 { margin:0; font-size:13px; font-weight:600; color:#232b3d; }
+
+/* Drop Zone Box */
+.osc3d-dropzone {
+  border:1.5px dashed #b9c5df; background:#f7f9fd; border-radius:11px; padding:14px 12px;
+  text-align:center; cursor:pointer; transition:border-color .15s, background .15s;
+}
+.osc3d-dropzone:hover, .osc3d-dropzone.over { border-color:#103ca2; background:#edf2fc; }
+.osc3d-dropzone b { display:block; font-size:12px; color:#1e3a7a; }
+.osc3d-dropzone span { display:block; font-size:10px; color:#6d768a; margin-top:4px; line-height:1.5; }
+
+.osc3d-paste-details { margin-top:10px; }
+.osc3d-paste-details summary { font-size:11px; font-weight:600; color:#103ca2; cursor:pointer; }
+.osc3d-paste-area {
+  width:100%; height:112px; margin-top:8px; padding:8px 9px; border-radius:8px;
+  border:1px solid #cfd5e2; background:#fafbfd; color:#1f2738; resize:vertical;
+  font:10.5px/1.45 "IBM Plex Mono",ui-monospace,monospace;
+}
+.osc3d-paste-actions { display:flex; gap:6px; margin-top:7px; flex-wrap:wrap; }
+
+/* Quick sample chips */
+.osc3d-samples { display:flex; flex-direction:column; gap:6px; max-height:200px; overflow:auto; scrollbar-width:thin; }
+.osc3d-sample-btn {
+  display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%;
+  text-align:left; padding:7px 10px; border-radius:8px; border:1px solid #e2e6ef;
+  background:#f8f9fc; color:#283247; font-size:11px; cursor:pointer;
+}
+.osc3d-sample-btn:hover { border-color:#9bb0e3; background:#eef3fc; }
+.osc3d-sample-btn.active { border-color:#103ca2; background:#e7eefc; color:#103ca2; font-weight:600; }
+.osc3d-sample-btn code { font-family:"IBM Plex Mono",ui-monospace,monospace; font-size:10px; background:transparent; padding:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.osc3d-sample-tag { font-size:9px; padding:2px 6px; border-radius:10px; background:#e6ebf5; color:#324a84; white-space:nowrap; }
+.osc3d-sample-tag.rare { background:#fde8e6; color:#a1261c; }
+
+/* Metadata & Entities */
+.osc3d-meta-desc { font-size:11px; line-height:1.6; color:#3d4659; margin:0 0 8px; }
+.osc3d-kv { display:flex; flex-wrap:wrap; gap:5px; }
+.osc3d-kv span { font-size:10px; background:#f2f4f9; border:1px solid #e1e5ef; border-radius:6px; padding:3px 7px; color:#39445c; font-family:"IBM Plex Mono",ui-monospace,monospace; }
+.osc3d-err { font-size:11px; color:#b3261e; background:#fef0ef; border:1px solid #f4c2be; border-radius:8px; padding:8px 10px; margin-top:8px; }
+
+.osc3d-entities { display:flex; flex-direction:column; gap:5px; max-height:240px; overflow:auto; scrollbar-width:thin; }
+.osc3d-ent {
+  display:flex; align-items:center; gap:8px; padding:7px 9px; border-radius:8px;
+  border:1px solid #e7eaf1; background:#fafbfd; cursor:pointer; font-size:11px;
+}
+.osc3d-ent:hover { border-color:#aebee6; background:#f1f5fc; }
+.osc3d-ent.focus { border-color:#103ca2; background:#e8effd; }
+.osc3d-ent-dot { width:9px; height:9px; border-radius:50%; flex:none; }
+.osc3d-ent-main { flex:1; min-width:0; }
+.osc3d-ent-main b { display:block; font-family:"IBM Plex Mono",ui-monospace,monospace; font-size:11px; color:#202738; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.osc3d-ent-main span { display:block; font-size:9.5px; color:#778094; }
+.osc3d-ent-tag { font-size:9px; padding:2px 6px; border-radius:10px; background:#fde8e6; color:#a1261c; font-weight:600; white-space:nowrap; }
+
+/* Injected "Xem 3D" button inside Kịch bản OSC page */
+.osc-view3d-btn {
+  display:inline-flex; align-items:center; gap:4px; border:1px solid #b8c7ea;
+  background:#edf2fd; color:#103ca2; border-radius:6px; padding:2px 8px;
+  font-size:10px; font-weight:600; cursor:pointer; text-decoration:none;
+}
+.osc-view3d-btn:hover { background:#103ca2; color:#fff; border-color:#103ca2; }
+
+/* Navbar polish so 8 pills + video selector never wrap vertically on 1280px screens */
+.topbar { gap:10px; }
+.mode-nav { gap:2px; min-width:0; }
+.nav-pill { padding:8px 8px; font-size:10.5px; gap:4px; }
+.nav-pill svg { width:13px; height:13px; }
+.top-actions { gap:7px; flex:none; }
+.select-wrap { flex:none; }
+.select-wrap select { white-space:nowrap; min-width:130px; max-width:165px; text-overflow:ellipsis; }
+.btn-upload { white-space:nowrap; padding:0 10px; font-size:11px; }
+@media (max-width:1360px) {
+  .topbar { padding:0 14px; }
+  .brand-name { font-size:16px; }
+  .brand-name em { font-size:15px; }
+  .brand-mark.vinfast-logo { width:36px; height:36px; }
+  .nav-pill { padding:7px 7px; font-size:10px; }
+  .status-dot { display:none; }
+  .select-wrap select { max-width:145px; }
+}
+@media (max-width:1180px) {
+  .mode-nav { overflow-x:auto; scrollbar-width:none; max-width:calc(100vw - 440px); }
+  .mode-nav::-webkit-scrollbar { display:none; }
+}
+@media (max-width:1040px) {
+  .osc3d-grid { grid-template-columns:1fr; }
+  .osc3d-viewport { height:430px; }
+}
+@media (max-width:900px) {
+  .view-osc3d { padding:12px; }
+  .osc3d-viewport { height:360px; }
+}

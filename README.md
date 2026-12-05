@@ -53,7 +53,7 @@ cd D:\detected
 
 ## Phạm vi cập nhật giao diện
 
-Áp dụng chung cho `hanoi_street`, `hanoi_city`, `ring_road`. Không huấn luyện lại model hoặc bổ sung tính năng OpenSCENARIO/CARLA trong đợt này. Xuất tình huống hiện tại vẫn là JSON.
+Áp dụng chung cho `hanoi_street`, `hanoi_city`, `ring_road`. Không huấn luyện lại model trong đợt này.
 
 Giảm tải bằng cách bỏ MapLibre/ảnh vệ tinh, gom vạch đường thành InstancedMesh, giới hạn 18 đối tượng 3D, giới hạn DPR 1.5 và dùng chung geometry/material của asset. Khi tạm dừng và cảnh đã ổn định, dừng vẽ lại cho đến tương tác tiếp theo. Three.js r160 được lưu cục bộ trong frontend để không phụ thuộc CDN lúc mở cảnh.
 
@@ -73,3 +73,14 @@ Có thể đặt `VIN_PLAYWRIGHT_MODULE` thành đường dẫn module Playwrigh
 Logo VinFast do người dùng cung cấp; ô tô dùng mesh GLB màu trung tính. Tất cả 3 video có scene_labels.json và bản ghi Rerun thật. Xem [phương pháp dựng cảnh, nội suy, kiểm tra nhãn và cách chạy Rerun](docs/visualization.md).
 
 Đã bỏ saigon_rush (TP.HCM – Giờ cao điểm) khỏi danh mục demo và gói triển khai theo yêu cầu; dữ liệu nguồn phục vụ lịch sử huấn luyện được giữ cục bộ.
+
+## Xuất kịch bản OpenSCENARIO (N3-09B)
+
+Trang **Kịch bản OSC** (`#/scenario/<id>`): cảnh thật → `.xosc` OpenSCENARIO 1.2 + `.xodr` OpenDRIVE 1.6, kiểm XSD ASAM và phát lại headless trong esmini để đo sai số quỹ đạo; sinh biến thể (đổi tốc độ, tạt đầu, xe trước phanh gấp, người đi bộ băng ngang) có kiểm hợp lệ. LLM (Gemini) chỉ lập kế hoạch JSON, XML do code sinh.
+
+```powershell
+.venv\Scripts\python.exe backend\export_scenarios.py
+.venv\Scripts\python.exe -m unittest tests\test_real2osc.py -v
+```
+
+Cài công cụ, định nghĩa chỉ số, kết quả và giới hạn: [docs/scenarios.md](docs/scenarios.md).
