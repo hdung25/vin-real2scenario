@@ -124,7 +124,7 @@
         <!-- Bottom Translucent Odometer / Telemetry Strip (inside 3D) -->
         <div class="trip-strip">
           <div class="ts-cell"><span>Quãng đường (s)</span><b id="drvDist">0 m</b></div>
-          <div class="ts-cell"><span>Vật cản gần nhất</span><b id="drvLead">Trống</b></div>
+          <div class="ts-cell" title="Khoảng cách tới xe gần nhất phía trước trong làn của xe chủ (không tính xe ở làn bên)"><span>Xe trước cùng làn</span><b id="drvLead">Trống</b></div>
           <div class="ts-cell"><span>TTC ước lượng</span><b id="drvTTC">∞</b></div>
           <div class="ts-cell"><span>Điểm an toàn</span><b id="drvSafety">100</b></div>
         </div>
@@ -202,7 +202,7 @@
             <svg viewBox="0 0 24 24"><use href="#i-alert"/></svg>
             <div><b>Cảnh báo va chạm</b><span id="hudAlertText">—</span></div>
           </div>
-          <div class="hud hud-bl" id="hudBottom"><svg viewBox="0 0 24 24"><use href="#i-nav"/></svg><span id="hudLead">Vật cản gần nhất: —</span></div>
+          <div class="hud hud-bl" id="hudBottom"><svg viewBox="0 0 24 24"><use href="#i-nav"/></svg><span id="hudLead">Xe trước cùng làn: —</span></div>
           <div class="hud-lane" id="hudLane">Làn hiện tại: Rõ ràng</div>
           <div class="stage-empty" id="stageEmpty" hidden>
             <svg viewBox="0 0 24 24"><use href="#i-upload"/></svg>
@@ -452,7 +452,7 @@
 <footer class="dock" id="playbackDock">
   <button class="dock-play" id="playBtn" title="Phát / Tạm dừng (Space)"><svg viewBox="0 0 24 24"><use href="#i-play"/></svg></button>
   <span class="dock-time" id="timeText">00:00 / 00:00</span>
-  <div class="seek" id="seek">
+  <div class="seek" id="seek" role="slider" tabindex="0" aria-label="Thanh tua video" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0">
     <div class="seek-track"><i id="seekFill"></i></div>
     <div id="seekMarks"></div>
     <div class="seek-thumb" id="seekThumb"></div>

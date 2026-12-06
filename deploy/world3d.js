@@ -725,18 +725,25 @@
 
   function bindOrbitControls(el) {
     el.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("button,input,select,.w3-pip,.w3-toolbar")) return;
+      // Only a press on the 3D picture itself starts a drag; HUD controls keep their own clicks.
+      if (e.target.tagName !== "CANVAS" || e.target.closest(".w3-pip")) return;
       W3.orbit.drag = true;
-      W3.orbit.lx = e.clientX;
-      W3.orbit.ly = e.clientY;
-      if (W3.camMode !== "orbit") {
-        W3.camMode = "orbit";
-        document.querySelectorAll(".cam-btn").forEach((b) => b.classList.toggle("active", b.dataset.cam === "orbit"));
-      }
-      el.setPointerCapture(e.pointerId);
+      W3.orbit.moved = false;
+      W3.orbit.sx = W3.orbit.lx = e.clientX;
+      W3.orbit.sy = W3.orbit.ly = e.clientY;
+      W3.orbit.pid = e.pointerId;
     });
     el.addEventListener("pointermove", (e) => {
       if (!W3.orbit.drag) return;
+      if (!W3.orbit.moved) {
+        if (Math.hypot(e.clientX - W3.orbit.sx, e.clientY - W3.orbit.sy) < 5) return;
+        W3.orbit.moved = true;
+        try { el.setPointerCapture(W3.orbit.pid); } catch {}
+        if (W3.camMode !== "orbit") {
+          W3.camMode = "orbit";
+          document.querySelectorAll(".cam-btn").forEach((b) => b.classList.toggle("active", b.dataset.cam === "orbit"));
+        }
+      }
       const dx = e.clientX - W3.orbit.lx;
       const dy = e.clientY - W3.orbit.ly;
       W3.orbit.lx = e.clientX;
@@ -745,7 +752,9 @@
       W3.orbit.pitch = Math.max(0.12, Math.min(1.42, W3.orbit.pitch + dy * 0.006));
     });
     el.addEventListener("pointerup", () => (W3.orbit.drag = false));
+    el.addEventListener("pointercancel", () => (W3.orbit.drag = false));
     el.addEventListener("wheel", (e) => {
+      if (e.target.tagName !== "CANVAS") return;
       e.preventDefault();
       W3.idleUntil = performance.now() + 650;
       W3.orbit.dist = Math.max(7, Math.min(75, W3.orbit.dist + e.deltaY * 0.02));
@@ -758,6 +767,13 @@
     if (r.width < 10 || r.height < 10) return;
     W3.idleUntil = performance.now() + 650;
     W3.camera.aspect = r.width / r.height;
+    // The stats strip floats over the bottom of the 3D view on desktop. Move the
+    // projection centre up by half of that overlap so the ego car stays visible.
+    const strip = W3.container.querySelector(".trip-strip");
+    const sr = strip && getComputedStyle(strip).position === "absolute" ? strip.getBoundingClientRect() : null;
+    const overlap = sr && sr.height ? Math.max(0, r.bottom - sr.top) : 0;
+    if (overlap > 8) W3.camera.setViewOffset(r.width, r.height, 0, overlap / 2, r.width, r.height);
+    else W3.camera.clearViewOffset();
     W3.camera.updateProjectionMatrix();
     W3.renderer.setSize(r.width, r.height, false);
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);

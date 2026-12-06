@@ -205,6 +205,8 @@ function precomputeSeries(frames, world3d) {
 
 async function loadVideo(id) {
   const generation=++S.loadGeneration;
+  // A clip picked while paused stays paused (first load still autoplays).
+  const resume = S.loadGeneration === 1 || !video.paused;
   video.pause();
   S.frames = null; S.world3d = null; S.cur = -1; S.evIdx = -1;
   $("#stageBusy").hidden = false; $("#busyText").textContent = "Đang tải dữ liệu…"; $("#busyBar").style.width = "0";
@@ -257,7 +259,7 @@ async function loadVideo(id) {
     if (world3d) World3D.loadWorld(world3d, meta, frames, S.sceneLabels);
   }
   resize();
-  if(S.view==='driver' || S.view==='engineer')video.play().catch(() => {});
+  if(resume && (S.view==='driver' || S.view==='engineer'))video.play().catch(() => {});
 }
 
 async function pollBusy(id) {
@@ -498,7 +500,7 @@ function updateDriverUI(fi, f) {
   const distNow = S.cumDist[fi] || 0;
   $("#drvDist").textContent = `${distNow.toFixed(0)} m`;
   const lead = f.lead;
-  $("#drvLead").textContent = lead ? `${lead[1].toFixed(1)}±${errOf(lead[1])} m` : "Trống";
+  $("#drvLead").textContent = lead ? `${lead[0] >= 0 ? "#" + lead[0] + " · " : ""}${lead[1].toFixed(1)}±${errOf(lead[1])} m` : "Trống";
   const ttc = lead?.[2];
   $("#drvTTC").textContent = ttc ? `${ttc.toFixed(1)} s` : "∞";
   $("#drvTTC").className = ttc && ttc < 2.5 ? "st-bad" : ttc && ttc < 4.5 ? "st-warn" : "";
@@ -655,7 +657,7 @@ function updateEngineerPanels(fi, f) {
 
   // HUD in Engineer 2D view
   const lead = f.lead;
-  $("#hudLead").textContent = lead ? `Vật cản: ${lead[1].toFixed(1)}±${errOf(lead[1])} m${lead[2] ? ` · TTC ${lead[2].toFixed(1)}s` : ""}` : "Làn phía trước trống";
+  $("#hudLead").textContent = lead ? `Xe trước${lead[0] >= 0 ? " #" + lead[0] : ""}: ${lead[1].toFixed(1)}±${errOf(lead[1])} m${lead[2] ? ` · TTC ${lead[2].toFixed(1)}s` : ""}` : "Làn phía trước trống";
   $("#hudAlert").hidden = f.r !== 2;
   if (f.r === 2 && lead) $("#hudAlertText").textContent = `~${lead[1].toFixed(1)}±${errOf(lead[1])} m (#${String(lead[0]).padStart(3, "0")})`;
   const lane = $("#hudLane");
@@ -740,6 +742,10 @@ function updateSeek() {
   $("#seekFill").style.width = `${p}%`;
   $("#seekThumb").style.left = `${p}%`;
   $("#timeText").textContent = `${fmtT(video.currentTime)} / ${fmtT(d)}`;
+  const sk = $("#seek");
+  sk.setAttribute("aria-valuemax", String(Math.round(d)));
+  sk.setAttribute("aria-valuenow", String(Math.round(video.currentTime)));
+  sk.setAttribute("aria-valuetext", `${fmtT(video.currentTime)} / ${fmtT(d)}`);
 }
 
 const hasRVFC = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
@@ -752,7 +758,8 @@ function startMasterClock() {
   // Keep lightweight rAF loop for orbit-drag / paused interactions
   const rafLoop = () => {
     if (!document.hidden && S.view === "driver" && S.layout !== "cam2d" && S.cur >= 0 && window.World3D) {
-      World3D.update(frameIndex());
+      // While seeking, the video still shows the old frame: keep 3D on it too.
+      World3D.update(video.seeking && S.cur >= 0 ? S.cur : frameIndex());
     }
     if (!hasRVFC && !document.hidden) {
       drawAt(false);
@@ -800,7 +807,14 @@ $$("#tgLane, #tgRider, #tgLabel, #tgLowConf").forEach((el) => el.addEventListene
 // Seek bar
 (function bindSeek(seekEl) {
   let drag = false;
-  const go = (e) => { const r = seekEl.getBoundingClientRect(); video.currentTime = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (video.duration || 0); };
+  const go = (e) => { const r = seekEl.getBoundingClientRect(); video.currentTime = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (video.duration || 0); updateSeek(); };
+  seekEl.addEventListener("keydown", (e) => {
+    const d = video.duration || 0, step = e.shiftKey ? 1 / (S.fps || 30) : 5;
+    const to = { ArrowRight: video.currentTime + step, ArrowUp: video.currentTime + step, ArrowLeft: video.currentTime - step, ArrowDown: video.currentTime - step, PageUp: video.currentTime + 10, PageDown: video.currentTime - 10, Home: 0, End: d }[e.key];
+    if (to === undefined) return;
+    e.preventDefault(); e.stopPropagation();
+    video.currentTime = Math.max(0, Math.min(d, to)); updateSeek();
+  });
   seekEl.addEventListener("pointerdown", (e) => { drag = true; seekEl.setPointerCapture(e.pointerId); go(e); });
   seekEl.addEventListener("pointermove", (e) => drag && go(e));
   seekEl.addEventListener("pointerup", () => (drag = false));
