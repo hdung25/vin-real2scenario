@@ -18,6 +18,14 @@
   // lane to its right. Hysteresis: enter inside ZONE_IN, leave outside ZONE_OUT.
   const LANE_W = 3.5;
   const ZONE_IN = [-LANE_W/2, LANE_W*1.5], ZONE_OUT = [-LANE_W/2-.6, LANE_W*1.5+.7];
+  // Plausible sustained speed per class (m/s). A "pedestrian" moving faster for
+  // a whole second is a misread rider/motorcycle, not a running person.
+  const MAX_SPEED = [3.5, 12, 45, 30, 30, 30];
+  // 3D range may refine the 2D range but must stay close to it, so the label in
+  // the camera view and the car in the simulation report the same distance.
+  const RANGE_BAND = [.85, 1.15];
+  const CAM_HEIGHT = 1.35;
+  const family = c => c===2||c===4||c===5 ? 'vehicle' : c===1||c===3 ? 'two-wheel' : String(c);
   function normalizeWorld(raw) {
     if (!raw || raw.coord_v === 2) return raw;
     return {...raw, coord_v:2,
@@ -60,11 +68,11 @@
     const left=c.tl+(c.bl-c.tl)*t+shift,right=c.tr+(c.br-c.tr)*t+shift;
     const half=Math.max(.035,(right-left)/2);
     let offset=(center-(left+right)/2)/half*1.75;
-    if(d[12] && !d[14]) {
-      // A lane-labelled vehicle must fit its footprint inside the lane. Use a
-      // smooth bounded fit instead of snapping every object onto the centre.
-      const limit=Math.max(.45,1.75-(PRIORS[d[1]]?.[0]||1.8)/2-.12);
-      offset=limit*Math.tanh(offset/limit);
+    if(d[12] && !d[14] && Math.abs(offset)<1.75+.6) {
+      // A lane-labelled vehicle should fit inside the lane, but only nudge it:
+      // a box clearly off-centre in the image must stay off-centre in 3D.
+      const limit=Math.max(.9,1.75-(PRIORS[d[1]]?.[0]||1.8)/2);
+      offset=offset*.5+.5*limit*Math.tanh(offset/limit);
     }
     return clamp(offset,-24,24);
   }
@@ -80,18 +88,28 @@
       for(const d of frame.d || []) {
         const [id,cls]=d, dist=d[7];
         if(id<0 || cls>5 || (cls===0 && d[9]) || !Number.isFinite(dist) || dist<=0 || !PRIORS[cls]) continue;
-        const key=`${id}:${cls}`, prior=PRIORS[cls];
+        const key=String(id), prior=PRIORS[cls];
         // Detector distances already originate at the camera. Do not add an arbitrary ego-car length.
         const aspect=(d[5]-d[3])*meta.width/Math.max(1,(d[6]-d[4])*meta.height);
         const completeBox=d[3]>.015 && d[5]<.985 && d[6]<.985;
-        const largeEnough=completeBox && (d[6]-d[4])*meta.height>=25 && (d[5]-d[3])*meta.width>=45;
-        const sideWeight=cls===2 && largeEnough ? clamp((aspect-1.75)/.65,0,1) : 0;
-        // Width-based monocular ranging underestimates a side-on car (its visible
-        // width is closer to its length). Blend toward height ranging in that case.
-        const heightDepth=focal*prior[1]/Math.max(8,(d[6]-d[4])*meta.height);
-        const correctedDepth=dist*(1-sideWeight)+clamp(heightDepth,dist*.8,dist*2.5)*sideWeight;
+        const boxH=(d[6]-d[4])*meta.height, boxW=(d[5]-d[3])*meta.width;
+        const largeEnough=completeBox && boxH>=25 && boxW>=(cls===2?45:30);
+        // Side silhouette: a car seen from the side is ~2.5x wider than tall, a
+        // motorbike ~1.5x (from behind it is taller than wide).
+        const sideWeight=!largeEnough ? 0 : cls===2 ? clamp((aspect-1.75)/.65,0,1) : (cls===1||cls===3) ? clamp((aspect-.95)/.45,0,1) : 0;
+        // Width-based ranging underestimates a side-on car. Take the median of
+        // three cues (2D range, box height, ground contact) and keep it near the
+        // 2D range so 2D and 3D never disagree by 2x.
+        let correctedDepth=dist;
+        if(cls===2 && sideWeight>0) {
+          const heightDepth=focal*prior[1]/Math.max(8,boxH);
+          const vpY=world.stats?.vp?.[1] ?? .56, below=(d[6]-vpY)*meta.height;
+          const groundDepth=below>12 && d[6]<.985 ? focal*CAM_HEIGHT/below : dist;
+          const cue=median([dist,heightDepth,groundDepth]);
+          correctedDepth=dist*(1-sideWeight)+clamp(cue,dist*RANGE_BAND[0],dist*RANGE_BAND[1])*sideWeight;
+        }
         const lateral=laneOffset(d,frame,meta,correctedDepth,focal,vp);
-        const depth=correctedDepth+(prior[2]*(1-sideWeight)+prior[0]*sideWeight)/2;
+        const depth=correctedDepth+(cls===2?prior[2]*(1-sideWeight)+prior[0]*sideWeight:prior[2])/2;
         const roadPose=roadAt(path,stations[fi]+depth);
         const x=roadPose.x-Math.cos(roadPose.yaw)*lateral;
         const z=roadPose.z+Math.sin(roadPose.yaw)*lateral;
@@ -101,16 +119,25 @@
         if(!seg || gap>Math.round(fps*MAX_GAP_S)) {
           seg={key:`${key}:${segments.length}`,id,cls,samples:[],dimensions:[...prior]};segments.push(seg);active.set(key,seg);
         }
-        seg.samples.push({fi,x,z,yaw:roadPose.yaw,egoYaw:p[2],roadYaw:roadPose.yaw,station:stations[fi]+depth,sideWeight,aspect,depth:correctedDepth,lateral,d});
+        if(seg.samples.length && prev.fi===fi) {
+          // Two boxes with the same tracker ID in one frame: keep the confident one.
+          if(d[2]<=prev.d[2])continue;
+          seg.samples.pop();
+        }
+        seg.samples.push({fi,x,z,yaw:roadPose.yaw,egoYaw:p[2],roadYaw:roadPose.yaw,station:stations[fi]+depth,sideWeight,aspect,depth:correctedDepth,lateral,d,cls});
       }
     });
+    // One class per track: the detector may flip car/bus between frames.
+    for(const seg of segments) seg.cls=majorityClass(seg.samples);
     const merged=stitch(segments,fps);
     segments.length=0;segments.push(...merged);
     for(const seg of segments) {
-      const rows=seg.samples, prior=PRIORS[seg.cls];
+      seg.cls=majorityClass(seg.samples);
+      const rows=seg.samples;
       const good=rows.filter(s=>s.d[2]>=.55 && s.d[3]>.015 && s.d[5]<.985 && s.d[6]<.985);
       const width=good.map(s=>(s.d[5]-s.d[3])*meta.width*s.d[7]/focal);
       const height=good.map(s=>(s.d[6]-s.d[4])*meta.height*s.d[7]/focal);
+      let prior=PRIORS[seg.cls];
       const wr=width.length ? clamp(median(width)/prior[0],.8,1.2) : 1;
       const hr=height.length ? clamp(median(height)/prior[1],.8,1.2) : 1;
       seg.dimensions=[prior[0]*(.65+.35*wr),prior[1]*(.65+.35*hr),prior[2]*(.75+.25*wr)];
@@ -158,14 +185,23 @@
         rows[i].crossingConfidence=confidence;
         rows[i].vx=vx;rows[i].vz=vz;rows[i].lateralVelocity=lateralVelocity;rows[i].speed=Math.hypot(vx,vz);
       }
+      // A "pedestrian" that keeps moving faster than a runner for over a second
+      // is a rider the detector did not pair with its motorbike: relabel it.
+      if(seg.cls===0) {
+        const fast=rows.filter(r=>r.speed>MAX_SPEED[0]).length;
+        if(fast>=fps && fast>=rows.length*.3){seg.cls=3;seg.reclassified='speed';prior=PRIORS[3];seg.dimensions=[...prior];}
+      }
+      const cap=MAX_SPEED[seg.cls]??30;
+      for(const r of rows)if(r.speed>cap){const k=cap/r.speed;r.vx*=k;r.vz*=k;r.speed=cap;}
       // Smooth heading on the unit circle; never interpolate across identity gaps.
       const headings=rows.map((r,i)=>{
         const near=rows.slice(Math.max(0,i-3),i+4);
         return Math.atan2(near.reduce((n,v)=>n+Math.sin(v.yaw),0),near.reduce((n,v)=>n+Math.cos(v.yaw),0));
       });
       rows.forEach((r,i)=>r.yaw=headings[i]);
-      for(let i=rows[0].fi;i<=rows.at(-1).fi;i++)byFrame[i].push(seg);
     }
+    separateFootprints(segments,path,fps);
+    for(const seg of segments)for(let i=seg.samples[0].fi;i<=seg.samples.at(-1).fi;i++)byFrame[i].push(seg);
     const scene={version:2, fps, segments, byFrame, world,path,stations};
     stabilizeVisibility(scene);
     return scene;
@@ -181,20 +217,68 @@
       return Math.abs(det)>1e-9?(sv*stt-stv*st)/det:values[i];
     });
   }
+  function majorityClass(rows) {
+    const votes=new Map();
+    for(const r of rows){const c=r.cls??r.d[1];votes.set(c,(votes.get(c)||0)+(r.d[2]||.5));}
+    let best=rows[0].cls??rows[0].d[1],n=-1;
+    for(const [c,v] of votes)if(v>n){n=v;best=c;}
+    return best;
+  }
+  // Two vehicles cannot occupy the same road space. When their footprints
+  // overlap (typically one box is cut by the image edge, so its lateral offset
+  // is wrong), push them apart sideways, keeping their left/right order from
+  // the image, and move the less trustworthy one more.
+  function separateFootprints(segments,path,fps) {
+    const solid=segments.filter(s=>s.cls>=1 && s.cls<=5);
+    const shift=new Map(solid.map(s=>[s,new Float64Array(s.samples.length)]));
+    const index=new Map(solid.map(s=>[s,new Map(s.samples.map((r,i)=>[r.fi,i]))]));
+    const start=Math.min(...solid.map(s=>s.samples[0].fi)),end=Math.max(...solid.map(s=>s.samples.at(-1).fi));
+    for(let fi=start;fi<=end;fi++) {
+      const here=[];
+      for(const s of solid){const i=index.get(s).get(fi);if(i!==undefined)here.push([s,i]);}
+      // A few relaxation passes resolve chains (a car squeezed between two others).
+      for(let pass=0;pass<8;pass++)for(let a=0;a<here.length;a++)for(let b=a+1;b<here.length;b++) {
+        const [sa,ia]=here[a],[sb,ib]=here[b],ra=sa.samples[ia],rb=sb.samples[ib];
+        const la=ra.lateral+shift.get(sa)[ia],lb=rb.lateral+shift.get(sb)[ib];
+        const along=Math.abs(ra.station-rb.station)<(sa.dimensions[2]+sb.dimensions[2])/2;
+        const need=(sa.dimensions[0]+sb.dimensions[0])/2+(family(sa.cls)==='two-wheel'||family(sb.cls)==='two-wheel'?.1:.25);
+        const gap=Math.abs(la-lb);
+        if(!along || gap>=need)continue;
+        // Order from the image (box centre x): left in image = smaller lateral.
+        const order=Math.sign(((ra.d[3]+ra.d[5])-(rb.d[3]+rb.d[5])))||Math.sign(la-lb)||1;
+        const trust=r=>(r.d[3]>.015 && r.d[5]<.985 ? 1 : .25)*(r.d[2]||.5);
+        const ta=trust(ra),tb=trust(rb),wa=tb/(ta+tb),wb=ta/(ta+tb);
+        const push=need-gap*(Math.sign(la-lb)===order?1:-1);
+        shift.get(sa)[ia]+=order*push*wa;shift.get(sb)[ib]-=order*push*wb;
+      }
+    }
+    for(const s of solid) {
+      const d=shift.get(s);if(!d.some(v=>v))continue;
+      const smooth=localLinear(s.samples,[...d],fps,.25);
+      s.samples.forEach((r,i)=>{
+        // Smoothing must not shrink a needed push below the raw value.
+        const v=Math.abs(d[i])>Math.abs(smooth[i])?d[i]:smooth[i];
+        r.lateral+=v;r.x-=Math.cos(r.roadYaw)*v;r.z+=Math.sin(r.roadYaw)*v;
+      });
+    }
+  }
   // The tracker sometimes gives the same car a new ID after an occlusion. Join a
   // track that starts shortly after another one ended at the predicted place,
   // so the car stays one continuous object instead of vanishing and reappearing.
   function stitch(segments,fps) {
-    const family=c=>c===2||c===4||c===5?'vehicle':String(c);
     const ordered=[...segments].sort((a,b)=>a.samples[0].fi-b.samples[0].fi);
-    const kept=[];
+    const kept=[], maxGap=Math.round(fps*MAX_GAP_S);
+    // Never join a new track onto an ID that the tracker itself brings back
+    // later: both would then be on screen with the same number.
+    const returns=(prev,seg)=>segments.some(o=>o!==prev && o!==seg && o.id===prev.id &&
+      o.samples[0].fi>prev.samples.at(-1).fi && o.samples[0].fi<=seg.samples.at(-1).fi+maxGap);
     for(const seg of ordered) {
       const first=seg.samples[0];
       let best=null,bestCost=Infinity;
       for(const prev of kept) {
         if(family(prev.cls)!==family(seg.cls))continue;
         const last=prev.samples.at(-1),gap=(first.fi-last.fi)/fps;
-        if(gap<=0 || gap>MAX_GAP_S)continue;
+        if(gap<=0 || gap>MAX_GAP_S || returns(prev,seg))continue;
         const tail=prev.samples.filter(s=>s.fi>=last.fi-fps*.6);
         const span=(tail.at(-1).fi-tail[0].fi)/fps;
         const rate=span>.1?(tail.at(-1).station-tail[0].station)/span:0;
@@ -205,7 +289,7 @@
         const cost=dStation/tolerance+dLat/1.2+gap;
         if(cost<bestCost){bestCost=cost;best=prev;}
       }
-      if(best)best.samples.push(...seg.samples);
+      if(best){best.samples.push(...seg.samples);(best.joined||=[]).push(seg.id);}
       else kept.push(seg);
     }
     return kept;
@@ -235,7 +319,7 @@
       return clamp(v,Math.min(a[axis],b[axis]),Math.max(a[axis],b[axis]));
     };
     const near=t<.5?a:b,lerp=k=>Number.isFinite(a[k])&&Number.isFinite(b[k])?a[k]+(b[k]-a[k])*t:near[k];
-    return {key:seg.key,id:seg.id,cls:seg.cls,x:hermite('x'),z:hermite('z'),yaw:a.yaw+angleDelta(a.yaw,b.yaw)*t,dimensions:seg.dimensions,d:near.d,crossingConfidence:near.crossingConfidence||0,vx:lerp('vx')||0,vz:lerp('vz')||0,depth:lerp('depth'),lateral:lerp('lateral'),lateralVelocity:lerp('lateralVelocity'),speed:lerp('speed'),visibleDefault:near.visibleDefault};
+    return {key:seg.key,id:Number.isFinite(near.d?.[0])?near.d[0]:seg.id,cls:seg.cls,x:hermite('x'),z:hermite('z'),yaw:a.yaw+angleDelta(a.yaw,b.yaw)*t,dimensions:seg.dimensions,d:near.d,crossingConfidence:near.crossingConfidence||0,vx:lerp('vx')||0,vz:lerp('vz')||0,depth:lerp('depth'),lateral:lerp('lateral'),lateralVelocity:lerp('lateralVelocity'),speed:lerp('speed'),visibleDefault:near.visibleDefault};
   }
   function at(scene,frame) {
     const i=clamp(Math.floor(frame),0,scene.byFrame.length-1);
@@ -293,10 +377,14 @@
         const lat=r.lateral,ahead=r.depth>-1 && r.depth<60,latV=r.lateralVelocity||0;
         // A car crossing toward the lane ahead (e.g. from a left junction) is
         // about to enter the focus zone, so show it before it arrives.
-        const entering=(r.crossingConfidence||0)>.55 && r.depth<45 && ((lat<=ZONE_IN[0] && lat>-8 && latV>.3) || (lat>=ZONE_IN[1] && lat<ZONE_IN[1]+6 && latV<-.3));
+        const crossing=(r.crossingConfidence||0)>.55;
+        const entering=crossing && r.depth<45 && ((lat<=ZONE_IN[0] && lat>-8 && latV>.3) || (lat>=ZONE_IN[1] && lat<ZONE_IN[1]+6 && latV<-.3));
+        // A car crossing just ahead, or flagged as cutting in / risky, matters to
+        // ego even when its estimated offset is outside the focus lanes.
+        const conflict=r.depth<30 && Math.abs(lat)<8 && (crossing || r.d[14] || r.d[8]>0);
         if(!ahead || !Number.isFinite(lat))inside=false;
-        else if(inside)inside=entering || (lat>ZONE_OUT[0] && lat<ZONE_OUT[1]);
-        else inside=entering || (lat>ZONE_IN[0] && lat<ZONE_IN[1]);
+        else if(inside)inside=entering || conflict || (lat>ZONE_OUT[0] && lat<ZONE_OUT[1]);
+        else inside=entering || conflict || (lat>ZONE_IN[0] && lat<ZONE_IN[1]);
         return inside;
       });
       // Fill short drop-outs, then remove flashes too short to read.
@@ -312,10 +400,11 @@
       if(review.video_id!==videoId)continue;
       let matched=0;
       for(const seg of scene.segments) {
-        if(seg.id!==review.track_id)continue;
+        // Match on the tracker ID shown in 2D: a stitched track carries several.
+        if(seg.id!==review.track_id && !seg.samples.some(s=>s.d?.[0]===review.track_id))continue;
         if(review.dimensions_m)seg.dimensions=[...review.dimensions_m];
         for(const s of seg.samples) {
-          if(s.fi<review.start_frame || s.fi>review.end_frame)continue;
+          if(s.fi<review.start_frame || s.fi>review.end_frame || (s.d?.[0]!==review.track_id && seg.id!==review.track_id))continue;
           if(Number.isFinite(review.heading_relative_deg))s.yaw=(review.heading_reference==='road'?s.roadYaw:s.egoYaw)+review.heading_relative_deg*Math.PI/180;
           s.review=review.status;matched++;
         }

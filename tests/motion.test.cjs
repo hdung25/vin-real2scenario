@@ -15,7 +15,7 @@ const scene=m.build(frames,{coord_v:2,poses,stats:{vp:[.5,.4]}},{fps:30,width:12
 const actor=m.at(scene,35)[0];
 assert(actor.crossingConfidence>.55,'a sufficiently large side silhouette corroborates crossing');
 assert(Math.abs(m.angleDelta(0,actor.yaw))>Math.PI/3,'crossing car must not point along ego');
-assert(actor.depth>12,'side-view width must not be interpreted as vehicle width for ranging');
+assert(actor.depth>=12*.8 && actor.depth<=12*1.3,'side-on ranging stays within the 2D range band, so 2D and 3D labels agree');
 assert.deepEqual(m.at(scene,35.25),m.at(scene,35.25),'random access is deterministic');
 assert.deepEqual(m.at(scene,35).map(a=>a.dimensions),m.at(scene,36).map(a=>a.dimensions),'track dimensions do not breathe');
 for(let frame=0;frame<68;frame+=.25){const a=m.at(scene,frame)[0];assert(Number.isFinite(a.x)&&Number.isFinite(a.z));}
@@ -77,6 +77,26 @@ for(const id of ['hanoi_street','hanoi_city','ring_road']) {
     const discontinuity=right.slice(2).map((p,i)=>Math.hypot(p[0]-2*right[i+1][0]+right[i][0],p[1]-2*right[i+1][1]+right[i][1]));
     assert(Math.max(...discontinuity)<.04,'bound the frame-to-frame motion discontinuity of the right-side SUV');
   }
+  // Test-report regressions (Bao-cao-kiem-thu, Dec 2026).
+  const frames2d=read('frames');
+  for(let fi=0;fi<s.byFrame.length;fi+=3) {
+    const actors=m.at(s,fi),ids=actors.map(a=>a.id);
+    assert.equal(new Set(ids).size,ids.length,`${id}@${fi}: one 3D actor per tracker ID`);
+    for(const a of actors) {
+      if(a.cls===0)assert(!(a.speed>3.6),`${id}@${fi} #${a.id}: pedestrian speed is plausible`);
+      // Compare with the 2D range over a third of a second (single-frame 2D ranges are noisy).
+      const near=frames2d.slice(Math.max(0,fi-5),fi+6).flatMap(f=>f.d.filter(d=>d[0]===a.id).map(d=>d[7])).sort((x,y)=>x-y);
+      if(near.length>=7 && a.cls===2){const ref=near[near.length>>1];assert(a.depth>=ref*.6 && a.depth<=ref*1.6,`${id}@${fi} #${a.id}: 3D range ${a.depth} agrees with 2D ${ref}`);}
+    }
+  }
+  const at=(t,tid)=>m.at(s,Math.round(t*30)).find(a=>a.id===tid);
+  if(id==='hanoi_city') {
+    const a=at(55,415),b=at(55,544);
+    assert(Math.abs(a.lateral-b.lateral)>=(a.dimensions[0]+b.dimensions[0])/2,'#415 and #544 do not overlap');
+    assert(Math.abs(m.angleDelta(s.world.poses[900][2],at(30,255).yaw))>Math.PI/4,'side-on motorbike #255 is drawn crossing');
+  }
+  if(id==='ring_road')assert.equal(at(34,349).cls,3,'fast "pedestrian" #349 is relabelled as a motorbike');
+  if(id==='hanoi_street')assert(at(19,273).visibleDefault,'crossing car #273 stays visible with the lane filter on');
   const roundtrip=m.hydrate(m.serialize(s,id),read('world3d'));
   assert.deepEqual(m.at(roundtrip,570.5),m.at(s,570.5),'persisted labels are the rendering source');
 }
