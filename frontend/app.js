@@ -407,7 +407,13 @@ function draw2DScene(targetCtx, W, H, drawBox, f, opts = {}) {
     targetCtx.stroke();
   }
   const rows = [...f.d].sort((a, b) => b[R.dist] - a[R.dist]);
-  targetCtx.font = "600 11px 'Plus Jakarta Sans', sans-serif";
+  // Narrow views (phones, small panels): short labels.
+  const compact = drawBox.w < 560;
+  targetCtx.font = compact ? "600 10px 'Plus Jakarta Sans', sans-serif" : "600 11px 'Plus Jakarta Sans', sans-serif";
+  const labels = [];
+  // Boxes and labels stay inside the video picture, never on the black bars.
+  targetCtx.save();
+  targetCtx.beginPath(); targetCtx.rect(drawBox.x, drawBox.y, drawBox.w, drawBox.h); targetCtx.clip();
   for (const d of rows) {
     const isRider = d[R.c] === 0 && d[R.rider];
     if (isRider && !opts.rider) continue;
@@ -425,6 +431,11 @@ function draw2DScene(targetCtx, W, H, drawBox, f, opts = {}) {
     rrect(targetCtx, x, y, w, h, 4); targetCtx.fill(); targetCtx.stroke();
     targetCtx.restore();
     if (!opts.label || (w < 14 && h < 14)) continue;
+    if (compact) {
+      if (d[R.c] >= 6 || isRider) continue;
+      labels.push({ d, x, y, col, text: `${d[R.id] >= 0 ? "#" + d[R.id] + " · " : ""}${d[R.dist].toFixed(0)}m${d[R.cutin] ? " ⚠" : ""}` });
+      continue;
+    }
     let label = `${d[R.id] >= 0 ? "#" + String(d[R.id]).padStart(3, "0") + " " : ""}${meta.vi} ${d[R.conf].toFixed(2)}`;
     if (d[R.c] === 6 && LIGHT[d[R.light]]) label += `·${LIGHT[d[R.light]][0]}`;
     if (d[R.c] < 6 && !isRider) label += ` · ${d[R.dist].toFixed(1)}±${errOf(d[R.dist])}m`;
@@ -432,14 +443,26 @@ function draw2DScene(targetCtx, W, H, drawBox, f, opts = {}) {
     if (d[R.cutin]) label += " · TẠT ĐẦU";
     const actor=S.labelMotion ? VinMotion.at(S.labelMotion,frameIndex()).find(a=>a.id===d[R.id] && a.cls===d[R.c]) : null;
     if(actor?.crossingConfidence>.55)label += ` · HƯỚNG NGANG ${Math.round(actor.yaw*180/Math.PI)}° (ước lượng)`;
-    const tw = targetCtx.measureText(label).width + 10, lh = 18;
-    const ly = y - lh < drawBox.y ? y : y - lh;
-    targetCtx.fillStyle = "rgba(9,12,17,0.86)";
-    rrect(targetCtx, x - 1, ly, tw, lh, 4); targetCtx.fill();
-    targetCtx.strokeStyle = col; targetCtx.lineWidth = 1; targetCtx.stroke();
-    targetCtx.fillStyle = "#f8fafc";
-    targetCtx.fillText(label, x + 4, ly + 13);
+    labels.push({ d, x, y, col, text: label });
   }
+  // Labels: nearest first, kept inside the picture, skipped when they would
+  // cover a closer label (it stays readable; the box is still drawn).
+  const lh = compact ? 16 : 18, placed = [];
+  const hit = (a) => placed.some((r) => a[0] < r[2] + 2 && a[2] > r[0] - 2 && a[1] < r[3] + 2 && a[3] > r[1] - 2);
+  for (const lb of labels.reverse()) {
+    const tw = targetCtx.measureText(lb.text).width + 10;
+    const lx = Math.max(drawBox.x + 2, Math.min(drawBox.x + drawBox.w - tw - 2, lb.x - 1));
+    let ly = lb.y - lh < drawBox.y ? lb.y : lb.y - lh;
+    let r = [lx, ly, lx + tw, ly + lh];
+    if (hit(r)) { ly = lb.y + 1; r = [lx, ly, lx + tw, ly + lh]; if (hit(r)) continue; }
+    placed.push(r);
+    targetCtx.fillStyle = "rgba(9,12,17,0.86)";
+    rrect(targetCtx, lx, ly, tw, lh, 4); targetCtx.fill();
+    targetCtx.strokeStyle = lb.col; targetCtx.lineWidth = 1; targetCtx.stroke();
+    targetCtx.fillStyle = "#f8fafc";
+    targetCtx.fillText(lb.text, lx + 5, ly + (compact ? 11.5 : 13));
+  }
+  targetCtx.restore();
 }
 
 /* ================= DRIVER MODE SYNC ================= */

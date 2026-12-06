@@ -297,3 +297,53 @@
 }
 @media (max-width:620px) { .arch-flow, .mdl-cards { grid-template-columns:1fr; } .mdl-kpis { grid-template-columns:1fr 1fr; } }
 #modelBody .sc-hint { margin:12px 0 0; }
+
+/* ===== Phone layout for the Simulation stage =====
+   Controls live above and below the 3D canvas instead of on top of it. */
+@media (max-width:620px) {
+  .driver-workspace { grid-template-rows:minmax(560px,78vh) auto !important; }
+  .w3-stage { display:grid; grid-template-columns:100%; grid-template-rows:auto minmax(0,1fr) auto auto; background:#f4f5f8; }
+  .w3-stage > canvas { position:relative !important; inset:auto !important; grid-row:2; grid-column:1; width:100% !important; height:100% !important; }
+  .scene-caption { display:none; }
+  .cluster-tr { position:static !important; grid-row:1; grid-column:1; display:flex; flex-direction:row !important; flex-wrap:nowrap; justify-content:flex-start !important; gap:6px; padding:8px; overflow-x:auto; scrollbar-width:none; background:#fff; border-bottom:1px solid #e5e7ec; }
+  .cluster-tr::-webkit-scrollbar { display:none; }
+  .cluster-tr .seg-group { flex:none; }
+  .seg, .cam-btn { font-size:11px; padding:7px 10px; white-space:nowrap; }
+  .cluster-tl { position:relative !important; top:auto !important; left:auto !important; grid-row:2; grid-column:1; align-self:start; justify-self:start; margin:8px; padding:6px 10px !important; gap:0 !important; flex-direction:row !important; align-items:center; border-radius:10px; }
+  .cluster-tl .gears, .cluster-tl .cluster-sub, .cluster-tl .est-tag { display:none !important; }
+  .cluster-tl .gear-row { order:2; margin-left:8px; }
+  .cluster-tl .speed-row { gap:4px; align-items:baseline; }
+  .cluster-tl .speed-num { font-size:22px !important; line-height:1; }
+  .hmi-alert { grid-row:2; grid-column:1; position:relative !important; top:auto; left:auto; transform:none; align-self:end; justify-self:center; margin:8px; }
+  .layer-dock { position:static !important; grid-row:3; grid-column:1; max-width:none !important; display:flex !important; flex-wrap:nowrap; overflow-x:auto; gap:5px !important; padding:8px; scrollbar-width:none; background:#fff; border-top:1px solid #e5e7ec; }
+  .layer-dock::-webkit-scrollbar { display:none; }
+  .lchip { flex:none; }
+  .lchip span { font-size:11px !important; padding:6px 10px !important; white-space:nowrap; }
+  .trip-strip { position:static !important; grid-row:4; grid-column:1; display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:8px 12px !important; padding:10px 12px !important; border-radius:0 !important; box-shadow:none !important; border:0 !important; border-top:1px solid #e5e7ec !important; }
+  .ts-cell { border-right:0 !important; min-width:0; }
+  .ts-cell span { font-size:10px !important; }
+  .ts-cell b { font-size:15px !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+}
+@media (max-width:480px) {
+  .mode-nav { justify-content:space-between !important; overflow:visible !important; gap:2px !important; }
+  .nav-pill { padding:7px 8px !important; font-size:11px !important; }
+  .nav-pill svg { display:none !important; }
+}
+
+/* Phone: 2D camera HUD chips small and on separate corners */
+@media (max-width:620px) {
+  .stage .hud { font-size:9.5px; padding:3px 6px; gap:5px; border-radius:6px; }
+  .stage .hud-tl #hudRes, .stage .hud-tl #hudModel { display:none; }
+  .stage .hud-tr #hudSafety { display:none; }
+  .stage .hud-tl, .stage .hud-tr { top:6px; }
+  .stage .hud-tl { left:6px; } .stage .hud-tr { right:6px; }
+  .stage .hud-bl { bottom:6px; left:6px; max-width:52%; }
+  .stage .hud-bl span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .stage .hud-lane { bottom:6px; left:auto; right:6px; transform:none; font-size:9.5px; padding:3px 8px; }
+  .stage .hud svg { width:12px; height:12px; }
+  .osc3d-time { white-space:nowrap; font-size:10px; }
+}
+@media (max-width:620px) {
+  .osc3d-controls { flex-wrap:wrap; gap:8px; }
+  .osc3d-scrub-wrap { order:3; flex:1 1 100%; min-width:0; }
+}

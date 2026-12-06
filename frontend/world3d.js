@@ -220,7 +220,9 @@
     W3.camLook = new THREE.Vector3(0, 1.2, 16);
 
     bindOrbitControls(container);
-    new ResizeObserver(() => resize()).observe(container);
+    const ro = new ResizeObserver(() => resize());
+    ro.observe(container);
+    if (W3.renderer?.domElement) ro.observe(W3.renderer.domElement);
     W3.ready = true;
     resize();
   }
@@ -752,7 +754,7 @@
 
   function resize() {
     if (!W3.ready || !W3.container) return;
-    const r = W3.container.getBoundingClientRect();
+    const r = (W3.renderer?.domElement || W3.container).getBoundingClientRect();
     if (r.width < 10 || r.height < 10) return;
     W3.idleUntil = performance.now() + 650;
     W3.camera.aspect = r.width / r.height;
@@ -927,6 +929,7 @@
           dist,
           pos: new THREE.Vector3(ag.group.position.x, ag.height + 0.48, ag.group.position.z),
           text: `${actor.id >= 0 ? "#" + String(actor.id).padStart(3, "0") + " " : ""}${CLS_VI[cls]} · ${sceneDistance.toFixed(1)}±${errM}m${kmh}${actor.crossingConfidence>.55?' · Hướng ngang':''}${cutin ? " ⚠Tạt đầu" : ""}`,
+          short: `${actor.id >= 0 ? "#" + actor.id + " · " : ""}${sceneDistance.toFixed(0)}m${cutin ? " ⚠" : ""}`,
           col: risk === 2 ? "#f43f5e" : (risk === 1 || cutin) ? "#f59e0b" : d[R.lane] ? "#0ea5e9" : "#141922",
         });
       }
@@ -991,15 +994,20 @@
     ctx.clearRect(0, 0, W, H);
     if (!W3.layers.labels || !labels.length) return;
     labels.sort((a, b) => a.dist - b.dist);
-    ctx.font = "600 11px 'Plus Jakarta Sans', system-ui, sans-serif";
+    // Phones: short labels, fewer of them, so they never pile up over the cars.
+    const compact = W < 520;
+    ctx.font = compact ? "600 10px 'Plus Jakarta Sans', system-ui, sans-serif" : "600 11px 'Plus Jakarta Sans', system-ui, sans-serif";
     const placed = [];
+    let drawn = 0;
     for (const lb of labels) {
+      if (compact && drawn >= 7) break;
+      const text = compact && lb.short ? lb.short : lb.text;
       const p = lb.pos.clone().project(W3.camera);
       if (p.z > 1) continue;
       const sx = (p.x * 0.5 + 0.5) * W;
       let sy = (-p.y * 0.5 + 0.5) * H;
       if (sx < 14 || sx > W - 14 || sy < 14 || sy > H - 14) continue;
-      const tw = ctx.measureText(lb.text).width + 12, th = 19;
+      const tw = ctx.measureText(text).width + 12, th = compact ? 17 : 19;
       let x1 = Math.max(8, Math.min(W - tw - 8, sx - tw / 2)), y1 = sy - th / 2;
       // Nudge up once if overlapping; if still overlapping a closer label, skip to keep UI clean
       const overlaps = (ax, ay) => placed.some((r) => !(ax + tw + 4 < r[0] || ax > r[2] + 4 || ay + th + 3 < r[1] || ay > r[3] + 3));
@@ -1008,6 +1016,7 @@
         if (y1 < 10 || overlaps(x1, y1)) continue;
       }
       placed.push([x1, y1, x1 + tw, y1 + th]);
+      drawn++;
 
       const isNeutral = lb.col === "#141922";
       ctx.fillStyle = isNeutral ? "rgba(15, 20, 29, 0.88)" : lb.col;
@@ -1020,7 +1029,7 @@
         ctx.stroke();
       }
       ctx.fillStyle = "#f8fafc";
-      ctx.fillText(lb.text, x1 + 6, y1 + 13.5);
+      ctx.fillText(text, x1 + 6, y1 + (compact ? 12.5 : 13.5));
     }
   }
 
