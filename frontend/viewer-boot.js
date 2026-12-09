@@ -46,6 +46,8 @@ try {
   await script('rerun-view.js');
   await script('scenario-view.js');
   await script('osc-studio.js');
+  await script('scenario-core.js');
+  await script('scenario-studio.js');
   await script('world3d.js');
   await script('app.js');
 } catch(error) {

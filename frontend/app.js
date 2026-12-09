@@ -33,7 +33,29 @@ const S = {
   pollers: {}, view: "driver", layout: "split",
   cumDist: [], totalDistM: 1,
   tsSeries: null,
+  clockAnchorPerf: 0, clockAnchorMedia: 0, clockValid: false,
 };
+
+function safePlay() {
+  const p = video.play();
+  if (p && typeof p.catch === "function") {
+    p.catch((err) => {
+      if (err && err.name !== "AbortError") console.warn("Video play warning:", err.message);
+    });
+  }
+}
+
+function getSmoothMediaTime() {
+  if (!video.paused && !video.seeking && video.readyState >= 3 && S.clockValid) {
+    const dt = (performance.now() - S.clockAnchorPerf) / 1000;
+    if (dt >= 0 && dt < 0.35) {
+      const est = S.clockAnchorMedia + dt * (video.playbackRate || 1);
+      if (Math.abs(est - video.currentTime) < 0.12) return est;
+    }
+  }
+  return video.currentTime || 0;
+}
+window.VinMediaTime = getSmoothMediaTime;
 
 const video = $("#video");
 const overlay = $("#overlay"), ctx = overlay.getContext("2d");
@@ -78,7 +100,7 @@ function downloadFile(filename, content, mime = "application/json") {
 const NAV_GROUPS = {
   sim: [["driver", "Mô phỏng 3D"]],
   label: [["engineer", "Nhãn 2D · QA"], ["rerun", "Bản ghi Rerun"]],
-  osc: [["scenario", "Kịch bản & LLM"], ["osc3d", "Xem .xosc 3D"]],
+  osc: [["scenario", "Kịch bản & LLM"], ["osc3d", "Xem .xosc 3D"], ["nl-scenario", "Tạo từ ngôn ngữ"]],
   data: [["library", "Video"], ["model", "Mô hình"], ["pipeline", "Kiến trúc"]],
 };
 const PER_VIDEO = new Set(["driver", "engineer", "rerun", "scenario", "osc3d"]);
@@ -88,7 +110,7 @@ function route() {
   if (view === "monitor") view = "engineer";
   if (view === "world3d") view = "driver";
   if (view === "about") view = "pipeline";
-  if (!["driver", "engineer", "library", "model", "pipeline", "rerun", "scenario", "osc3d"].includes(view)) view = "driver";
+  if (!["driver", "engineer", "library", "model", "pipeline", "rerun", "scenario", "osc3d", "nl-scenario"].includes(view)) view = "driver";
   if(window.VinDemoCatalog?.excluded_video_ids.includes(id)) {
     id=window.VinDemoCatalog.default_video_id;
     history.replaceState(null,'',`#/${view}/${id}`);
@@ -137,6 +159,8 @@ function route() {
     const selected=id || S.meta?.id || S.videos.find(v=>v.status==='ready')?.id;
     if(selected) {$('#videoSelect').value=selected; window.VinOsc3D?.open(selected);}
   } else window.VinOsc3D?.suspend();
+  if (view === "nl-scenario") window.VinScenarioStudio?.open();
+  else window.VinScenarioStudio?.suspend();
   if (view === "library") { renderLibrary(); renderScenarios(); if (!STATIC) refreshVideos().then(renderLibrary); }
   if (view === "model") renderModel();
 }
@@ -236,13 +260,21 @@ async function loadVideo(id) {
   S.frames = frames;
   S.world3d = world3d;
   const matchingLabels=sceneLabels?.video_id===id && sceneLabels?.schema_version===2 && sceneLabels?.frame_count===frames.length && Math.abs(sceneLabels.fps-S.fps)<.01 && sceneLabels.projection==='road-frenet-dynamic-corridor';
-  S.sceneLabels = matchingLabels?sceneLabels:null;
-  $("#roadPositionLabel").textContent=sceneLabels?.road_profile?.label || 'Hành lang tham chiếu';
+  let resolvedLabels = matchingLabels ? sceneLabels : null;
+  if (!resolvedLabels && world3d && frames.length && window.VinMotion) {
+    try {
+      const built = VinMotion.build(frames, world3d, meta);
+      resolvedLabels = VinMotion.serialize(built, id);
+    } catch (e) { console.warn("Client fallback scene_labels failed:", e); }
+  }
+  S.sceneLabels = resolvedLabels;
+  $("#roadPositionLabel").textContent=resolvedLabels?.road_profile?.label || 'Hành lang tham chiếu (tự động)';
   S.labelMotion = world3d && S.sceneLabels ? VinMotion.hydrate(S.sceneLabels,world3d) : null;
   precomputeSeries(frames, world3d);
 
   video.src = `/media/${id}/video.mp4`;
   video.playbackRate = +$("#rate").value;
+  S.clockValid = false;
   $("#hudRes").textContent = `${meta.width}×${meta.height} · ${Math.round(S.fps)}fps`;
   $("#hudModel").textContent = meta.model?.split("·")[0].trim() || "YOLO11";
   $("#drvCamInfo").textContent = `${meta.title} · ${meta.width}×${meta.height}`;
@@ -256,10 +288,15 @@ async function loadVideo(id) {
 
   if (window.World3D) {
     World3D.init($("#w3Stage"), $("#w3Labels"));
-    if (world3d) World3D.loadWorld(world3d, meta, frames, S.sceneLabels);
+    if (world3d && S.sceneLabels) {
+      World3D.loadWorld(world3d, meta, frames, S.sceneLabels);
+    } else {
+      const lc = $("#w3Labels");
+      if (lc) lc.getContext("2d").clearRect(0, 0, lc.width, lc.height);
+    }
   }
   resize();
-  if(resume && (S.view==='driver' || S.view==='engineer'))video.play().catch(() => {});
+  if(resume && (S.view==='driver' || S.view==='engineer')) safePlay();
 }
 
 async function pollBusy(id) {
@@ -327,18 +364,27 @@ function renderScenarios() {
   const grid = $("#scenarioGrid");
   if (!grid || !S.meta) return;
   const crits = (S.meta.events || []).filter((e) => e.level >= 1);
-  grid.innerHTML = crits.length ? crits.map((e) => `
+  grid.innerHTML = crits.length ? crits.map((e, idx) => `
     <div class="sc-card" data-t="${e.t}">
       <img loading="lazy" src="/media/${S.meta.id}/${e.thumb}" alt="">
       <div>
-        <b style="color:${e.level === 2 ? "#f43f5e" : "#f59e0b"}">${esc(e.title)}</b>
+        <b style="color:${e.level === 2 ? "#f43f5e" : "#d97706"}">${esc(e.title)}</b>
         <span>${fmtTms(e.t)} · ${esc(e.detail)}</span>
+        <button class="sc-card-xosc" data-to-xosc="${idx}" title="Mở trong Tạo từ ngôn ngữ & xuất .xosc">Chuyển sang .xosc ↗</button>
       </div>
     </div>`).join("") : `<div class="empty">Chưa có tình huống nguy hiểm trong video này.</div>`;
 }
 
 for (const sel of ["#timeline", "#snaps", "#alertList", "#scenarioGrid"]) {
   $(sel)?.addEventListener("click", (e) => {
+    const xoscBtn = e.target.closest("[data-to-xosc]");
+    if (xoscBtn && S.meta && S.frames) {
+      e.stopPropagation();
+      const crits = (S.meta.events || []).filter((ev) => ev.level >= 1);
+      const ev = crits[+xoscBtn.dataset.toXosc];
+      if (ev) window.VinScenarioStudio?.openWithVideoEvent(S.meta, S.frames, ev);
+      return;
+    }
     const el = e.target.closest("[data-t]"); if (!el) return;
     if (S.view === "library") location.hash = `#/engineer/${S.meta.id}`;
     video.currentTime = Math.max(0, +el.dataset.t - 0.15);
@@ -409,6 +455,7 @@ function draw2DScene(targetCtx, W, H, drawBox, f, opts = {}) {
     targetCtx.stroke();
   }
   const rows = [...f.d].sort((a, b) => b[R.dist] - a[R.dist]);
+  const motionActors = S.labelMotion ? VinMotion.at(S.labelMotion, frameIndex()) : null;
   // Narrow views (phones, small panels): short labels.
   const compact = drawBox.w < 560;
   targetCtx.font = compact ? "600 10px 'Plus Jakarta Sans', sans-serif" : "600 11px 'Plus Jakarta Sans', sans-serif";
@@ -443,7 +490,7 @@ function draw2DScene(targetCtx, W, H, drawBox, f, opts = {}) {
     if (d[R.c] < 6 && !isRider) label += ` · ${d[R.dist].toFixed(1)}±${errOf(d[R.dist])}m`;
     if (lowConf) label += " [QA]";
     if (d[R.cutin]) label += " · TẠT ĐẦU";
-    const actor=S.labelMotion ? VinMotion.at(S.labelMotion,frameIndex()).find(a=>a.id===d[R.id] && a.cls===d[R.c]) : null;
+    const actor = motionActors ? motionActors.find((a) => a.id === d[R.id] && a.cls === d[R.c]) : null;
     if(actor?.crossingConfidence>.55)label += ` · HƯỚNG NGANG ${Math.round(actor.yaw*180/Math.PI)}° (ước lượng)`;
     labels.push({ d, x, y, col, text: label });
   }
@@ -484,7 +531,7 @@ function updateDriverUI(fi, f) {
   tag.style.background = pl.col + "22";
 
   $("#w3Wheel").style.transform = `rotate(${steerDeg * 2.5}deg)`;
-  $("#w3SteerTxt").innerHTML = `${steerDeg > 0 ? "+" : ""}${Math.round(steerDeg)}° <small>(ước lượng)</small>`;
+  $("#w3SteerTxt").textContent = `${steerDeg > 0 ? "+" : ""}${Math.round(steerDeg)}°`;
 
   // Motorbike Pressure Index (near < 16m)
   let nearMotos = 0, totalMotos = 0;
@@ -525,14 +572,13 @@ document.getElementById('focusLane').addEventListener('change', e => window.Worl
 function drawPipVideo(fi) {
   const pip = $("#w3Pip"), c = $("#w3PipCanvas");
   if (!pip || pip.hidden || !c || !c.clientWidth || video.readyState < 2) return;
-  const W = Math.max(640,Math.min(1280,Math.round(c.clientWidth*Math.min(devicePixelRatio||1,2))));
-  const H = Math.round(W*(S.meta?.height||720)/(S.meta?.width||1280));
+  const W = Math.max(640, Math.min(800, Math.round(c.clientWidth * Math.min(devicePixelRatio || 1, 1.5))));
+  const H = Math.round(W * (S.meta?.height || 720) / (S.meta?.width || 1280));
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-  const g = c.getContext("2d");
+  const g = c.getContext("2d", { alpha: false });
   g.drawImage(video, 0, 0, W, H);
   const f = S.frames?.[fi];
-  if (!f) return;
-  if(!$("#sourceBoxes").checked)return;
+  if (!f || !$("#sourceBoxes").checked) return;
   for (const d of f.d) {
     if (d[R.c] >= 6 || (d[R.c] === 0 && d[R.rider])) continue;
     const x = d[R.x1] * W, y = d[R.y1] * H, bw = (d[R.x2] - d[R.x1]) * W, bh = (d[R.y2] - d[R.y1]) * H;
@@ -557,7 +603,7 @@ function drawTimeSeries(fi) {
   const X = (i) => padL + (i / Math.max(1, n - 1)) * pw;
 
   // Grid
-  g.strokeStyle = "rgba(255,255,255,0.06)"; g.fillStyle = "#64748b"; g.font = "10px 'IBM Plex Mono',monospace";
+  g.strokeStyle = "rgba(15,23,42,0.09)"; g.fillStyle = "#64748b"; g.font = "10px 'IBM Plex Mono',monospace";
   for (let k = 0; k <= 4; k++) {
     const y = padT + (ph * k) / 4;
     g.beginPath(); g.moveTo(padL, y); g.lineTo(W - padR, y); g.stroke();
@@ -582,9 +628,9 @@ function drawTimeSeries(fi) {
 
   // Playhead cursor
   const px = X(fi);
-  g.strokeStyle = "#f8fafc"; g.lineWidth = 1.5;
+  g.strokeStyle = "#103ca2"; g.lineWidth = 1.6;
   g.beginPath(); g.moveTo(px, padT); g.lineTo(px, padT + ph); g.stroke();
-  g.fillStyle = "#0ea5e9"; g.beginPath(); g.arc(px, padT, 3.5, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#103ca2"; g.beginPath(); g.arc(px, padT, 3.5, 0, Math.PI * 2); g.fill();
 }
 
 function drawBEV(f) {
@@ -594,19 +640,20 @@ function drawBEV(f) {
   const W = c.width / dpr, H = c.height / dpr;
   if (!W || !H) return;
   g.clearRect(0, 0, W, H);
+  g.fillStyle = "#f8fafc";
+  g.fillRect(0, 0, W, H);
   const maxD = 45, latR = 14, egoY = H - 30, ppmY = (egoY - 12) / maxD, ppmX = (W / 2 - 10) / latR;
   const ppm = Math.min(ppmX, ppmY * 1.4);
   const focal = (S.meta.width / 2) / Math.tan((72 / 2) * Math.PI / 180);
 
-  g.strokeStyle = "rgba(255,255,255,0.08)"; g.fillStyle = "#64748b"; g.font = "10px 'IBM Plex Mono',monospace";
+  g.strokeStyle = "rgba(15,23,42,0.12)"; g.fillStyle = "#64748b"; g.font = "10px 'IBM Plex Mono',monospace";
   for (let d = 10; d <= 40; d += 10) {
     const y = egoY - d * ppmY;
     g.setLineDash([4, 4]); g.beginPath(); g.moveTo(8, y); g.lineTo(W - 8, y); g.stroke(); g.setLineDash([]);
     g.fillText(`${d}m`, 8, y - 3);
   }
-  g.fillStyle = "rgba(14,165,233,0.08)";
+  g.fillStyle = "rgba(16,60,162,0.08)";
   g.fillRect(W / 2 - 1.8 * ppm, 8, 3.6 * ppm, egoY + 22);
-  if(!$("#sourceBoxes").checked)return;
   for (const d of f.d) {
     if (d[R.c] >= 6 || (d[R.c] === 0 && d[R.rider])) continue;
     const dist = d[R.dist]; if (dist > maxD) continue;
@@ -616,11 +663,11 @@ function drawBEV(f) {
     if (x < 0 || x > W) continue;
     const sz = { 0: [0.6, 0.6], 1: [0.6, 1.6], 2: [1.8, 4.2], 3: [0.8, 2], 4: [2.5, 10], 5: [2.4, 8] }[d[R.c]];
     const w = Math.max(6, sz[0] * ppm), h = Math.max(8, sz[1] * ppmY);
-    const col = d[R.risk] === 2 ? "#f43f5e" : d[R.risk] === 1 ? "#f59e0b" : CLS[d[R.c]].color;
-    g.fillStyle = col + "38"; g.strokeStyle = col; g.lineWidth = 1.6;
+    const col = d[R.risk] === 2 ? "#e11d48" : d[R.risk] === 1 ? "#d97706" : CLS[d[R.c]].color;
+    g.fillStyle = col + "30"; g.strokeStyle = col; g.lineWidth = 1.6;
     rrect(g, x - w / 2, y - h, w, h, 3); g.fill(); g.stroke();
   }
-  g.fillStyle = "#0ea5e9"; rrect(g, W / 2 - 0.9 * ppm, egoY, 1.8 * ppm, 22, 5); g.fill();
+  g.fillStyle = "#103ca2"; rrect(g, W / 2 - 0.9 * ppm, egoY, 1.8 * ppm, 22, 5); g.fill();
 }
 
 function drawDensity() {
@@ -633,14 +680,14 @@ function drawDensity() {
   const series = DENS.map((s) => ps.map((row) => s.k.reduce((a, k) => a + (row[k] || 0), 0)));
   const mx = Math.max(4, ...series.flat()), L = 24, B = H - 16, T = 8, Wd = W - L - 6;
   const X = (i) => L + (i / (ps.length - 1)) * Wd, Y = (v) => B - (v / mx) * (B - T);
-  g.strokeStyle = "rgba(255,255,255,0.06)"; g.fillStyle = "#64748b"; g.font = "10px 'IBM Plex Mono',monospace";
+  g.strokeStyle = "rgba(15,23,42,0.09)"; g.fillStyle = "#64748b"; g.font = "10px 'IBM Plex Mono',monospace";
   for (let k = 0; k <= 4; k++) { const v = Math.round((mx * k) / 4), y = Y(v); g.beginPath(); g.moveTo(L, y); g.lineTo(W - 6, y); g.stroke(); g.fillText(v, 3, y + 3); }
   series.forEach((arr, si) => {
     g.beginPath(); arr.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))));
     g.strokeStyle = DENS[si].color; g.lineWidth = 1.7; g.stroke();
   });
   const px = X(Math.min(ps.length - 1, video.currentTime));
-  g.strokeStyle = "#f8fafc"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(px, T); g.lineTo(px, B); g.stroke();
+  g.strokeStyle = "#103ca2"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(px, T); g.lineTo(px, B); g.stroke();
 }
 
 function updateEngineerPanels(fi, f) {
@@ -733,7 +780,7 @@ function drawAt(force) {
       updateEngineerPanels(fi, f);
     }
     // Also refresh optical flow local minimap in Engineer view
-    if (window.World3D && S.world3d) World3D.update(fi);
+    if (window.World3D && S.world3d) World3D.drawMiniMap(fi);
   }
 }
 
@@ -752,14 +799,26 @@ const hasRVFC = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
 $("#syncBadge").textContent = hasRVFC ? "rVFC 1:1" : "rAF";
 function startMasterClock() {
   if (hasRVFC) {
-    const onVFrame = () => { drawAt(false); video.requestVideoFrameCallback(onVFrame); };
+    const onVFrame = (now, meta) => {
+      if (meta && Number.isFinite(meta.mediaTime)) {
+        S.clockAnchorPerf = now;
+        S.clockAnchorMedia = meta.mediaTime;
+        S.clockValid = true;
+      }
+      drawAt(false);
+      video.requestVideoFrameCallback(onVFrame);
+    };
     video.requestVideoFrameCallback(onVFrame);
   }
-  // Keep lightweight rAF loop for orbit-drag / paused interactions
   const rafLoop = () => {
     if (!document.hidden && S.view === "driver" && S.layout !== "cam2d" && S.cur >= 0 && window.World3D) {
-      // While seeking, the video still shows the old frame: keep 3D on it too.
-      World3D.update(video.seeking && S.cur >= 0 ? S.cur : frameIndex());
+      if (video.seeking) {
+        World3D.update(S.cur);
+      } else {
+        const mt = getSmoothMediaTime();
+        const smoothFi = S.frames ? Math.min(S.frames.length - 1, Math.max(0, Math.floor(mt * S.fps + 0.001))) : S.cur;
+        World3D.update(smoothFi, mt);
+      }
     }
     if (!hasRVFC && !document.hidden) {
       drawAt(false);
@@ -772,12 +831,17 @@ function startMasterClock() {
 /* ================= CONTROLS & EXPORTS ================= */
 function setPlayIcon() { $("#playBtn use").setAttribute("href", video.paused ? "#i-play" : "#i-pause"); }
 video.addEventListener("play", setPlayIcon);
-video.addEventListener("pause", setPlayIcon);
-video.addEventListener("seeked", () => drawAt(true));
-video.addEventListener("ended", () => { video.currentTime = 0; video.play().catch(() => {}); });
+video.addEventListener("pause", () => { S.clockValid = false; setPlayIcon(); });
+video.addEventListener("waiting", () => { S.clockValid = false; $("#syncBadge").textContent = "Đang đệm…"; });
+video.addEventListener("playing", () => { $("#syncBadge").textContent = hasRVFC ? "rVFC 1:1" : "rAF"; });
+video.addEventListener("canplay", () => { if (!video.paused) $("#syncBadge").textContent = hasRVFC ? "rVFC 1:1" : "rAF"; });
+video.addEventListener("seeked", () => { S.clockValid = false; drawAt(true); });
+video.addEventListener("ended", () => { S.clockValid = false; video.currentTime = 0; safePlay(); });
 video.addEventListener("loadedmetadata", () => { resize(); updateSeek(); });
 
-$("#playBtn").addEventListener("click", () => (video.paused ? video.play() : video.pause()));
+$("#playBtn").addEventListener("click", () => (video.paused ? safePlay() : video.pause()));
+$("#stepBackBtn")?.addEventListener("click", () => { video.pause(); video.currentTime = Math.max(0, video.currentTime - 1 / S.fps); });
+$("#stepFwdBtn")?.addEventListener("click", () => { video.pause(); video.currentTime = Math.min(video.duration || 0, video.currentTime + 1 / S.fps); });
 $("#rate").addEventListener("change", (e) => (video.playbackRate = +e.target.value));
 $("#fsBtn")?.addEventListener("click", () => { const st = $("#stage"); document.fullscreenElement ? document.exitFullscreen() : st.requestFullscreen(); });
 
@@ -822,7 +886,7 @@ $$("#tgLane, #tgRider, #tgLabel, #tgLowConf").forEach((el) => el.addEventListene
 
 document.addEventListener("keydown", (e) => {
   if (e.target.matches("input,select,textarea") || (S.view !== "driver" && S.view !== "engineer")) return;
-  if (e.code === "Space") { e.preventDefault(); video.paused ? video.play() : video.pause(); }
+  if (e.code === "Space") { e.preventDefault(); video.paused ? safePlay() : video.pause(); }
   if (e.code === "ArrowRight") video.currentTime += e.shiftKey ? 1 / S.fps : 5;
   if (e.code === "ArrowLeft") video.currentTime -= e.shiftKey ? 1 / S.fps : 5;
 });
@@ -869,6 +933,13 @@ $("#btnExportScenariosLib")?.addEventListener("click", exportScenarios);
 document.getElementById('btnExportSceneLabels')?.addEventListener('click',()=>{
   if(!S.sceneLabels)return toast('Video này chưa có nhãn mô phỏng.');
   downloadFile(`${S.meta.id}_scene_labels.json`,JSON.stringify(S.sceneLabels));
+});
+document.getElementById('btnOpenScenarioFromEng')?.addEventListener('click',()=>{
+  if(!S.meta || !S.frames) return toast('Chưa có dữ liệu video.');
+  const fi = Math.max(0, frameIndex());
+  const ev = (S.meta.events || []).find((e) => Math.abs(e.frame - fi) < S.fps * 2)
+    || { frame: fi, t: +(fi / S.fps).toFixed(2), title: `Tình huống tại F:${fi}`, detail: S.meta.location || "", kind: "cutin", cls: 3, id: -1, dist: 15 };
+  window.VinScenarioStudio?.openWithVideoEvent(S.meta, S.frames, ev);
 });
 $("#btnExportRerun").addEventListener("click", () => {
   const fi = frameIndex();

@@ -21,3 +21,4 @@ node_modules/
 storage/videos/*/scenarios/live*
 .env
 *.env
+log.txt

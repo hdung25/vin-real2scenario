@@ -2,7 +2,9 @@
 import json
 import os
 import queue
+import re
 import shutil
+import subprocess
 import threading
 import time
 import traceback
@@ -11,17 +13,37 @@ import uuid
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 import processor
+import scenario_engine
 
 ROOT = processor.ROOT
 STORAGE = processor.STORAGE
 FRONTEND = os.path.join(ROOT, "frontend")
+MAX_UPLOAD_BYTES = 500 * 1024 * 1024
+VID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 with open(os.path.join(FRONTEND,'demo-catalog.json'),encoding='utf-8') as catalog_file:
     EXCLUDED_DEMOS = set(json.load(catalog_file)['excluded_video_ids'])
 os.makedirs(STORAGE, exist_ok=True)
 
 app = FastAPI(title="Vin-Real2Scenario")
+
+
+def _safe_vid(vid: str) -> str:
+    if not VID_RE.match(vid or "") or vid in EXCLUDED_DEMOS:
+        raise HTTPException(404, "Video không tồn tại")
+    return vid
+
+
+class ScenarioGenerateReq(BaseModel):
+    prompt: str
+
+
+class ScenarioValidateReq(BaseModel):
+    xosc: str
+    xodr: str
+    xodr_filename: str = "road.xodr"
 
 
 @app.middleware("http")
@@ -38,7 +60,7 @@ job_queue: "queue.Queue[str]" = queue.Queue()
 
 
 def read_meta(vid):
-    if vid in EXCLUDED_DEMOS:
+    if not VID_RE.match(vid or "") or vid in EXCLUDED_DEMOS:
         return None
     p = os.path.join(STORAGE, vid, "meta.json")
     if not os.path.exists(p):
@@ -69,6 +91,19 @@ def worker():
 
             meta_now = read_meta(vid) or {}
             processor.analyze(d, cb, mode=meta_now.get("mode", "ensemble"))
+            try:
+                jobs[vid] = {"progress": 0.99, "message": "Đang tạo nhãn mô phỏng 3D…"}
+                script = (
+                    "const fs=require('fs'),path=require('path'),m=require('./frontend/motion.js');"
+                    "const d=process.argv[1],id=process.argv[2];"
+                    "const r=n=>JSON.parse(fs.readFileSync(path.join(d,n),'utf8'));"
+                    "const sc=m.build(r('frames.json'),r('world3d.json'),r('meta.json'));"
+                    "const lb=m.serialize(sc,id);"
+                    "fs.writeFileSync(path.join(d,'scene_labels.json'),JSON.stringify(lb));"
+                )
+                subprocess.run(["node", "-e", script, d, vid], cwd=ROOT, check=True, timeout=60)
+            except Exception:
+                pass
             jobs[vid] = {"progress": 1.0, "message": "Hoàn tất"}
         except Exception as e:  # keep the worker alive
             traceback.print_exc()
@@ -101,6 +136,7 @@ def list_videos():
 
 @app.get("/api/videos/{vid}")
 def get_video(vid: str):
+    _safe_vid(vid)
     m = read_meta(vid)
     if not m:
         raise HTTPException(404)
@@ -110,8 +146,7 @@ def get_video(vid: str):
 
 @app.get("/api/videos/{vid}/frames")
 def get_frames(vid: str):
-    if vid in EXCLUDED_DEMOS:
-        raise HTTPException(404)
+    _safe_vid(vid)
     p = os.path.join(STORAGE, vid, "frames.json")
     if not os.path.exists(p):
         raise HTTPException(404)
@@ -120,8 +155,7 @@ def get_frames(vid: str):
 
 @app.get("/api/videos/{vid}/world3d")
 def get_world3d(vid: str):
-    if vid in EXCLUDED_DEMOS:
-        raise HTTPException(404)
+    _safe_vid(vid)
     p = os.path.join(STORAGE, vid, "world3d.json")
     if not os.path.exists(p):
         raise HTTPException(404)
@@ -130,16 +164,30 @@ def get_world3d(vid: str):
 
 @app.post("/api/upload")
 async def upload(file: UploadFile = File(...), title: str = Form(""), location: str = Form(""), mode: str = Form("ensemble")):
-    if not (file.content_type or "").startswith("video/") and not file.filename.lower().endswith(
+    fname = os.path.basename(file.filename or "upload.mp4")
+    if not (file.content_type or "").startswith("video/") and not fname.lower().endswith(
             (".mp4", ".mov", ".avi", ".mkv", ".webm")):
         raise HTTPException(400, "Chỉ hỗ trợ file video")
     vid = "up_" + uuid.uuid4().hex[:8]
     d = os.path.join(STORAGE, vid)
     os.makedirs(d)
-    with open(os.path.join(d, "upload.bin"), "wb") as f:
-        shutil.copyfileobj(file.file, f, length=1024 * 1024)
-    write_meta(vid, {"id": vid, "title": title or os.path.splitext(file.filename)[0], "location": location or "Video tải lên",
-                     "source": file.filename, "status": "processing", "created": time.time(), "builtin": False,
+    raw_path = os.path.join(d, "upload.bin")
+    total_bytes = 0
+    try:
+        with open(raw_path, "wb") as f:
+            while True:
+                chunk = await file.read(1024 * 1024)
+                if not chunk:
+                    break
+                total_bytes += len(chunk)
+                if total_bytes > MAX_UPLOAD_BYTES:
+                    raise HTTPException(413, "File video vượt quá giới hạn 500 MB")
+                f.write(chunk)
+    except HTTPException:
+        shutil.rmtree(d, ignore_errors=True)
+        raise
+    write_meta(vid, {"id": vid, "title": title or os.path.splitext(fname)[0], "location": location or "Video tải lên",
+                     "source": fname, "status": "processing", "created": time.time(), "builtin": False,
                      "mode": mode if mode in ("ensemble", "fast") else "ensemble"})
     jobs[vid] = {"progress": 0, "message": "Đang chờ xử lý…"}
     job_queue.put(vid)
@@ -148,11 +196,29 @@ async def upload(file: UploadFile = File(...), title: str = Form(""), location: 
 
 @app.delete("/api/videos/{vid}")
 def delete_video(vid: str):
+    _safe_vid(vid)
     m = read_meta(vid)
     if not m or m.get("builtin"):
         raise HTTPException(400, "Không thể xoá video mẫu")
     shutil.rmtree(os.path.join(STORAGE, vid), ignore_errors=True)
     return {"ok": True}
+
+
+@app.get("/api/scenario/capabilities")
+def scenario_capabilities():
+    return scenario_engine.capabilities()
+
+
+@app.post("/api/scenario/generate")
+def scenario_generate(req: ScenarioGenerateReq):
+    return scenario_engine.generate_with_llm(req.prompt)
+
+
+@app.post("/api/scenario/validate")
+def scenario_validate(req: ScenarioValidateReq):
+    if len(req.xosc) > 2_000_000 or len(req.xodr) > 2_000_000:
+        raise HTTPException(413, "Nội dung kịch bản quá lớn")
+    return scenario_engine.validate_scenario(req.xosc, req.xodr, req.xodr_filename)
 
 
 @app.get("/api/model")

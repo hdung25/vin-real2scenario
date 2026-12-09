@@ -43,8 +43,8 @@
   </div>
 </header>
 
-<!-- Shared hidden video element (rendered into 2D canvas, 3D PiP & Engineer view) -->
-<video id="video" muted playsinline preload="metadata" crossorigin="anonymous" hidden></video>
+<!-- Shared video decoder element (active in compositor for smooth hardware decoding) -->
+<video id="video" class="video-decoder" muted playsinline preload="auto" crossorigin="anonymous"></video>
 
 <main class="shell">
 <div class="subnav" id="subnav" role="tablist" hidden></div>
@@ -81,7 +81,7 @@
                 <path d="M8 32h17M39 32h17M32 39v19" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
                 <circle cx="32" cy="6" r="3.5" fill="#0ea5e9"/>
               </svg>
-              <span id="w3SteerTxt">0° <small>(ước lượng)</small></span>
+              <span id="w3SteerWrap"><b id="w3SteerTxt">0°</b> <small>(ước lượng)</small></span>
             </div>
             <div class="moto-pill" id="drvMotoPill" title="Áp lực xe máy trong phạm vi 16m quanh xe chủ">
               <svg viewBox="0 0 24 24"><use href="#c-motorcycle"/></svg>
@@ -169,6 +169,153 @@
 
 <section class="view view-osc3d" id="view-osc3d" hidden>
   <div class="osc3d-wrap" id="osc3dRoot"></div>
+</section>
+
+<!-- ============ VIEW: TEXT-TO-SCENARIO STUDIO (Minimalist) ============ -->
+<section class="view view-nl-scenario" id="view-nl-scenario" hidden>
+  <div class="studio-heading">
+    <div>
+      <span class="eyebrow">TEXT-TO-SCENARIO / OPENSCENARIO 1.2</span>
+      <h1>Tạo kịch bản từ ngôn ngữ tự nhiên<span class="live-tag" id="scEngineBadge">Local NLP</span></h1>
+    </div>
+    <button class="btn-eng" id="scBtnFromVideo" title="Lấy tình huống nguy hiểm từ video đang chọn">Lấy từ video đang xem ↗</button>
+  </div>
+
+  <div class="sc-workspace">
+    <!-- LEFT: Clean Minimalist 3D Stage -->
+    <div class="sc-stage-panel">
+      <div class="sc-stage" id="scStage">
+        <div class="scene-caption"><i></i> SCENARIO PREVIEW <span>Mô phỏng 3D tối giản · OpenSCENARIO 1.2</span></div>
+
+        <div class="sc-cluster-tl">
+          <div class="gear-row">
+            <span class="sc-hud-tag" id="scHudPlanner">Giữ làn</span>
+          </div>
+          <div class="speed-row">
+            <div class="speed-num" id="scHudSpeed">0</div>
+            <div class="speed-meta"><span class="unit">km/h</span><span class="est-tag">Ego</span></div>
+          </div>
+          <div class="sc-hud-meta">Vật cản: <b id="scHudLead">Trống</b> · TTC: <b id="scHudTtc">∞</b></div>
+        </div>
+
+        <div class="sc-stage-hud-tr">
+          <div class="seg-group">
+            <button class="sc-cam-btn active" data-sccam="chase">Phối cảnh</button>
+            <button class="sc-cam-btn" data-sccam="orbit">360°</button>
+            <button class="sc-cam-btn" data-sccam="top">Từ trên</button>
+            <button class="sc-cam-btn" data-sccam="cockpit">Buồng lái</button>
+          </div>
+        </div>
+
+        <div class="trip-strip sc-strip">
+          <div class="ts-cell"><span>Điểm an toàn</span><b id="scKpiSafety">—</b></div>
+          <div class="ts-cell"><span>TTC nhỏ nhất</span><b id="scKpiTtc">—</b></div>
+          <div class="ts-cell"><span>Khoảng cách gần nhất</span><b id="scKpiDist">—</b></div>
+          <div class="ts-cell"><span>Mô phỏng</span><b id="scKpiCol">—</b></div>
+        </div>
+      </div>
+
+      <div class="sc-playback">
+        <button class="btn-eng primary" id="scBtnPlay">⏸ Tạm dừng</button>
+        <button class="btn-eng" id="scBtnReplay">↺ Chạy lại</button>
+        <input type="range" id="scSeek" min="0" max="1000" value="0" class="sc-seek">
+        <span class="mono small" id="scTimeTxt">0.0s / 16.0s</span>
+        <select id="scRate" class="dock-select">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1.0×</option>
+          <option value="1.5">1.5×</option>
+          <option value="2">2.0×</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- RIGHT: Simple Prompt + Quick Export + Collapsible Advanced Details -->
+    <aside class="sc-side-panel">
+      <div class="sc-side-block">
+        <span class="eyebrow">MÔ TẢ NGÔN NGỮ TỰ NHIÊN</span>
+        <textarea id="scPrompt" rows="3" class="sc-textarea" placeholder="VD: Đường 3 làn, xe chủ chạy 40 km/h ở làn giữa, 2 xe máy bên phải tạt đầu cách 15m lúc 2.5 giây..."></textarea>
+        <div class="sc-prompt-actions">
+          <button class="btn-primary-sc" id="scBtnGenerate">Tạo kịch bản</button>
+          <span class="muted small">Tiếng Việt / Anh · Ctrl+Enter</span>
+        </div>
+        <div class="sc-presets" id="scPresets"></div>
+      </div>
+
+      <div class="sc-side-block">
+        <span class="eyebrow">TÓM TẮT KỊCH BẢN</span>
+        <div class="sc-summary-pills" id="scSummaryPills"></div>
+      </div>
+
+      <div class="sc-side-block">
+        <span class="eyebrow">XUẤT KỊCH BẢN</span>
+        <div class="export-row">
+          <button class="btn-eng primary" id="scBtnDlXosc">Tải .xosc</button>
+          <button class="btn-eng" id="scBtnDlXodr">Tải .xodr</button>
+          <button class="btn-eng" id="scBtnDlJson">Tải .json</button>
+          <button class="btn-eng sc-btn-val" id="scBtnValidate">Kiểm định esmini</button>
+        </div>
+        <div class="sc-val-box" id="scValResult" hidden></div>
+      </div>
+
+      <details class="sc-fold">
+        <summary>Chỉnh thông số chi tiết <span class="muted small" id="scActorCount">0 tác nhân</span></summary>
+        <div class="sc-fold-body">
+          <div class="sc-form-grid">
+            <label class="sc-span-2"><span>Tên kịch bản</span><input type="text" id="scName"></label>
+            <label><span>Loại đường</span>
+              <select id="scRoadType">
+                <option value="urban">Đô thị</option>
+                <option value="ring_road">Vành đai</option>
+                <option value="highway">Cao tốc</option>
+                <option value="intersection">Giao lộ</option>
+              </select>
+            </label>
+            <label><span>Số làn</span>
+              <select id="scLanes"><option value="2">2 làn</option><option value="3" selected>3 làn</option><option value="4">4 làn</option></select>
+            </label>
+            <label><span>Thời tiết</span>
+              <select id="scWeather"><option value="clear">Quang</option><option value="overcast">Mây</option><option value="rain">Mưa</option><option value="fog">Sương mù</option></select>
+            </label>
+            <label><span>Thời điểm</span>
+              <select id="scTod"><option value="day">Ngày</option><option value="dusk">Chiều</option><option value="night">Đêm</option></select>
+            </label>
+            <label><span>Thời lượng (s)</span><input type="number" id="scDuration" min="6" max="45" step="1" value="16"></label>
+            <label class="sc-check-row"><input type="checkbox" id="scJunction"><span>Ngã tư</span></label>
+            <label><span>Ego (km/h)</span><input type="number" id="scEgoSpeed" min="5" max="130" step="1" value="40"></label>
+            <label><span>Làn Ego</span><select id="scEgoLane"></select></label>
+            <label class="sc-span-2"><span>Phản ứng Ego</span>
+              <select id="scEgoBehavior">
+                <option value="aeb_brake">Phanh AEB tự động</option>
+                <option value="cruise">Giữ tốc độ (Cruise)</option>
+                <option value="lane_change_left">Chuyển làn trái</option>
+                <option value="lane_change_right">Chuyển làn phải</option>
+              </select>
+            </label>
+          </div>
+          <div class="sc-actors-head">
+            <span class="eyebrow">TÁC NHÂN</span>
+            <button class="btn-eng" id="scBtnAddActor">+ Thêm</button>
+          </div>
+          <div class="sc-actors-list" id="scActorsList"></div>
+        </div>
+      </details>
+
+      <details class="sc-fold">
+        <summary>Xem mã OpenSCENARIO / OpenDRIVE / JSON</summary>
+        <div class="sc-fold-body">
+          <div class="sc-code-head">
+            <div class="sc-code-tabs">
+              <button class="sc-code-tab active" data-ctab="xosc">.xosc</button>
+              <button class="sc-code-tab" data-ctab="xodr">.xodr</button>
+              <button class="sc-code-tab" data-ctab="json">.json</button>
+            </div>
+            <button class="btn-eng" id="scBtnCopyCode">Sao chép</button>
+          </div>
+          <pre class="sc-code-pre" id="scCodeView"></pre>
+        </div>
+      </details>
+    </aside>
+  </div>
 </section>
 
 <!-- ============ VIEW 2: ENGINEER & L2 LABELING QA (Rerun / Autoware Inspired) ============ -->
@@ -287,6 +434,7 @@
             <svg viewBox="0 0 24 24"><use href="#i-cube"/></svg>Snapshot kỹ thuật JSON
           </button>
           <button class="btn-eng" id="btnExportSceneLabels">Xuất nhãn mô phỏng .json</button>
+          <button class="btn-eng primary" id="btnOpenScenarioFromEng" title="Chuyển tình huống tại khung hình hiện tại sang Tạo kịch bản OpenSCENARIO (.xosc)">Chuyển sang .xosc ↗</button>
         </div>
       </div>
 
@@ -451,6 +599,8 @@
 <!-- ============ UNIFIED BOTTOM AUTOMOTIVE DOCK ============ -->
 <footer class="dock" id="playbackDock">
   <button class="dock-play" id="playBtn" title="Phát / Tạm dừng (Space)"><svg viewBox="0 0 24 24"><use href="#i-play"/></svg></button>
+  <button class="dock-step" id="stepBackBtn" title="Lùi 1 khung hình (Shift + ←)">-1f</button>
+  <button class="dock-step" id="stepFwdBtn" title="Tiến 1 khung hình (Shift + →)">+1f</button>
   <span class="dock-time" id="timeText">00:00 / 00:00</span>
   <div class="seek" id="seek" role="slider" tabindex="0" aria-label="Thanh tua video" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0">
     <div class="seek-track"><i id="seekFill"></i></div>

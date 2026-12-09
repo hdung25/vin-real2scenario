@@ -351,6 +351,7 @@
     const pMat = new THREE.MeshBasicMaterial({ color: 0x1b5efa, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false });
     const pMesh = new THREE.Mesh(pGeo, pMat);
     pMesh.position.y = 0.055;
+    pMesh.frustumCulled = false;
     g.add(pMesh);
     W3.pathMesh = pMesh;
 
@@ -373,7 +374,6 @@
       pos[i*3]=c*dx-s*dz;pos[i*3+1]=0;pos[i*3+2]=s*dx+c*dz;
     });
     W3.pathMesh.geometry.attributes.position.needsUpdate=true;
-    W3.pathMesh.geometry.computeBoundingSphere();
     W3.pathMesh.material.color.setHex((PLANNER[plannerState]||PLANNER[0]).hex);
   }
 
@@ -782,11 +782,14 @@
     W3.labelCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function update(frameIdx) {
+  function update(frameIdx, mediaTimeSec) {
     if (!W3.ready || !W3.active || !W3.data || !W3.frames || !W3.motion) return;
     const poses = W3.data.poses;
     if (!poses || !poses.length) return;
-    const fi = Math.max(0, Math.min(poses.length - 1, frameIdx));
+    const fps = W3.meta?.fps || 30;
+    const mt = Number.isFinite(mediaTimeSec) ? mediaTimeSec : (window.VinMediaTime ? window.VinMediaTime() : (W3.videoEl?.currentTime || 0));
+    const exactFrame = Math.max(0, Math.min(poses.length - 1, Number.isFinite(mt) ? mt * fps : frameIdx));
+    const fi = Math.max(0, Math.min(poses.length - 1, Math.floor(exactFrame)));
     const pose = poses[fi];
     const [ex, ez, eyaw, speedKmh, steerDeg, plannerState] = pose;
     const f = W3.frames[Math.min(W3.frames.length - 1, fi)];
@@ -795,21 +798,20 @@
     if (W3.videoEl?.paused && fi === W3.lastFrame && !W3.orbit.drag && now > (W3.idleUntil || 0)) return;
     const dt = W3.lastTick ? Math.min(.05, (now - W3.lastTick) / 1000) : 1/60;
     W3.lastTick = now;
-    const jumped = W3.lastFrame < 0 || Math.abs(fi - W3.lastFrame) > Math.max(5, (W3.meta?.fps || 30) * .5);
+    const jumped = W3.lastFrame < 0 || Math.abs(fi - W3.lastFrame) > Math.max(5, fps * .5);
     const newFrame = fi !== W3.lastFrame;
     if (newFrame) W3.idleUntil = now + 650;
     W3.lastFrame = fi;
     W3.clock += dt;
     if (jumped) W3.camSnap = true;
-    // The scene and PiP use the same video clock.
+    // The scene and PiP use the same smooth video clock.
     const next = poses[Math.min(fi + 1, poses.length - 1)];
-    const phase = Math.max(0, Math.min(1, (W3.videoEl?.currentTime || 0) * (W3.meta?.fps || 30) - fi));
+    const phase = Math.max(0, Math.min(1, exactFrame - fi));
     const egoX = ex + (next[0] - ex) * phase, egoZ = ez + (next[1] - ez) * phase;
-
+    const smoothYaw = eyaw + VinMotion.angleDelta(eyaw, next[2]) * phase;
 
     // 1) Update ego vehicle pose & world helpers
     W3.egoGroup.position.set(egoX, 0, egoZ);
-    const smoothYaw=eyaw+VinMotion.angleDelta(eyaw,next[2])*phase;
     W3.egoGroup.rotation.y = smoothYaw;
 
     // Spin Ego's 4 wheels proportionally to exact cumulative path distance (works on play, pause & scrub!)
@@ -824,12 +826,12 @@
     const egoWheelAng = (s0 + (s1 - s0) * phase) / 0.335;
     if (W3.egoWheels) for (let i = 0; i < W3.egoWheels.length; i++) W3.egoWheels[i].rotation.x = egoWheelAng;
 
-    W3.groundMesh.position.set(ex, -0.08, ez);
-    if (W3.skyMesh) W3.skyMesh.position.set(ex, 0, ez);
-    W3.gridHelper.position.set(Math.round(ex / 5) * 5, -0.06, Math.round(ez / 5) * 5);
+    W3.groundMesh.position.set(egoX, -0.08, egoZ);
+    if (W3.skyMesh) W3.skyMesh.position.set(egoX, 0, egoZ);
+    W3.gridHelper.position.set(Math.round(egoX / 5) * 5, -0.06, Math.round(egoZ / 5) * 5);
     if (W3.sunLight) {
-      W3.sunLight.position.set(ex + 24, 54, ez + 18);
-      W3.sunLight.target.position.set(ex, 0, ez);
+      W3.sunLight.position.set(egoX + 24, 54, egoZ + 18);
+      W3.sunLight.target.position.set(egoX, 0, egoZ);
       W3.sunLight.target.updateMatrixWorld();
     }
 
@@ -846,10 +848,7 @@
     updatePlannedRibbon(fi+phase, speedKmh, plannerState, egoX, egoZ, smoothYaw);
 
     // 2) Update tracked 3D agents (1:1 synced with 2D frame detections!)
-    const W_vid = W3.meta?.width || 1280;
-    const vpX = W3.data.stats?.vp?.[0] ?? 0.5;
-    const focal = (W_vid / 2) / Math.tan((72 / 2) * Math.PI / 180);
-    const cy = Math.cos(eyaw), sy = Math.sin(eyaw);
+    const cy = Math.cos(smoothYaw), sy = Math.sin(smoothYaw);
 
     const visibleLabels = [];
     const seenAgents = new Set();
@@ -971,23 +970,23 @@
       }
     }
 
-    // 3) Update camera by active mode
+    // 3) Update camera by active mode (smooth interpolated pose & yaw)
     let targetPos, targetLook;
     if (W3.camMode === "chase") {
       targetPos = new THREE.Vector3(egoX - sy * 13 + cy * 5.5, 11, egoZ - cy * 13 - sy * 5.5);
       targetLook = new THREE.Vector3(egoX + sy * 11, 0, egoZ + cy * 11);
     } else if (W3.camMode === "atlas") {
-      targetPos = new THREE.Vector3(ex - sy * 5, 28, ez - cy * 5);
-      targetLook = new THREE.Vector3(ex + sy * 12, 0, ez + cy * 12);
+      targetPos = new THREE.Vector3(egoX - sy * 5, 28, egoZ - cy * 5);
+      targetLook = new THREE.Vector3(egoX + sy * 12, 0, egoZ + cy * 12);
     } else if (W3.camMode === "cockpit") {
-      targetPos = new THREE.Vector3(ex + sy * 0.4, 1.52, ez + cy * 0.4);
-      targetLook = new THREE.Vector3(ex + sy * 22, 1.1, ez + cy * 22);
+      targetPos = new THREE.Vector3(egoX + sy * 0.4, 1.52, egoZ + cy * 0.4);
+      targetLook = new THREE.Vector3(egoX + sy * 22, 1.1, egoZ + cy * 22);
     } else {
-      const a = eyaw + Math.PI + W3.orbit.yaw;
+      const a = smoothYaw + Math.PI + W3.orbit.yaw;
       const horiz = Math.cos(W3.orbit.pitch) * W3.orbit.dist;
       const h = Math.sin(W3.orbit.pitch) * W3.orbit.dist;
-      targetPos = new THREE.Vector3(ex + Math.sin(a) * horiz, Math.max(1.2, h), ez + Math.cos(a) * horiz);
-      targetLook = new THREE.Vector3(ex + sy * 5, 1.0, ez + cy * 5);
+      targetPos = new THREE.Vector3(egoX + Math.sin(a) * horiz, Math.max(1.2, h), egoZ + Math.cos(a) * horiz);
+      targetLook = new THREE.Vector3(egoX + sy * 5, 1.0, egoZ + cy * 5);
     }
     const lerpK = W3.camSnap ? 1.0 : 1 - Math.exp(-8 * dt);
     W3.camSnap = false;
@@ -1078,7 +1077,7 @@
     const X = (x) => W / 2 - (x - cx) * sc;
     const Y = (z) => H / 2 - (z - cz) * sc;
 
-    g.strokeStyle = "#263142";
+    g.strokeStyle = "#cbd5e1";
     g.lineWidth = 4;
     g.lineCap = "round";
     g.beginPath();
@@ -1088,7 +1087,7 @@
     }
     g.stroke();
 
-    g.strokeStyle = "#0ea5e9";
+    g.strokeStyle = "#103ca2";
     g.lineWidth = 4;
     g.beginPath();
     for (let i = 0; i <= fi; i += 4) {
@@ -1097,7 +1096,7 @@
     }
     g.stroke();
 
-    g.fillStyle = "#f43f5e";
+    g.fillStyle = "#e11d48";
     for (let i = 0; i < poses.length; i += 10) {
       if (poses[i][5] === 2) {
         g.beginPath();
@@ -1108,15 +1107,15 @@
 
     const p = poses[fi];
     const ex = X(p[0]), ey = Y(p[1]), yaw = -p[2];
-    g.fillStyle = "rgba(14,165,233,0.24)";
+    g.fillStyle = "rgba(16,60,162,0.18)";
     g.beginPath();
     g.moveTo(ex, ey);
     g.arc(ex, ey, 16, -Math.PI / 2 + yaw - 0.45, -Math.PI / 2 + yaw + 0.45);
     g.closePath();
     g.fill();
 
-    g.fillStyle = "#0ea5e9";
-    g.strokeStyle = "#f8fafc";
+    g.fillStyle = "#103ca2";
+    g.strokeStyle = "#ffffff";
     g.lineWidth = 2;
     g.beginPath();
     g.arc(ex, ey, 5.5, 0, Math.PI * 2);
@@ -1129,6 +1128,7 @@
     init,
     loadWorld,
     update,
+    drawMiniMap: drawRouteMiniMap,
     resize,
     setFocusLane(on) { W3.focusLane = on; W3.lastFrame = -1; },
     getSyncStats: () => W3.syncStats,

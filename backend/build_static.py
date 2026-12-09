@@ -41,6 +41,10 @@ def sync_frontend():
     html = html.replace(boot, '<script>window.STATIC_MODE = true;</script>\n' + boot)
     open(idx, "w", encoding="utf-8").write(html)
     listing_path=os.path.join(OUT,'data','videos.json')
+    for excl in EXCLUDED_DEMOS:
+        excl_dir = os.path.join(OUT, "media", excl)
+        if os.path.isdir(excl_dir):
+            shutil.rmtree(excl_dir, ignore_errors=True)
     if os.path.exists(listing_path):
         with open(listing_path,encoding='utf-8') as listing_file:
             active=[v for v in json.load(listing_file) if v['id'] not in EXCLUDED_DEMOS]
@@ -49,7 +53,7 @@ def sync_frontend():
     json.dump({
         "headers": [
             {"source": "/media/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=86400"}]},
-            {"source": "/(index.html|app.js|world3d.js|motion.js|viewer-boot.js|rerun-view.js|scenario-view.js|osc-studio.js|osc-studio.css|demo-catalog.json|credits.html|styles.css|studio.css|ui.css|favicon.svg)?", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
+            {"source": "/(index.html|app.js|world3d.js|motion.js|viewer-boot.js|rerun-view.js|scenario-view.js|osc-studio.js|osc-studio.css|scenario-core.js|scenario-studio.js|demo-catalog.json|credits.html|styles.css|studio.css|ui.css|favicon.svg)?", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
             {"source": "/vendor/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=86400"}]},
             {"source": "/media/(.*).rrd", "headers": [{"key": "Access-Control-Allow-Origin", "value": "*"}, {"key": "Cache-Control", "value": "no-cache"}]},
             {"source": "/media/(.*)/(scene_labels.json|rerun-manifest.json|scenarios/report.json)", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
@@ -117,7 +121,7 @@ def main():
     json.dump({
         "headers": [
             {"source": "/media/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=86400"}]},
-            {"source": "/(index.html|app.js|world3d.js|motion.js|viewer-boot.js|rerun-view.js|scenario-view.js|osc-studio.js|osc-studio.css|demo-catalog.json|credits.html|styles.css|studio.css|ui.css|favicon.svg)?", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
+            {"source": "/(index.html|app.js|world3d.js|motion.js|viewer-boot.js|rerun-view.js|scenario-view.js|osc-studio.js|osc-studio.css|scenario-core.js|scenario-studio.js|demo-catalog.json|credits.html|styles.css|studio.css|ui.css|favicon.svg)?", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
             {"source": "/vendor/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=86400"}]},
             {"source": "/media/(.*).rrd", "headers": [{"key": "Access-Control-Allow-Origin", "value": "*"}, {"key": "Cache-Control", "value": "no-cache"}]},
             {"source": "/media/(.*)/(scene_labels.json|rerun-manifest.json|scenarios/report.json)", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
