@@ -88,7 +88,7 @@ function audit(id) {
         const vx = (a.x - prev.x) / dt, vz = (a.z - prev.z) / dt;
         const step = Math.hypot(a.x - prev.x, a.z - prev.z);
         if (step > 1.0) out.jumps++;
-        if (prev.vx !== undefined) out.accel.push(Math.hypot(vx - prev.vx, vz - prev.vz) / dt);
+        if (prev.vx !== undefined) { const acc = Math.hypot(vx - prev.vx, vz - prev.vz) / dt; out.accel.push(acc); if (process.env.QA_ACC && acc > +process.env.QA_ACC) console.log("acc", id, (t / fps).toFixed(2), a.key, acc.toFixed(1), a.lateral?.toFixed(2), a.depth?.toFixed(1)); }
         Object.assign(a, { _vx: vx, _vz: vz });
       }
       if (a.cls === 0 && a.speed > 3) out.pedFast++;

@@ -109,6 +109,34 @@
   // World point at (station, lateral); lateral is metres to the right of the path.
   function frenetToWorld(path,station,lateral){const p=roadAt(path,station);return {x:p.x-Math.cos(p.yaw)*lateral,z:p.z+Math.sin(p.yaw)*lateral,yaw:p.yaw};}
 
+  // Signed Frenet coordinates of a world point (lateral: metres to the right).
+  function roadFrenet(path,x,z){
+    const station=roadStation(path,x,z),p=roadAt(path,station);
+    return {station,lateral:-(x-p.x)*Math.cos(p.yaw)+(z-p.z)*Math.sin(p.yaw)};
+  }
+  // After the odometry correction the ego path is longer (or shorter) than the
+  // visual-odometry one. Scene points (splats, landmarks, poses) keep their
+  // place relative to the road: same lateral offset, station mapped through
+  // the ego's old -> new station at the same instant.
+  function reframeWorld(world,oldPath,map,newPath,stations,speed){
+    if(!map||map.length<2)return world;
+    const f=s=>{
+      if(s<=map[0][0])return map[0][1]+(s-map[0][0]);
+      if(s>=map.at(-1)[0]){const a=map.at(-2),b=map.at(-1),k=b[0]>a[0]?(b[1]-a[1])/(b[0]-a[0]):1;return b[1]+(s-b[0])*clamp(k,.5,4);}
+      let lo=0,hi=map.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(map[m][0]<=s)lo=m;else hi=m;}
+      const a=map[lo],b=map[hi],t=b[0]>a[0]?(s-a[0])/(b[0]-a[0]):0;return a[1]+(b[1]-a[1])*t;
+    };
+    const move=(x,z)=>{const q=roadFrenet(oldPath,x,z),w=frenetToWorld(newPath,f(q.station),q.lateral);return [w.x,w.z];};
+    const out={...world};
+    out.splats=(world.splats||[]).map(p=>{const [x,z]=move(p[0],p[2]);return [x,p[1],z,...p.slice(3)];});
+    out.landmarks=(world.landmarks||[]).map(p=>{const [x,z]=move(p[0],p[2]??p[1]);return p.length>=3?[x,p[1],z,...p.slice(3)]:[x,z,...p.slice(2)];});
+    out.poses=world.poses.map((p,i)=>{const st=stations[Math.min(i,stations.length-1)],w=roadAt(newPath,st);
+      return [w.x,w.z,w.yaw,speed?+(speed[Math.min(i,speed.length-1)]*3.6).toFixed(1):p[3],...p.slice(4)];});
+    out.road=newPath.nodes.map(n=>[n[0],n[1]]);
+    out.reframed=true;
+    return out;
+  }
+
   /* ------------------------------------------------------------ road layout */
   // Lateral metres to the right of the ego path. The camera may sit off the
   // ego lane centre (camera.lateral_offset_m < 0 = camera left of centre).
@@ -125,7 +153,7 @@
       out.barrier={side:'right',inner,outer,height:b.height_m??1.0};
       if(profile.bike_lane)out.bikeLane={inner:outer,outer:outer+(profile.bike_lane.width_m??3.5),railing:profile.bike_lane.railing!==false};
     }
-    out.noReverse=profile?.crossings===false||!!profile?.median_railing;
+    out.noReverse=profile?.crossings===false||!!profile?.median_railing||!!profile?.divided;
     if(profile?.median_railing)out.medianRailing={offset:left-(profile.median_railing.offset_m??.3)};
     // Focus zone: ego lane and the lane on its right (the bike lane when ego
     // drives in the rightmost car lane next to a barrier).
@@ -133,6 +161,32 @@
     const rightOuter=index<count-1?egoR+width:(out.bikeLane?out.bikeLane.outer:egoR+width);
     out.focus={inn:[egoL,rightOuter],out:[egoL-.6,rightOuter+.7]};
     return out;
+  }
+
+  // Profile features given by time ("the ego passes the junction at 24.5 s")
+  // survive odometry changes; resolve them to path stations.
+  function resolveProfile(profile,stations,path,fps){
+    if(!profile)return profile;
+    const o=path.origin||0,N=stations.length;
+    const stAt=t=>stations[clamp(Math.round(t*fps),0,N-1)]-o;
+    const p=JSON.parse(JSON.stringify(profile));
+    for(const j of p.junctions||[])if(Number.isFinite(j.time_s))j.station_m=+(stAt(j.time_s)+(j.ahead_m||0)).toFixed(2);
+    const r=p.roundabout;
+    if(r){
+      if(Number.isFinite(r.time_s))r.station_m=+(stAt(r.time_s)+(r.ahead_m||0)).toFixed(2);
+      const Ri=r.island_radius_m??12,W=r.ring_width_m??8;
+      r.lateral_m=r.lateral_m??-(Ri+W/2);
+      const c=frenetToWorld(path,r.station_m+o,r.lateral_m);r.center=[+c.x.toFixed(3),+c.z.toFixed(3)];
+      // Straight-road edges and lane lines stop where the ring takes over.
+      (p.junctions||=[]).push({id:(r.id||'roundabout')+'-ring',station_m:r.station_m,sides:['left','right'],width_m:2*(Ri+W)*.85,length_m:0,roundabout:true});
+    }
+    return p;
+  }
+  // Ring geometry in road (Frenet) coordinates, valid near the roundabout.
+  function ringOf(profile,path){
+    const r=profile?.roundabout;if(!r||!Number.isFinite(r.station_m))return null;
+    const Ri=r.island_radius_m??12,W=r.ring_width_m??8;
+    return {s:r.station_m+(path.origin||0),l:r.lateral_m,Ri,Ro:Ri+W,W};
   }
 
   /* ------------------------------------------------------------ calibration */
@@ -293,6 +347,59 @@
     return order===3?{x:[p,v,0],P:[[s0*s0,0,0],[0,vVar,0],[0,0,4]]}:{x:[p,v],P:[[s0*s0,0],[0,Math.min(vVar,4)]]};
   }
 
+  // Weighted isotonic (non-decreasing) regression, pool-adjacent-violators.
+  function isotonic(y,w){
+    const blocks=[];
+    for(let i=0;i<y.length;i++){
+      blocks.push({v:y[i],w:w[i],n:1});
+      while(blocks.length>1&&blocks.at(-2).v>blocks.at(-1).v){
+        const b=blocks.pop(),a=blocks.pop(),W=a.w+b.w;blocks.push({v:(a.v*a.w+b.v*b.w)/W,w:W,n:a.n+b.n});
+      }
+    }
+    const out=[];for(const b of blocks)for(let k=0;k<b.n;k++)out.push(b.v);
+    return out;
+  }
+  // Parked / waiting objects. A monocular box under-ranges far objects, so a
+  // parked car seems to creep forward while the ego approaches it. Decide on
+  // the near, accurate boxes: if they show no along-road motion while the ego
+  // covers real distance, the object is still for its whole track and sits
+  // where the near boxes put it. A car whose body is reviewed or seen
+  // perpendicular to the road cannot move along it either ('along').
+  function stationaryTest(seg,stations,fps,reviews,videoId){
+    if(seg.cls===0||seg.onRing)return null;
+    const rows=seg.rows.filter(r=>r.m&&!r.m.trunc&&r.d[2]>=.35);
+    if(rows.length<fps)return null;
+    const t=rows.map(r=>r.fi/fps),st=rows.map(r=>r.station),w=rows.map(r=>1/(r.sS*r.sS));
+    const egoRun=stations[rows.at(-1).fi]-stations[rows[0].fi];
+    const perp=(reviews||[]).some(v=>v.video_id===videoId&&Math.abs(Math.abs(v.heading_relative_deg??0)-90)<20&&(v.track_id===seg.id||(seg.joined||[]).includes(v.track_id))
+      &&rows.filter(r=>r.fi>=v.start_frame&&r.fi<=v.end_frame).length>=rows.length*.5);
+    const wfit=(xs,ys,ws)=>{let sw=0,sx=0,sy=0,sxx=0,sxy=0;for(let i=0;i<xs.length;i++){sw+=ws[i];sx+=ws[i]*xs[i];sy+=ws[i]*ys[i];sxx+=ws[i]*xs[i]*xs[i];sxy+=ws[i]*xs[i]*ys[i];}const den=sw*sxx-sx*sx;const b=den>1e-9?(sw*sxy-sx*sy)/den:0;return {a:(sy-b*sx)/sw,b,mean:sy/sw};};
+    // Near half (by range) of the boxes, at least 1 s of them.
+    const byZ=rows.map((r,i)=>[r.m.Z,i]).sort((a,b)=>a[0]-b[0]);
+    const near=byZ.slice(0,Math.max(fps,Math.ceil(byZ.length/2))).map(p=>p[1]).sort((a,b)=>a-b);
+    const fit=wfit(near.map(i=>t[i]),near.map(i=>st[i]),near.map(i=>w[i]));
+    const span=t[near.at(-1)]-t[near[0]],nearRun=stations[rows[near.at(-1)].fi]-stations[rows[near[0]].fi];
+    const robustMean=(idx,val,wt)=>{let m=0,sw=0;for(const i of idx){m+=wt[i]*val[i];sw+=wt[i];}m/=sw;
+      const res=idx.map(i=>Math.abs(val[i]-m)),sc=median(res)*1.4826+.05;let num=0,den=0;
+      idx.forEach((i,k)=>{const u=res[k]/(4*sc),b=Math.abs(u)<1?(1-u*u)**2:0;num+=b*wt[i]*val[i];den+=b*wt[i];});return den>0?num/den:m;};
+    // Position from the closest, most accurate boxes.
+    const closest=byZ.slice(0,Math.max(Math.round(fps/2),Math.ceil(byZ.length*.15))).map(p=>p[1]);
+    if(perp)return {kind:'along',perp:true,station:robustMean(closest,st,w)};
+    // Tolerance scales with the ego speed: the corrected odometry is good to
+    // ~15%, and that error appears as apparent motion of a parked car.
+    const all=wfit(t,st,w),b=Math.min(Math.abs(fit.b),Math.abs(all.b));
+    const egoV=egoRun/Math.max(.1,t.at(-1)-t[0]);
+    const thr=seg.cls===1||seg.cls===3?Math.max(.6,.12*egoV):Math.max(1,.2*egoV);
+    if(span<1.2||egoRun<8||b>thr)return null;
+    const lat=rows.map(r=>r.lateral),wl=rows.map(r=>1/(r.sL*r.sL));
+    const nl=near.map(i=>lat[i]);const S=robustMean(closest,st,w);
+    if(Math.max(...nl)-Math.min(...nl)>1.6)return {kind:'along',station:S};
+    // Lateral where the fixed position reprojects onto the boxes (each box's
+    // camera ray evaluated at the range the fixed station implies).
+    const ray=rows.map(r=>{const z=S-stations[r.fi]-CAM_FWD-(r.m.Zc-r.m.Z);return z>1?r.m.X/r.m.Z*z:r.lateral;});
+    return {kind:'full',station:S,lateral:robustMean(near,ray,wl)};
+  }
+
   /* ------------------------------------------------------------ build */
   function majorityClass(rows){
     const votes=new Map();
@@ -309,18 +416,95 @@
     return ix*iy/Math.max(1e-9,(inner[5]-inner[3])*(inner[6]-inner[4]));
   };
 
+  /* ------------------------------------------------------------ ego odometry */
+  // The processor's ego speed comes from optical-flow magnitude and its scale
+  // can be badly off (hanoi_city: ~3x too slow, so parked cars seemed to drive
+  // towards the ego). The tracked objects themselves are a metric odometer:
+  // on a one-way carriageway nothing drives backwards, so every car's closing
+  // rate c = v_ego - v_car <= v_ego, and a parked car closes at exactly v_ego.
+  // The robust upper envelope of closing rates is a lower bound on ego speed.
+  function closingBound(frames,cal,layout,fps,profile){
+    const N=frames.length,byId=new Map();
+    frames.forEach((fr,fi)=>{for(const d of fr.d||[]){
+      if(d[0]<0||d[1]<1||d[1]>5||d[2]<.4)continue; // pedestrians may walk towards the ego
+      const m=measure(d,d[1],cal,PRIORS[d[1]],{rider:d[1]===1||d[1]===3});
+      if(m.trunc||m.edge||m.side>.4||m.Z<4||m.Z>34||m.X<layout.left-.5||m.X>layout.right+.5)continue;
+      if(!byId.has(d[0]))byId.set(d[0],[]);byId.get(d[0]).push([fi,m.Z]);
+    }});
+    const per=Array.from({length:N},()=>[]),H=Math.round(fps*.5);
+    for(const pts of byId.values()){
+      if(pts.length<fps)continue;
+      for(let i=0;i<pts.length;i++){
+        let j0=i,j1=i;while(j0>0&&pts[i][0]-pts[j0-1][0]<=H)j0--;while(j1<pts.length-1&&pts[j1+1][0]-pts[i][0]<=H)j1++;
+        if(j1-j0<H)continue;
+        const w=pts.slice(j0,j1+1),fit=irlsLine(w.map(p=>p[0]/fps),w.map(p=>p[1]));
+        per[pts[i][0]].push(-fit.a);
+      }
+    }
+    // Per frame: second largest closing rate (one fast outlier cannot set it);
+    // a lone track counts at 85%. Then a 1 s running median.
+    const lb=per.map(c=>{if(!c.length)return null;const s=[...c].sort((a,b)=>b-a);return s.length>1?s[1]:s[0]*.85;});
+    return lb.map((_,i)=>{const w=[];for(let k=Math.max(0,i-H);k<=Math.min(N-1,i+H);k++)if(lb[k]!==null)w.push(lb[k]);return w.length>=H*.6?median(w):null;});
+  }
+  function egoOdometry(frames,world,path0,stations0,speed0,cal,layout,fps,profile){
+    const N=frames.length;
+    if(profile?.odometry===false)return null;
+    const lb=closingBound(frames,cal,layout,fps,profile);
+    const ratios=[];for(let i=0;i<N;i+=3)if(lb[i]!==null&&speed0[i]>.8)ratios.push(lb[i]/speed0[i]);
+    // A systematic scale error shows up as most bounds exceeding the flow speed.
+    // A ratio below 1 says nothing (a lower bound); a scale error shows up as
+    // most informative windows exceeding the flow speed by a similar factor.
+    let k=1;const hi=ratios.filter(r=>r>1.25);
+    if(ratios.length>=fps*1.5/3&&hi.length>=ratios.length*.4)k=clamp(median(hi),1,4);
+    const raised=lb.filter((v,i)=>v!==null&&v>k*speed0[i]+.5).length;
+    if(k===1&&raised<fps)return null;
+    const target=speed0.map((v,i)=>Math.max(k*v,lb[i]??0));
+    // Speed is the smoothed quantity here (constant-velocity model on speed:
+    // bounded acceleration, no jumps).
+    const S=rtsSmooth(target,target.map(()=>.5),1/fps,6,2,{x:[target[0],0],P:[[1,0],[0,4]]});
+    const speed=S.map(s=>Math.max(0,s.p));
+    // New ego trajectory: the flow heading at each instant (tangent of the old
+    // path), integrated with the corrected speed.
+    const pts=[];let x=0,z=0;
+    const p0=roadAt(path0,stations0[0]);x=p0.x;z=p0.z;pts.push([x,z]);
+    let since=0;
+    for(let i=1;i<N;i++){
+      const yaw=roadAt(path0,stations0[i]).yaw,ds=speed[i]/fps;
+      x+=Math.sin(yaw)*ds;z+=Math.cos(yaw)*ds;since+=ds;
+      if(since>=.5){pts.push([x,z]);since=0;}
+    }
+    if(since>0)pts.push([x,z]);
+    return {speed,points:pts,scale:k,raised};
+  }
+
   function build(frames, rawWorld, meta, options={}) {
-    const profile=options.profile||options.roadProfile||null;
+    let profile=options.profile||options.roadProfile||null;
     const world=normalizeWorld(rawWorld),fps=meta.fps||30,N=frames.length;
-    const path=smoothRoad((world.road||[]).length>1?world.road:world.poses.map(p=>[p[0],p[1]]));
+    let path=smoothRoad((world.road||[]).length>1?world.road:world.poses.map(p=>[p[0],p[1]]));
     const layout=roadLayout(profile);
     const cal=calibrateCamera(frames,meta,world,profile);
     // Ego: project VO poses on the smooth path and smooth the station.
     const poses=world.poses;
-    const rawSt=Array.from({length:N},(_,i)=>{const p=poses[Math.min(i,poses.length-1)];return roadStation(path,p[0],p[1]);});
-    const egoS=rtsSmooth(rawSt,rawSt.map(()=>.08),1/fps,3,3,{x:[rawSt[0],(poses[0]?.[3]||0)/3.6,0],P:[[.01,0,0],[0,4,0],[0,0,1]]});
-    const stations=egoS.map(s=>s.p),egoSpeed=egoS.map(s=>Math.max(0,s.v));
+    let rawSt=Array.from({length:N},(_,i)=>{const p=poses[Math.min(i,poses.length-1)];return roadStation(path,p[0],p[1]);});
+    let egoS=rtsSmooth(rawSt,rawSt.map(()=>.08),1/fps,3,3,{x:[rawSt[0],(poses[0]?.[3]||0)/3.6,0],P:[[.01,0,0],[0,4,0],[0,0,1]]});
+    let stations=egoS.map(s=>s.p),egoSpeed=egoS.map(s=>Math.max(0,s.v));
     for(let i=1;i<N;i++)if(stations[i]<stations[i-1])stations[i]=stations[i-1];
+    const odo=egoOdometry(frames,world,path,stations,egoSpeed,cal,layout,fps,profile);
+    let odometry=null,sceneWorld=world;
+    if(odo){
+      const oldPath=path,oldSt=stations;
+      path=smoothRoad(odo.points);
+      // Stations from the integrated distance (monotone by construction).
+      stations=new Array(N);stations[0]=roadStation(path,odo.points[0][0],odo.points[0][1]);
+      for(let i=1;i<N;i++)stations[i]=stations[i-1]+odo.speed[i]/fps;
+      egoSpeed=odo.speed;
+      const map=[];for(let i=0;i<N;i+=Math.round(fps/2))if(!map.length||oldSt[i]>map.at(-1)[0]+.05)map.push([+oldSt[i].toFixed(2),+stations[i].toFixed(2)]);
+      odometry={source:'closing-rate envelope of carriageway vehicles',flow_scale:+odo.scale.toFixed(3),raised_frames:odo.raised,map};
+      sceneWorld=reframeWorld(world,oldPath,map,path,stations,egoSpeed);
+    }
+    // Junctions / roundabouts anchored to the moment the ego passes them are
+    // resolved to stations once the odometry is final.
+    profile=resolveProfile(profile,stations,path,fps);
 
     // 1) measurements grouped by tracker ID (split at long gaps)
     const raw=[],active=new Map(),maxGap=Math.round(fps*MAX_GAP_S);
@@ -395,7 +579,7 @@
     const smoothSeg=seg=>{
       const n=seg.last-seg.first+1,zS=new Array(n).fill(null),zL=new Array(n).fill(null),rS=new Array(n).fill(1),rL=new Array(n).fill(1);
       for(const r of seg.rows){const k=r.fi-seg.first;zS[k]=r.station;zL[k]=r.lateral;rS[k]=r.sS;rL[k]=r.sL;}
-      const S=rtsSmooth(zS,rS,1/fps,Q_LON[seg.cls],3,initState(zS,rS,3,fps,egoSpeed[seg.first]||0,seg.cls===0?3:7));
+      const S=rtsSmooth(zS,rS,1/fps,Q_LON[seg.cls],3,initState(zS,rS,3,fps,seg.cls===0?0:egoSpeed[seg.first]||0,seg.cls===0?1.5:7));
       const L=rtsSmooth(zL,rL,1/fps,Q_LAT[seg.cls],2,initState(zL,rL,2,fps));
       seg.track=S.map((s,k)=>({fi:seg.first+k,station:s.p,v:s.v,a:s.a,sVar:s.var,lateral:L[k].p,vl:L[k].v,lVar:L[k].var}));
     };
@@ -439,10 +623,11 @@
     for(const seg of segs){
       if(seg.cls!==0)continue;
       const fast=seg.track.filter(r=>Math.hypot(r.v,r.vl)>MAX_SPEED[0]).length;
-      if(fast>=fps*.7&&fast>=seg.track.length*.3){seg.cls=3;seg.reclassified='speed';measureSeg(seg);smoothSeg(seg);}
+      if(fast>=fps&&fast>=seg.track.length*.5){seg.cls=3;seg.reclassified='speed';measureSeg(seg);smoothSeg(seg);}
     }
     // 6) per-track geometry: dimensions, side of barrier, road constraints, heading
     const segments=[];
+    const ring=ringOf(profile,path);
     for(const seg of segs){
       const prior=PRIORS[seg.cls];
       const good=seg.rows.filter(r=>r.d[2]>=.5&&!r.m.trunc);
@@ -456,13 +641,24 @@
       // its whole path, not its median, and is never pinned to a lane.
       const lats=seg.track.map(r=>r.lateral).sort((a,b)=>a-b),p05=lats[Math.floor(lats.length*.05)],p95=lats[Math.floor(lats.length*.95)];
       const atJunction=!B&&seg.track.filter(r=>opening(profile,r.station,r.lateral<0?'left':'right',path.origin)).length>=seg.track.length*.3;
-      const sweeping=!B&&seg.track.length>=10&&((p95-p05>4&&p95>layout.left+1&&p05<layout.right-1)||(atJunction&&p95-p05>2.5));
-      if(B&&latMed>(B.inner+B.outer)/2&&family(seg.cls)!=='vehicle')zone='bike';
-      else if(!sweeping&&(latMed<layout.left-2.2||(!B&&latMed>layout.right+2.2)))zone='off';
+      const onRing=!!ring&&seg.track.filter(r=>Math.hypot(r.station-ring.s,r.lateral-ring.l)<ring.Ro+.5).length>=seg.track.length*.5;
+      const sweeping=onRing||!B&&seg.track.length>=10&&((p95-p05>4&&p95>layout.left+1&&p05<layout.right-1)||(atJunction&&p95-p05>2.5));
+      seg.onRing=onRing;seg.atJunction=atJunction;
+      // Beyond the barrier: two-wheelers ride the motorbike lane; a vehicle
+      // there (cargo tricycle, small truck) is in that lane or further out.
+      if(B&&latMed>(B.inner+B.outer)/2&&(family(seg.cls)!=='vehicle'||latMed>B.outer+.4)){
+        const outer=layout.bikeLane?layout.bikeLane.outer:B.outer+3.5;
+        zone=family(seg.cls)==='vehicle'&&latMed>outer+.3?'off':'bike';
+      }
+      else if(!sweeping&&!atJunction&&(latMed<layout.left-(family(seg.cls)==='two-wheel'?1.2:2.2)||(!B&&latMed>layout.right+2.2)))zone='off';
       let lo,hi;
       if(sweeping){}
       else if(zone==='bike'){lo=B.outer+dims[0]/2+.15;hi=(layout.bikeLane?layout.bikeLane.outer:B.outer+3.5)-dims[0]/2-.1;}
-      else if(zone==='road'){lo=layout.left+dims[0]/2+.1;hi=(B?B.inner:layout.right+.8)-dims[0]/2-.1;}
+      else if(zone==='road'){
+        lo=layout.left+dims[0]/2+.1;hi=(B?B.inner:layout.right+.8)-dims[0]/2-.1;
+        // At a side-road opening the object may stand in the side road.
+        if(atJunction){if(latMed<0)lo=-Infinity;else hi=Infinity;}
+      }
       if(zone==='bike'&&B.height>.5){seg.occluded=true;measureSeg(seg);}
       if(lo!==undefined&&lo<hi){
         // Constrain along the camera ray: the object keeps projecting onto its
@@ -478,6 +674,14 @@
         }
         smoothSeg(seg);
       }
+      // Divided carriageway: nothing in it drives backwards. Ranging noise on a
+      // parked or queued car must not turn into "oncoming" motion: project the
+      // station onto the closest non-decreasing sequence (weighted isotonic
+      // regression; near, accurate boxes weigh most), then re-smooth.
+      if(layout.noReverse&&zone!=='off'&&!sweeping){
+        const w=seg.rows.map(r=>1/(r.sS*r.sS)),st=isotonic(seg.rows.map(r=>r.station),w);
+        seg.rows.forEach((r,i)=>r.station=st[i]);smoothSeg(seg);
+      }
       const rows=seg.track;
       // Hard limits: Hanoi cars often park half on the curb, so a road-zone
       // vehicle may overhang an unbarriered road edge by 40% of its width
@@ -486,7 +690,23 @@
         const over=zone==='road'?dims[0]*.4:0,lo2=lo-over,hi2=B?hi:hi+over;
         for(const r of rows)r.lateral=clamp(r.lateral,lo2,hi2);
       }
-      segments.push({key:`${seg.id}:${segments.length}`,id:seg.id,cls:seg.cls,dimensions:dims,zone,
+      if(ring&&onRing)for(const r of rows){
+        // Ring traffic stays out of the island.
+        const ds=r.station-ring.s,dl=r.lateral-ring.l,rr=Math.hypot(ds,dl),min=ring.Ri+dims[0]/2+.4;
+        if(rr<min&&rr>1e-3){r.station=ring.s+ds*min/rr;r.lateral=ring.l+dl*min/rr;}
+      }
+      const st=stationaryTest(seg,stations,fps,options.reviews,options.videoId);
+      if(st){
+        seg.stationary=st.kind;seg.perpendicular=!!st.perp;
+        const meas=new Map(seg.rows.filter(q=>q.m).map(q=>[q.fi,q.m]));
+        for(const r of rows){
+          r.station=st.station;r.v=0;r.a=0;
+          if(st.kind==='full'){r.lateral=st.lateral;r.vl=0;}
+          // Along-road stationary: the range is fixed, the box keeps its ray.
+          else if(!st.perp){const m=meas.get(r.fi);if(m){const z=st.station-stations[clamp(r.fi,0,N-1)]-CAM_FWD-(m.Zc-m.Z);if(z>1)r.lateral=m.X/m.Z*z;}}
+        }
+      }
+      segments.push({key:`${seg.id}:${segments.length}`,id:seg.id,cls:seg.cls,dimensions:dims,zone,stationary:seg.stationary,perpendicular:seg.perpendicular||undefined,onRing:seg.onRing||undefined,
         reclassified:seg.reclassified,joined:seg.joined,conf:+seg.conf.toFixed(3),
         samples:rows.map(r=>({...r,m:undefined})),_rows:seg.rows,_seg:seg});
     }
@@ -497,6 +717,9 @@
       let lastD=seg._rows[0].d,lastM=seg._rows[0].m;
       for(const r of rows){const m=dmap.get(r.fi);if(m){lastD=m.d;lastM=m.m;r.measured=1;}r.d=lastD;r.sideWeight=lastM.side;r.edge=lastM.edge;}
       const sideMed=median(rows.map(r=>r.sideWeight));
+      // A car queued in the ego's own corridor goes round the ring with the
+      // ego: it keeps the ego's frame, only crossing ring traffic turns.
+      const ringFollower=ring&&seg.onRing&&median(rows.map(r=>Math.abs(r.lateral-layout.laneCenter)))<2.6&&median(rows.map(r=>r.v))>.3&&median(rows.map(r=>Math.abs(r.vl)))<1;
       for(let i=0;i<rows.length;i++){
         const r=rows[i],rp=roadAt(path,r.station);r.roadYaw=rp.yaw;
         const speed=Math.hypot(r.v,r.vl);
@@ -504,17 +727,27 @@
         const lateralDominant=Math.abs(r.vl)>.8&&Math.abs(r.vl)>Math.abs(r.v)*1.1;
         // Crossing: side silhouette in the image and lateral motion agree.
         let cross=0;
+        if(seg.stationary==='full'&&!seg.perpendicular){r.yaw=rp.yaw;r.crossingConfidence=0;continue;}
+        if(ring&&seg.onRing&&!ringFollower){
+          // Counter-clockwise circulation (right-hand traffic), tangent to the
+          // circle through the vehicle: no "oncoming" traffic on a ring.
+          const ds=r.station-ring.s,dl=r.lateral-ring.l,rr=Math.hypot(ds,dl);
+          if(rr<ring.Ro+4){r.yaw=rp.yaw+Math.atan2(ds,dl);r.crossingConfidence=0;continue;}
+        }
         if(!noCross&&seg.zone!=='bike'){
           if(side>.6&&(lateralDominant||sideMed>.75))cross=side;
           else if(side>.3&&lateralDominant)cross=side*.65;
         }
         const dir=Math.abs(r.vl)>.3?Math.sign(r.vl):(Math.sign((r.d[3]+r.d[5])-1)||1);
         let yaw=rp.yaw;
-        if(cross>0)yaw=rp.yaw+(dir>0?-Math.PI/2:Math.PI/2)*cross;
+        // A walker faces where they walk (crossing the street = sideways).
+        if(seg.cls===0&&speed>.4)yaw=rp.yaw+Math.atan2(-r.vl,r.v);
+        else if(cross>0)yaw=rp.yaw+(dir>0?-Math.PI/2:Math.PI/2)*cross;
         else if(speed>1.5){
           // Heading follows the velocity; vehicles do not slide sideways.
           const slip=clamp(Math.atan2(-r.vl,Math.max(Math.abs(r.v),3)),-.3,.3);
-          yaw=(r.v<-1.5&&!noCross&&seg.zone!=='bike'?rp.yaw+Math.PI:rp.yaw)+slip*clamp((speed-1.5)/2,0,1);
+          const reverse=r.v<-1.5&&!noCross&&seg.zone!=='bike'&&!(layout.noReverse&&seg.zone==='road');
+          yaw=(reverse?rp.yaw+Math.PI:rp.yaw)+slip*clamp((speed-1.5)/2,0,1);
         }
         r.yaw=yaw;r.crossingConfidence=cross;
       }
@@ -537,11 +770,15 @@
       if(round===2){trimSynthetic(segments,stations,fps);break;} // final: nothing may undo it
       const sd=[.12,.07][round];
       for(const seg of segments){
-        const R=seg.samples;if(R.length<3)continue;
-        const st=R.map(r=>r.station),la=R.map(r=>r.lateral);
+        const R=seg.samples;if(R.length<3||seg.stationary==='full')continue;
+        let st=R.map(r=>r.station);const la=R.map(r=>r.lateral);
+        // Separation pushes must not reintroduce reversing on a divided road.
+        const forwardOnly=layout.noReverse&&seg.zone==='road'&&seg.cls!==0&&!seg.onRing&&!seg.perpendicular&&!R.some(r=>(r.crossingConfidence||0)>.55);
+        if(forwardOnly)st=isotonic(st,st.map(()=>1));
         const S=rtsSmooth(st,st.map(()=>sd),1/fps,Q_LON[seg.cls]*.6,3,{x:[st[0],R[0].v||0,0],P:[[.02,0,0],[0,4,0],[0,0,4]]});
         const Lp=rtsSmooth(la,la.map(()=>sd/2),1/fps,Q_LAT[seg.cls],2,{x:[la[0],R[0].vl||0],P:[[.01,0],[0,1]]});
-        R.forEach((r,i)=>{r.station=S[i].p;r.v=S[i].v;r.lateral=Lp[i].p;r.vl=Lp[i].v;});
+        if(forwardOnly)for(let i=1;i<S.length;i++){S[i].p=Math.max(S[i].p,S[i-1].p);S[i].v=Math.max(0,S[i].v);}
+        R.forEach((r,i)=>{if(seg.stationary!=='along'){r.station=S[i].p;r.v=S[i].v;}r.lateral=Lp[i].p;r.vl=Lp[i].v;});
       }
     }
     for(const seg of segments){
@@ -560,7 +797,7 @@
     }
     const byFrame=Array.from({length:N},()=>[]);
     for(const seg of segments)for(let i=Math.max(0,seg.samples[0].fi);i<=Math.min(N-1,seg.samples.at(-1).fi);i++)byFrame[i].push(seg);
-    const scene={version:3,fps,segments,byFrame,world,path,stations,egoSpeed,calibration:cal,roadProfile:profile,layout,reviews:appliedReviews};
+    const scene={version:3,fps,segments,byFrame,world:sceneWorld,path,stations,egoSpeed,calibration:cal,roadProfile:profile,layout,reviews:appliedReviews,odometry};
     stabilizeVisibility(scene);
     return scene;
   }
@@ -572,7 +809,9 @@
     const PRE=Math.round(fps*2.0),POST=Math.round(fps*1.5),FADE=Math.round(fps*.5);
     const occupied=(fi,station,lateral,dims,self)=>{
       const es=stations[clamp(fi,0,N-1)];
-      if(self.zone==='road'&&Math.abs(station-es)<(dims[2]+EGO_DIM[2])/2+.3&&Math.abs(lateral)<(dims[0]+EGO_DIM[0])/2+.15)return true;
+      // A parked / waiting object does not vanish because the ego comes close:
+      // the separation step gives it a constant clearance instead.
+      if(self.zone==='road'&&!self.stationary&&Math.abs(station-es)<(dims[2]+EGO_DIM[2])/2+.3&&Math.abs(lateral)<(dims[0]+EGO_DIM[0])/2+.15)return true;
       for(const o of segments){
         if(o===self||o.cls===0||o.zone!==self.zone)continue;
         const k=fi-o.samples[0].fi;if(k<0||k>=o.samples.length)continue;
@@ -596,10 +835,12 @@
       const rows=seg.samples,dims=seg.dimensions,cap=MAX_SPEED[seg.cls]??30;
       // Extrapolate with a robust velocity, never reversing on a one-way road.
       const robust=(rs)=>{const v=clamp(median(rs.map(r=>r.v)),noReverse&&seg.zone!=='off'?-.5:-cap,cap),vl=clamp(median(rs.map(r=>r.vl)),-1.5,1.5);return {v,vl};};
-      const f0=robust(rows.slice(0,Math.min(rows.length,Math.round(fps*.8)))),l0=robust(rows.slice(-Math.min(rows.length,Math.round(fps*.8))));
+      let f0=robust(rows.slice(0,Math.min(rows.length,Math.round(fps*.8)))),l0=robust(rows.slice(-Math.min(rows.length,Math.round(fps*.8))));
+      const still=!!seg.stationary;
+      if(still){f0={v:0,vl:seg.stationary==='full'?0:f0.vl};l0={v:0,vl:seg.stationary==='full'?0:l0.vl};}
       const first={...rows[0],...f0},last={...rows.at(-1),...l0};
       const pre=[];
-      const PREs=Math.min(PRE,limitPre.get(seg)??Infinity),POSTs=Math.min(POST,limitPost.get(seg)??Infinity);
+      const PREs=Math.min(still?PRE*4:PRE,limitPre.get(seg)??Infinity),POSTs=Math.min(still?POST*2:POST,limitPost.get(seg)??Infinity);
       for(let k=1;k<=PREs&&first.fi-k>=0;k++){
         const t=k/fps,station=first.station-first.v*t,lateral=first.lateral-first.vl*t*Math.max(0,1-t);
         const depth=station-stations[first.fi-k]-CAM_FWD;
@@ -685,7 +926,22 @@
     const N=stations.length;
     const start=Math.min(...solid.map(s=>s.samples[0].fi)),end=Math.max(...solid.map(s=>s.samples.at(-1).fi));
     const ext=(seg,r)=>{const psi=angleDelta(r.roadYaw??r.yaw,r.yaw),c=Math.abs(Math.cos(psi)),s=Math.abs(Math.sin(psi));const [w,,l]=seg.dimensions;return [l*c+w*s,l*s+w*c];};
-    const uncOf=(r,es)=>{const depth=Math.max(2,r.station-es);return [.4+.07*depth+(r.measured?0:.6),.2+.02*depth+(r.measured?0:.3)];};
+    // A parked / waiting object is pinned: whoever meets it gives way.
+    const uncOf=(seg,r,es)=>{const depth=Math.max(2,r.station-es),u=[.4+.07*depth+(r.measured?0:.6),.2+.02*depth+(r.measured?0:.3)];
+      if(seg.stationary==='full')return [.004,.004];if(seg.stationary==='along')u[0]=.004;return u;};
+    // Before solving: a still object beside the ego's path gets ONE constant
+    // sideways offset that clears the ego for the whole pass (a parked car
+    // must not slide while the ego drives by).
+    for(const seg of solid){
+      if(!seg.stationary||seg.cls===0)continue;
+      let need=0,side=0;
+      for(const r of seg.samples){
+        const es=stations[clamp(r.fi,0,N-1)],e=ext(seg,r);
+        if(Math.abs(r.station-es)>=(e[0]+EGO_DIM[2])/2+.3)continue;
+        const n=(e[1]+EGO_DIM[0])/2+.2-Math.abs(r.lateral);if(n>need){need=n;side=Math.sign(r.lateral)||1;}
+      }
+      if(need>0&&need<2.5)for(const r of seg.samples)r.lateral+=side*need;
+    }
     const gaps=(a,b)=>{const ta=family(a.cls)!=='vehicle',tb=family(b.cls)!=='vehicle';return [ta||tb?.3:.5,ta&&tb?.08:ta||tb?.15:.25];};
     const axis=new Map(); // pair -> 'S' | 'L'
     const smooth=(arr,sigma)=>{const n=arr.length,out=new Float64Array(n),R=Math.ceil(3*sigma*fps);for(let i=0;i<n;i++){let a=0,w=0;for(let j=Math.max(0,i-R);j<=Math.min(n-1,i+R);j++){const k=Math.exp(-.5*((j-i)/(sigma*fps))**2);a+=k*arr[j];w+=k;}out[i]=a/w;}return out;};
@@ -698,7 +954,7 @@
         if(!here.length)continue;
         const es=stations[clamp(fi,0,N-1)];
         const st=here.map(([s,k])=>s.samples[k].station),la=here.map(([s,k])=>s.samples[k].lateral);
-        const ex=here.map(([s,k])=>ext(s,s.samples[k])),un=here.map(([s,k])=>uncOf(s.samples[k],es));
+        const ex=here.map(([s,k])=>ext(s,s.samples[k])),un=here.map(([s,k])=>uncOf(s,s.samples[k],es));
         for(let pass=0;pass<6;pass++){
           let moved=false;
           for(let a=0;a<here.length;a++){
@@ -706,7 +962,7 @@
             if(sa.cls!==0){
               const ps=(ex[a][0]+EGO_DIM[2])/2+.3-Math.abs(st[a]-es),pl=(ex[a][1]+EGO_DIM[0])/2+.15-Math.abs(la[a]);
               if(ps>0&&pl>0){
-                let ax=axis.get(sa);if(!ax){ax=pl<ps*.8?'L':'S';axis.set(sa,ax);}
+                let ax=axis.get(sa);if(!ax){ax=sa.stationary==='along'||pl<ps*.8?'L':'S';axis.set(sa,ax);}
                 if(ax==='L')la[a]+=(Math.sign(la[a])||1)*pl;else st[a]+=(Math.sign(st[a]-es)||1)*ps;
                 moved=true;worst=Math.max(worst,Math.min(ps,pl));
               }
@@ -724,12 +980,29 @@
               if(!info){
                 // Decide axis AND order once per pair from their whole common
                 // time, so pushes never flip direction between frames.
-                const [p,q]=swap?[sb,sa]:[sa,sb];let n=0,mS=0,mL=0;
+                // Axis: the one needing the smaller total push over the whole
+                // episode, in units of each axis' uncertainty (one bad frame
+                // must not send a lead car 8 m back behind a curbside bike).
+                // The push is measured with the order each axis would impose
+                // (a car that is ahead half the time must not be shoved behind).
+                const [p,q]=swap?[sb,sa]:[sa,sb];let n=0,mS=0,mL=0,cS=0,cL=0;
                 const lo=Math.max(p.samples[0].fi,q.samples[0].fi),hi=Math.min(p.samples.at(-1).fi,q.samples.at(-1).fi);
                 for(let f2=lo;f2<=hi;f2+=2){const rp=p.samples[f2-p.samples[0].fi],rq=q.samples[f2-q.samples[0].fi];mS+=rp.station-rq.station;mL+=rp.lateral-rq.lateral;n++;}
                 mS/=n||1;mL/=n||1;
+                const oS0=Math.sign(mS)||1,oL0=Math.sign(mL)||1;
+                for(let f2=lo;f2<=hi;f2+=2){
+                  const rp=p.samples[f2-p.samples[0].fi],rq=q.samples[f2-q.samples[0].fi];
+                  const ep=ext(p,rp),eq=ext(q,rq),es2=stations[clamp(f2,0,N-1)];
+                  const qs=(ep[0]+eq[0])/2+gS-Math.abs(rp.station-rq.station),ql=(ep[1]+eq[1])/2+gL-Math.abs(rp.lateral-rq.lateral);
+                  if(qs>0&&ql>0){
+                    const up=uncOf(p,rp,es2),uq=uncOf(q,rq,es2);
+                    const nS=(ep[0]+eq[0])/2+gS-(rp.station-rq.station)*oS0,nL=(ep[1]+eq[1])/2+gL-(rp.lateral-rq.lateral)*oL0;
+                    cS+=Math.max(0,nS)/(up[0]+uq[0]);cL+=Math.max(0,nL)/(up[1]+uq[1]);
+                  }
+                }
                 const sameLane=Math.abs(mL)<(ex[a][1]+ex[b][1])/4;
-                info={ax:sameLane?'S':(pl<ps*1.5?'L':'S'),oS:Math.sign(mS)||1,oL:Math.sign(mL)||1};
+                const pin=(p.stationary==='along'&&p.perpendicular)||(q.stationary==='along'&&q.perpendicular);
+                info={ax:pin?'L':sameLane?'S':(cL<=cS?'L':'S'),oS:oS0,oL:oL0};
                 axis.set(key,info);
               }
               const sgn=swap?-1:1;
@@ -739,7 +1012,11 @@
                 if(push>0){const wa=ua[1]/(ua[1]+ub[1]);la[a]+=order*push*wa;la[b]-=order*push*(1-wa);}
               } else {
                 const order=info.oS*sgn,need=(ex[a][0]+ex[b][0])/2+gS,cur=(st[a]-st[b])*order,push=need-cur;
-                if(push>0){const wa=ua[0]/(ua[0]+ub[0]);st[a]+=order*push*wa;st[b]-=order*push*(1-wa);}
+                if(cur<0&&pl<ps){
+                  // Momentarily in the other order (overtaking): clear sideways
+                  // here instead of throwing one of them a car length back.
+                  const o2=Math.sign(la[a]-la[b])||1,wa=ua[1]/(ua[1]+ub[1]);la[a]+=o2*pl*wa;la[b]-=o2*pl*(1-wa);
+                } else if(push>0){const wa=ua[0]/(ua[0]+ub[0]);st[a]+=order*push*wa;st[b]-=order*push*(1-wa);}
               }
             }
           }
@@ -830,6 +1107,7 @@
       projection:'road-frenet-rts-v3',road_profile:scene.roadProfile||null,reviews:scene.reviews||[],
       road:scene.path.nodes.map(n=>[+n[0].toFixed(3),+n[1].toFixed(3)]),road_origin:scene.path.origin||0,
       ego:{station:scene.stations.map(v=>+v.toFixed(3)),speed:(scene.egoSpeed||[]).map(v=>+v.toFixed(2))},
+      odometry:scene.odometry||null,
       segments:segs};
   }
   function hydrate(labels, world) {
@@ -846,8 +1124,13 @@
       for(let i=Math.max(0,seg.samples[0].fi);i<=Math.min(labels.frame_count-1,seg.samples.at(-1).fi);i++)byFrame[i].push(seg);
     }
     const stations=labels.ego?.station||normalized.poses.map(p=>roadStation(path,p[0],p[1]));
+    let sceneWorld=normalized;
+    if(labels.odometry?.map&&labels.road&&!normalized.reframed){
+      const old=smoothRoad((normalized.road||[]).length>1?normalized.road:normalized.poses.map(p=>[p[0],p[1]]));
+      sceneWorld=reframeWorld(normalized,old,labels.odometry.map,path,stations,labels.ego?.speed);
+    }
     return {version:labels.schema_version||2,fps:labels.fps,segments:labels.segments,byFrame,roadProfile:labels.road_profile,layout:roadLayout(labels.road_profile),
-      world:normalized,path,stations,egoSpeed:labels.ego?.speed||null,camera:labels.camera};
+      world:sceneWorld,path,stations,egoSpeed:labels.ego?.speed||null,camera:labels.camera,odometry:labels.odometry||null};
   }
 
   /* ------------------------------------------------------------ visibility */
@@ -865,17 +1148,26 @@
   // barrier). Hysteresis on the smoothed lateral offset; once shown, an actor
   // stays until it clearly leaves the zone or its track ends.
   function stabilizeVisibility(scene) {
-    const fps=scene.fps,layout=scene.layout||roadLayout(scene.roadProfile),Z=layout.focus;
+    const fps=scene.fps,layout=scene.layout||roadLayout(scene.roadProfile),Z=layout.focus,ring=ringOf(scene.roadProfile,scene.path);
     for(const seg of scene.segments) {
       const rows=seg.samples;
       let inside=false;
+      // Roundabout: traffic circulating on the half of the ring the ego is
+      // about to join (in front of it, from the left) is part of its task.
+      const onRingAhead=r=>{if(!ring||!seg.onRing)return false;const ds=r.station-ring.s,dl=r.lateral-ring.l,d=Math.hypot(ds,dl),depth=r.station-scene.stations[clamp(r.fi,0,scene.stations.length-1)];
+        return d>ring.Ri-.5&&d<ring.Ro+3&&depth>0&&depth<40&&dl>-ring.Ri*.3;};
+      const [w0,,l0]=seg.dimensions||[1.8,1.5,4.5];
       const flags=rows.map(r=>{
-        const lat=r.lateral,depth=r.depth??(r.station-scene.stations[clamp(r.fi,0,scene.stations.length-1)]-CAM_FWD);
+        // Lateral interval covered by the footprint (a car standing across
+        // the road reaches into the lane with its nose).
+        const psi=Number.isFinite(r.yaw)&&Number.isFinite(r.roadYaw)?angleDelta(r.roadYaw,r.yaw):0,hx=(Math.abs(Math.sin(psi))*l0+Math.abs(Math.cos(psi))*w0)/2;
+        const lat=Number.isFinite(r.lateral)?(r.lateral+hx<Z.inn[0]?r.lateral+hx:r.lateral-hx>Z.inn[1]?r.lateral-hx:clamp(layout.laneCenter,r.lateral-hx,r.lateral+hx)):r.lateral,depth=r.depth??(r.station-scene.stations[clamp(r.fi,0,scene.stations.length-1)]-CAM_FWD);
         const ahead=depth>-7&&depth<60,latV=r.vl??r.lateralVelocity??0;
         const crossing=(r.crossingConfidence||0)>.55;
         const entering=crossing&&depth<45&&((lat<=Z.inn[0]&&lat>Z.inn[0]-12&&latV>.3)||(lat>=Z.inn[1]&&lat<Z.inn[1]+8&&latV<-.3));
         const conflict=depth<30&&depth>0&&Math.abs(lat-layout.laneCenter)<8&&(crossing||r.d?.[14]||r.d?.[8]>0);
-        if(seg.zone==='off'||!ahead||!Number.isFinite(lat))inside=false;
+        if(seg.zone!=='off'&&onRingAhead(r))inside=true;
+        else if(seg.zone==='off'||!ahead||!Number.isFinite(lat))inside=false;
         else if(inside)inside=entering||conflict||(lat>Z.out[0]&&lat<Z.out[1]);
         else inside=entering||conflict||(lat>Z.inn[0]&&lat<Z.inn[1]);
         return inside;
@@ -922,7 +1214,7 @@
   }
   function junctionGeometry(path,profile) {
     const layout=roadLayout(profile),result=[];
-    for(const j of profile?.junctions||[])for(const side of j.sides) {
+    for(const j of profile?.junctions||[])if(!j.roundabout)for(const side of j.sides) {
       const sign=side==='left'?-1:1,edge=side==='left'?layout.left:layout.right;
       const point=(u,offset)=>{const p=roadAt(path,j.station_m+(path.origin||0)+u);return [p.x-Math.cos(p.yaw)*offset,p.z+Math.sin(p.yaw)*offset];};
       const boundaries=[];
@@ -954,6 +1246,6 @@
     }
     return lines;
   }
-  return {build,sample,at,egoAt,normalizeWorld,PRIORS,EGO_DIM,CAM_FWD,angleDelta,serialize,hydrate,relevant,applyReviews,roadLayout,roadPath,smoothRoad,roadAt,roadStation,frenetToWorld,
+  return {build,sample,at,egoAt,reframeWorld,roadFrenet,normalizeWorld,PRIORS,EGO_DIM,CAM_FWD,angleDelta,serialize,hydrate,relevant,applyReviews,roadLayout,roadPath,smoothRoad,roadAt,roadStation,frenetToWorld,
     ribbon,opening,junctionGeometry,roadLines,calibrateCamera,measure,rtsSmooth};
 });

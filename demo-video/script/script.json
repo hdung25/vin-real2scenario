@@ -1,0 +1,86 @@
+{
+ "title": "Vin-Real2Scenario — Video giới thiệu",
+ "voice": "vi-VN-NamMinhNeural",
+ "rate": "+2%",
+ "scenes": [
+  {
+   "id": "s01_hook",
+   "visual": "Chữ động: hàng nghìn km → hàng trăm giờ quay → cầu may. Đồng hồ km chạy, cuộn phim.",
+   "sub": "Muốn có một tình huống tạt đầu nguy hiểm để kiểm thử xe tự lái? Bạn phải lái hàng nghìn cây số, quay hàng trăm giờ video, và cầu may gặp đúng khoảnh khắc ấy.",
+   "tts": "Muốn có một tình huống tạt đầu nguy hiểm, để kiểm thử xe tự lái? Bạn phải lái hàng nghìn cây số. Quay hàng trăm giờ video. Và cầu may, gặp đúng khoảnh khắc ấy."
+  },
+  {
+   "id": "s02_brand",
+   "visual": "Logo VinFast + VIN REAL2SCENARIO hiện ra, khung trình duyệt nghiêng 3D bay vào.",
+   "sub": "Chúng tôi chọn cách khác. Đây là Vin-Real2Scenario: biến video hành trình thật, và cả một câu mô tả, thành kịch bản mô phỏng chuẩn OpenSCENARIO.",
+   "tts": "Chúng tôi chọn cách khác. Đây là Vin Riu tu Xi na ri ô. Biến video hành trình thật, và cả một câu mô tả, thành kịch bản mô phỏng chuẩn Ô pần Xi na ri ô."
+  },
+  {
+   "id": "s03_pipeline",
+   "visual": "Sơ đồ 6 bước nối nhau: Camera → YOLO11 + ByteTrack → 3D → OpenSCENARIO → LLM → esmini.",
+   "sub": "Chỉ từ một camera, hệ thống nhận diện, bám vết, dựng lại cảnh 3D, xuất kịch bản, để AI đạo diễn tình huống nguy hiểm, rồi kiểm chứng tự động bằng esmini.",
+   "tts": "Chỉ từ một camera, hệ thống nhận diện, bám vết, dựng lại cảnh ba đê, xuất kịch bản, để ây ai đạo diễn tình huống nguy hiểm, rồi kiểm chứng tự động bằng ét mi ni."
+  },
+  {
+   "id": "s04_perception",
+   "visual": "Quay trang Nhãn 2D · QA: hộp nhận diện, khoảng cách, telemetry. Thẻ số: mAP 73,6% · 7 lớp.",
+   "sub": "Đầu tiên là nhận diện. YOLO11 được tinh chỉnh cho giao thông Việt Nam, đạt mAP 73,6%; ByteTrack giữ ID ổn định, kèm khoảng cách, tốc độ và dòng sự kiện.",
+   "tts": "Đầu tiên là nhận diện. Yô lô mười một được tinh chỉnh cho giao thông Việt Nam, đạt em ây pi bảy mươi ba phẩy sáu phần trăm. Bai Trắc giữ ai đi ổn định, kèm khoảng cách, tốc độ, và dòng sự kiện."
+  },
+  {
+   "id": "s05_sim3d",
+   "visual": "Quay trang Mô phỏng: 3D đồng bộ với video, đổi 4 góc camera.",
+   "sub": "Tiếp theo, cảnh được dựng lại thành mô phỏng 3D, đồng bộ với video gốc, mượt 60 khung hình mỗi giây. Tốc độ xe được hiệu chỉnh từ chính các xe xung quanh: xe đỗ đứng yên, vòng xuyến đúng chiều, không chồng lấn.",
+   "tts": "Tiếp theo, cảnh được dựng lại thành mô phỏng ba đê, đồng bộ với video gốc, mượt sáu mươi khung hình mỗi giây. Tốc độ xe được hiệu chỉnh từ chính các xe xung quanh. Xe đỗ thì đứng yên, vòng xuyến đi đúng chiều, và không có xe nào chồng lấn."
+  },
+  {
+   "id": "s06_real2osc",
+   "visual": "Quay trang Kịch bản & LLM, rồi thẻ số đếm: ADE 21,5 → 1,8 cm; hợp lệ 39% → 85%.",
+   "sub": "Cảnh thật được xuất thành OpenSCENARIO 1.2 và OpenDRIVE. Sai số phát lại giảm từ 21,5 cm xuống 1,8 cm; tỉ lệ kịch bản hợp lệ tăng từ 39% lên 85%.",
+   "tts": "Cảnh thật được xuất thành Ô pần Xi na ri ô một chấm hai, và Ô pần Đrai. Sai số phát lại giảm từ hai mươi mốt phẩy năm, xuống chỉ một phẩy tám xăng ti mét. Tỉ lệ kịch bản hợp lệ, tăng từ ba mươi chín, lên tám mươi lăm phần trăm."
+  },
+  {
+   "id": "s07_llm",
+   "visual": "Quay tab Đạo diễn LLM: thang An toàn / Nguy hiểm nhẹ / Suýt va chạm. Thẻ: 11 → 55 tình huống suýt va chạm; 'LLM không viết XML'.",
+   "sub": "Điểm đặc biệt: Gemini đóng vai đạo diễn. Nó chọn vật thể nguy hiểm nhất, rồi sinh thang tình huống đến suýt va chạm — từ 11 lên 55 tình huống hợp lệ. LLM không tự viết XML: mọi tệp đều do code sinh và kiểm định.",
+   "tts": "Điểm đặc biệt: Giem mi nai đóng vai đạo diễn. Nó chọn vật thể nguy hiểm nhất, rồi sinh thang tình huống, đến mức suýt va chạm. Từ mười một, lên năm mươi lăm tình huống hợp lệ. Mô hình ngôn ngữ không tự viết ích em eo. Mọi tệp đều do mã nguồn sinh ra, và được kiểm định."
+  },
+  {
+   "id": "s08_text2scn",
+   "visual": "HERO: gõ câu tiếng Việt vào ô mô tả, bấm Tạo kịch bản, cảnh 3D xuất hiện.",
+   "sub": "Và đây là sáng tạo lớn nhất: tạo kịch bản chỉ bằng văn bản. Gõ một câu tiếng Việt — hai xe máy tạt đầu từ làn phải — cảnh 3D xuất hiện ngay, kèm điểm an toàn, TTC và khoảng cách gần nhất.",
+   "tts": "Và đây là sáng tạo lớn nhất của chúng tôi: tạo kịch bản chỉ bằng văn bản. Gõ một câu tiếng Việt, hai xe máy tạt đầu từ làn phải. Cảnh ba đê xuất hiện ngay, kèm điểm an toàn, thời gian va chạm, và khoảng cách gần nhất."
+  },
+  {
+   "id": "s09_export",
+   "visual": "Chọn preset khác, xuất .xosc/.xodr, Kiểm định esmini. Chữ lớn: Không cần đi quay. Không cần may rủi.",
+   "sub": "Xuất ngay .xosc, .xodr và kiểm định trong esmini. Không cần đi quay, không cần may rủi — tình huống hiếm nào cũng tạo được trong vài giây.",
+   "tts": "Xuất ngay tệp kịch bản và bản đồ đường, rồi kiểm định trong ét mi ni. Không cần đi quay. Không cần may rủi. Tình huống hiếm nào, cũng tạo được trong vài giây."
+  },
+  {
+   "id": "s10_osc3d",
+   "visual": "Quay trang Xem .xosc 3D: bấm các kịch bản đã sinh, xem 3D trên trình duyệt.",
+   "sub": "Mọi kịch bản đều xem được 3D ngay trên trình duyệt, không cần cài phần mềm.",
+   "tts": "Mọi kịch bản đều xem được ba đê ngay trên trình duyệt, không cần cài phần mềm."
+  },
+  {
+   "id": "s11_limits",
+   "visual": "Thẻ hạn chế: GPU laptop 4 GB · Camera đơn · Nhãn teacher. Mũi tên 'phần cứng mạnh hơn → chính xác hơn'.",
+   "sub": "Tất nhiên vẫn còn giới hạn. Toàn bộ được huấn luyện trên một laptop: RTX 3050 chỉ 4 GB VRAM, Core i7-12700H, 16 GB RAM, với một camera duy nhất. Phần cứng mạnh hơn, cùng LiDAR hay radar, sẽ cho độ chính xác cao hơn nữa.",
+   "tts": "Tất nhiên, vẫn còn giới hạn. Toàn bộ được huấn luyện trên một chiếc laptop: a rờ ti ích ba không năm không, chỉ bốn gi ga bai bộ nhớ đồ hoạ, Co ai bảy, mười sáu gi ga bai RAM, với một camera duy nhất. Có phần cứng mạnh hơn, cùng lai đa hay ra đa, độ chính xác sẽ còn cao hơn nữa."
+  },
+  {
+   "id": "s12_solutions",
+   "visual": "Mỗi hạn chế lật sang lời giải: pseudo-LiDAR + hình học mặt đường; cổng QA nhãn; vòng kín CARLA/Autoware.",
+   "sub": "Nhưng chúng tôi đã có cách xử lý: hình học mặt đường và pseudo-LiDAR thay cảm biến chiều sâu; tự hiệu chỉnh tốc độ từ các xe xung quanh; cổng kiểm duyệt nhãn; và lộ trình vòng kín với CARLA, Autoware.",
+   "tts": "Nhưng chúng tôi đã có cách xử lý. Hình học mặt đường, và lai đa giả lập, thay cho cảm biến chiều sâu. Tự hiệu chỉnh tốc độ, từ chính các xe xung quanh. Cổng kiểm duyệt chất lượng nhãn. Và lộ trình nối vòng kín, với Các la và Ô tô que."
+  },
+  {
+   "id": "s13_outro",
+   "visual": "Logo + URL + đội A-013 SUNDAYs.",
+   "sub": "Vin-Real2Scenario — từ cảnh thật, đến mọi kịch bản. Trải nghiệm ngay tại vin-real2scenario.vercel.app",
+   "tts": "Vin Riu tu Xi na ri ô. Từ cảnh thật, đến mọi kịch bản. Trải nghiệm ngay hôm nay."
+  }
+ ],
+ "voice_en": "en-US-AvaNeural"
+}

@@ -411,6 +411,8 @@
     W3.meta = meta;
     W3.frames = frames;
     W3.motion = worldData && labels ? VinMotion.hydrate(labels,W3.data) : null;
+    // Odometry-corrected labels carry the scene re-anchored to the new path.
+    if (W3.motion && W3.motion.world) W3.data = W3.motion.world;
     if (!W3.ready || !W3.data) return;
     clearWorld();
     if(!W3.motion)return;
@@ -509,6 +511,30 @@
       const centerGeo=new THREE.BufferGeometry().setFromPoints(junction.centerline.map(([x,z])=>new THREE.Vector3(x,.035,z)));
       const center=new THREE.Line(centerGeo,new THREE.LineDashedMaterial({color:0xe7e9ee,dashSize:2,gapSize:2}));center.computeLineDistances();g.add(center);
     }
+    // Roundabout: ring carriageway, grass island with a yellow/black curb and
+    // the tower landmark seen in the video. Traffic circulates counter-clockwise.
+    const ra = profile?.roundabout;
+    if (ra && Array.isArray(ra.center)) {
+      const Ri = ra.island_radius_m ?? 12, Ro = Ri + (ra.ring_width_m ?? 8);
+      const [cx, cz] = ra.center;
+      const flat = (geo, mat, y) => { geo.rotateX(-Math.PI / 2); const m = new THREE.Mesh(geo, mat); m.position.set(cx, y, cz); g.add(m); return m; };
+      flat(new THREE.RingGeometry(Ri, Ro, 96), asphalt, .004);
+      flat(new THREE.RingGeometry(Ro - .06, Ro + .06, 96), white, .046);
+      flat(new THREE.CircleGeometry(Ri, 96), new THREE.MeshStandardMaterial({ color: 0x7cb342, roughness: .95 }), .05);
+      const curbY = new THREE.MeshBasicMaterial({ color: 0xf2c230, side: THREE.DoubleSide }), curbK = new THREE.MeshBasicMaterial({ color: 0x2b2f36, side: THREE.DoubleSide });
+      const SEG = 48;
+      for (let i = 0; i < SEG; i++) flat(new THREE.RingGeometry(Ri - .02, Ri + .32, 4, 1, i / SEG * Math.PI * 2, Math.PI * 2 / SEG), i % 2 ? curbK : curbY, .07);
+      // Tower: white column with a round display drum on top, red pavilion below.
+      const tower = new THREE.Group();
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: .6 });
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(.45, .55, 10, 24), whiteMat); pole.position.y = 5; tower.add(pole);
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 2.2, 48), new THREE.MeshStandardMaterial({ color: 0x4a4f57, roughness: .5, metalness: .2 })); drum.position.y = 11; tower.add(drum);
+      const red = new THREE.MeshStandardMaterial({ color: 0xd6333a, roughness: .7 });
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.2, 1.6, 8), red); roof.position.y = 3.4; tower.add(roof);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.4, 2.6, 8), red); base.position.y = 1.3; tower.add(base);
+      tower.position.set(cx, 0, cz); tower.name = 'roundabout:tower'; g.add(tower);
+      W3.roundabout = { center: [cx, cz], Ri, Ro };
+    } else W3.roundabout = null;
     W3.roadGroup = g;
     W3.worldGroup.add(g);
   }

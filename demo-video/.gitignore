@@ -1,0 +1,8 @@
+node_modules/
+out/
+.frames/
+public/footage/
+.voice/
+public/clips/
+public/audio/
+public/sfx/

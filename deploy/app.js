@@ -270,8 +270,10 @@ async function loadVideo(id) {
   S.sceneLabels = resolvedLabels;
   $("#roadPositionLabel").textContent=resolvedLabels?.road_profile?.label || 'Hành lang tham chiếu (tự động)';
   S.labelMotion = world3d && S.sceneLabels ? VinMotion.hydrate(S.sceneLabels,world3d) : null;
+  // Ego speed / trajectory corrected by the labels' odometry (HUD, mini map).
+  if (S.labelMotion?.world?.reframed) S.world3d = S.labelMotion.world;
   if (S.labelMotion) harmonizeFrames(frames, S.labelMotion);
-  precomputeSeries(frames, world3d);
+  precomputeSeries(frames, S.world3d);
 
   video.src = `/media/${id}/video.mp4`;
   video.playbackRate = +$("#rate").value;
@@ -290,7 +292,7 @@ async function loadVideo(id) {
   if (window.World3D) {
     World3D.init($("#w3Stage"), $("#w3Labels"));
     if (world3d && S.sceneLabels) {
-      World3D.loadWorld(world3d, meta, frames, S.sceneLabels);
+      World3D.loadWorld(S.world3d, meta, frames, S.sceneLabels);
     } else {
       const lc = $("#w3Labels");
       if (lc) lc.getContext("2d").clearRect(0, 0, lc.width, lc.height);

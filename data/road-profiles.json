@@ -11,17 +11,19 @@
       "basis": "Video shows the median/curb immediately to ego's left; other same-direction lanes are on the right.",
       "junctions": [
         {
-          "id": "left-junction-19s",
-          "station_m": 151,
+          "id": "left-junction-21s",
+          "station_m": 155,
           "sides": [
             "left"
           ],
-          "width_m": 7,
+          "width_m": 8,
           "length_m": 24,
-          "review_frame": 575,
-          "estimated": true
+          "review_frame": 630,
+          "estimated": true,
+          "evidence": "Waiting white SUV (#273) stands in the side-road mouth; its nearest boxes (20-21 s, 9-12 m) put it at station 155 m."
         }
-      ]
+      ],
+      "divided": true
     },
     "hanoi_city": {
       "lane_count": 4,
@@ -29,21 +31,18 @@
       "lane_width_m": 3.5,
       "left_clearance_m": 1.75,
       "label": "Làn giữa · hành lang tham chiếu",
-      "basis": "Reprojection review (t=2 s, 50 s): the left curb is ~5.3 m left of the camera and the lead car drives in a lane to the ego's left, so ego is the second lane; parked cars and a fourth lane lie 6-8 m right. Junction topology remains approximate.",
-      "junctions": [
-        {
-          "id": "crossing-16s",
-          "station_m": 58,
-          "sides": [
-            "left",
-            "right"
-          ],
-          "width_m": 9,
-          "length_m": 20,
-          "review_frame": 491,
-          "estimated": true
-        }
-      ]
+      "basis": "Reprojection review (t=2 s, 50 s): the left curb is ~5.3 m left of the camera and the lead car drives in a lane to the ego's left, so ego is the second lane; parked cars and a fourth lane lie 6-8 m right. A roundabout replaces the former crossing estimate; the ego hugs the island and goes straight.",
+      "junctions": [],
+      "divided": true,
+      "roundabout": {
+        "id": "vong-xuyen",
+        "time_s": 25.5,
+        "island_radius_m": 13,
+        "ring_width_m": 9,
+        "evidence": "Source frames 20-31 s: round island with the screen tower and red pavilion. At 20 s its curb is ~7 m ahead-left behind the zebra crossing; at 24-28 s the yellow-black curb runs ~3-4 m to the ego's left (the ego hugs the island on the inner ring lane); at 31 s the ego has left the ring and goes straight on. Right-hand traffic circulates counter-clockwise. Radius from the curb curvature, approximate.",
+        "estimated": true,
+        "lateral_m": -16.5
+      }
     },
     "ring_road": {
       "lane_count": 3,

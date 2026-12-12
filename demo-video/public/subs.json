@@ -1,0 +1,425 @@
+{
+ "s01_hook": {
+  "duration": 9.75,
+  "heard": "Muốn có mục tình huống tạc đầu nguy hiểm để kiểm thử xe tự lái, bạn phải lái hàng nghìn cây số, quay hàng trăm giờ video và cầu may gặp đúng khoảnh khắc ấy.",
+  "chunks": [
+   {
+    "text": "Muốn có một tình huống tạt đầu nguy hiểm để kiểm thử xe tự lái?",
+    "start": 0.0,
+    "end": 3.52
+   },
+   {
+    "text": "Bạn phải lái hàng nghìn cây số,",
+    "start": 3.52,
+    "end": 5.32
+   },
+   {
+    "text": "quay hàng trăm giờ video,",
+    "start": 5.32,
+    "end": 7.03
+   },
+   {
+    "text": "và cầu may gặp đúng khoảnh khắc ấy.",
+    "start": 7.03,
+    "end": 9.75
+   }
+  ]
+ },
+ "s02_brand": {
+  "duration": 9.25,
+  "heard": "Chúng tôi chọn cách khác. Đây là viên Realtime Scenario, biến video hành trình thật và cả một câu mô tả thành kịch bản mô phỏng chuẩn Open Scenario.",
+  "chunks": [
+   {
+    "text": "Chúng tôi chọn cách khác.",
+    "start": 0.0,
+    "end": 1.2
+   },
+   {
+    "text": "Đây là Vin-Real2Scenario:",
+    "start": 1.2,
+    "end": 2.89
+   },
+   {
+    "text": "biến video hành trình thật,",
+    "start": 2.89,
+    "end": 4.85
+   },
+   {
+    "text": "và cả một câu mô tả,",
+    "start": 4.85,
+    "end": 6.45
+   },
+   {
+    "text": "thành kịch bản mô phỏng chuẩn OpenSCENARIO.",
+    "start": 6.45,
+    "end": 9.23
+   }
+  ]
+ },
+ "s03_pipeline": {
+  "duration": 9.33,
+  "heard": "Chỉ từ 1 camera, hệ thống nhận diện, bám vết, dựng lại cảnh 3D, xuất kịch bản, để AI đạo diễn tình huống nguy hiểm, rồi kiểm chứng tự động bằng X -mini.",
+  "chunks": [
+   {
+    "text": "Chỉ từ một camera,",
+    "start": 0.0,
+    "end": 1.35
+   },
+   {
+    "text": "hệ thống nhận diện, bám vết,",
+    "start": 1.35,
+    "end": 3.0
+   },
+   {
+    "text": "dựng lại cảnh 3D,",
+    "start": 3.0,
+    "end": 4.2
+   },
+   {
+    "text": "xuất kịch bản,",
+    "start": 4.2,
+    "end": 5.05
+   },
+   {
+    "text": "để AI đạo diễn tình huống nguy hiểm,",
+    "start": 5.05,
+    "end": 7.46
+   },
+   {
+    "text": "rồi kiểm chứng tự động bằng esmini.",
+    "start": 7.46,
+    "end": 9.45
+   }
+  ]
+ },
+ "s04_perception": {
+  "duration": 11.59,
+  "heard": "Đầu tiên là nhận diện IOLO -11 được tín chính cho giao thông Việt Nam đạt MAP -73 .6%, bay trắc giữ ID ổn định, kèm khoảng cách, tốc độ và dòng sự kiện.",
+  "chunks": [
+   {
+    "text": "Đầu tiên là nhận diện.",
+    "start": 0.0,
+    "end": 1.43
+   },
+   {
+    "text": "YOLO11 được tinh chỉnh cho giao thông Việt Nam,",
+    "start": 1.43,
+    "end": 4.26
+   },
+   {
+    "text": "đạt mAP 73,6%;",
+    "start": 4.26,
+    "end": 6.56
+   },
+   {
+    "text": "ByteTrack giữ ID ổn định,",
+    "start": 6.56,
+    "end": 8.7
+   },
+   {
+    "text": "kèm khoảng cách,",
+    "start": 8.7,
+    "end": 9.6
+   },
+   {
+    "text": "tốc độ và dòng sự kiện.",
+    "start": 9.6,
+    "end": 11.65
+   }
+  ]
+ },
+ "s05_sim3d": {
+  "duration": 13.15,
+  "heard": "Tiếp theo, cảnh được dựng lại thành mô phỏng 3D, đồng bộ với video gốc, 16 khung hình mỗi giây. Tốc độ xe được hiệu chỉnh từ chính cá xe xung quanh. Xe đổ thì đứng yên, vòng xuyến đi đúng chiều và không có xe nào chồng lớn.",
+  "chunks": [
+   {
+    "text": "Tiếp theo,",
+    "start": 0.0,
+    "end": 0.33
+   },
+   {
+    "text": "cảnh được dựng lại thành mô phỏng 3D,",
+    "start": 0.33,
+    "end": 2.54
+   },
+   {
+    "text": "đồng bộ với video gốc,",
+    "start": 2.54,
+    "end": 4.57
+   },
+   {
+    "text": "mượt 60 khung hình mỗi giây.",
+    "start": 4.57,
+    "end": 6.54
+   },
+   {
+    "text": "Tốc độ xe được hiệu chỉnh từ chính các xe xung quanh:",
+    "start": 6.54,
+    "end": 9.83
+   },
+   {
+    "text": "xe đỗ đứng yên,",
+    "start": 9.83,
+    "end": 10.83
+   },
+   {
+    "text": "vòng xuyến đúng chiều,",
+    "start": 10.83,
+    "end": 12.22
+   },
+   {
+    "text": "không chồng lấn.",
+    "start": 12.22,
+    "end": 13.19
+   }
+  ]
+ },
+ "s06_real2osc": {
+  "duration": 13.3,
+  "heard": "Cảnh thật được xuất thành OpenCinadio 1 .2 và OpenDevice. Xai số phát lại giảm từ 21 ,5 xuống chỉ 1 ,8cm, tỷ lệ kịch bản hợp lệ tăng từ 39 lên 85%.",
+  "chunks": [
+   {
+    "text": "Cảnh thật được xuất thành OpenSCENARIO 1.2 và OpenDRIVE.",
+    "start": 0.0,
+    "end": 3.87
+   },
+   {
+    "text": "Sai số phát lại giảm từ 21,5 cm xuống 1,8 cm;",
+    "start": 3.87,
+    "end": 8.06
+   },
+   {
+    "text": "tỉ lệ kịch bản hợp lệ tăng từ 39% lên 85%.",
+    "start": 8.06,
+    "end": 13.09
+   }
+  ]
+ },
+ "s07_llm": {
+  "duration": 16.42,
+  "heard": "Điểm đặc biệt, Gemini đóng vai đạo diễn. Nó chọn vật thể nguy hiểm nhất, rồi sinh thang tình húng đến mức suyết va chạm. Từ 11 lên 55 tình húng hợp lệ, mô hình ngu ngữ không tự viết xml, mọi tệp đều do mã nguồn sinh ra và được kiểm định.",
+  "chunks": [
+   {
+    "text": "Điểm đặc biệt:",
+    "start": 0.0,
+    "end": 0.81
+   },
+   {
+    "text": "Gemini đóng vai đạo diễn.",
+    "start": 0.81,
+    "end": 3.35
+   },
+   {
+    "text": "Nó chọn vật thể nguy hiểm nhất,",
+    "start": 3.35,
+    "end": 5.2
+   },
+   {
+    "text": "rồi sinh thang tình huống đến suýt va chạm —",
+    "start": 5.2,
+    "end": 8.82
+   },
+   {
+    "text": "từ 11 lên 55 tình huống hợp lệ.",
+    "start": 8.82,
+    "end": 11.67
+   },
+   {
+    "text": "LLM không tự viết XML:",
+    "start": 11.67,
+    "end": 13.86
+   },
+   {
+    "text": "mọi tệp đều do code sinh và kiểm định.",
+    "start": 13.86,
+    "end": 16.49
+   }
+  ]
+ },
+ "s08_text2scn": {
+  "duration": 13.1,
+  "heard": "Và đây là sáng tạo lớn nhất của chúng tôi. Tạo kịch bản chỉ bằng văn bản, gõ một câu tiếng Việt hay xe máy tạc đầu từ làn phải, cảnh ba để xuất hiện ngay, kèm điểm an toàn, thời gian va chạm và khoảng cách gần nhất.",
+  "chunks": [
+   {
+    "text": "Và đây là sáng tạo lớn nhất:",
+    "start": 0.0,
+    "end": 1.71
+   },
+   {
+    "text": "tạo kịch bản chỉ bằng văn bản.",
+    "start": 1.71,
+    "end": 3.89
+   },
+   {
+    "text": "Gõ một câu tiếng Việt —",
+    "start": 3.89,
+    "end": 5.72
+   },
+   {
+    "text": "hai xe máy tạt đầu từ làn phải —",
+    "start": 5.72,
+    "end": 8.55
+   },
+   {
+    "text": "cảnh 3D xuất hiện ngay,",
+    "start": 8.55,
+    "end": 10.05
+   },
+   {
+    "text": "kèm điểm an toàn,",
+    "start": 10.05,
+    "end": 11.25
+   },
+   {
+    "text": "TTC và khoảng cách gần nhất.",
+    "start": 11.25,
+    "end": 13.23
+   }
+  ]
+ },
+ "s09_export": {
+  "duration": 9.27,
+  "heard": "xuất ngay tệp kịch bản và bản đồ đường, rồi kiểm định trong xét mini, không cần đi quay, không cần may rủi, tình huống hiếm nào cũng tạo được trong vài giây.",
+  "chunks": [
+   {
+    "text": "Xuất ngay .xosc,",
+    "start": 0.0,
+    "end": 0.78
+   },
+   {
+    "text": ".xodr và kiểm định trong esmini.",
+    "start": 0.78,
+    "end": 2.86
+   },
+   {
+    "text": "Không cần đi quay,",
+    "start": 2.86,
+    "end": 4.33
+   },
+   {
+    "text": "không cần may rủi —",
+    "start": 4.33,
+    "end": 5.91
+   },
+   {
+    "text": "tình huống hiếm nào cũng tạo được trong vài giây.",
+    "start": 5.91,
+    "end": 9.33
+   }
+  ]
+ },
+ "s10_osc3d": {
+  "duration": 3.74,
+  "heard": "Mọi kịch bản đều xem được 3D ngay trên trình việc, không cần cài phần mên.",
+  "chunks": [
+   {
+    "text": "Mọi kịch bản đều xem được 3D ngay trên trình duyệt,",
+    "start": 0.0,
+    "end": 2.43
+   },
+   {
+    "text": "không cần cài phần mềm.",
+    "start": 2.43,
+    "end": 3.79
+   }
+  ]
+ },
+ "s11_limits": {
+  "duration": 17.16,
+  "heard": "Tất nhiên, vẫn còn giới hạn. Toàn bộ được khuôn luyện trên một chiếc laptop. ADR TX3050 chỉ bốn giga bi bộ nhớ đồ họa, coi i7 -16 giga bi ram với một camera duy nhất. Có phần cứng mạnh hơn, cùng LiDAR hay LiDAR, độ chính xác sẽ còn cao hơn nữa.",
+  "chunks": [
+   {
+    "text": "Tất nhiên vẫn còn giới hạn.",
+    "start": 0.0,
+    "end": 1.91
+   },
+   {
+    "text": "Toàn bộ được huấn luyện trên một laptop:",
+    "start": 1.91,
+    "end": 4.08
+   },
+   {
+    "text": "RTX 3050 chỉ 4 GB VRAM,",
+    "start": 4.08,
+    "end": 7.31
+   },
+   {
+    "text": "Core i7-12700H, 16 GB RAM,",
+    "start": 7.31,
+    "end": 10.26
+   },
+   {
+    "text": "với một camera duy nhất.",
+    "start": 10.26,
+    "end": 12.05
+   },
+   {
+    "text": "Phần cứng mạnh hơn,",
+    "start": 12.05,
+    "end": 13.32
+   },
+   {
+    "text": "cùng LiDAR hay radar,",
+    "start": 13.32,
+    "end": 14.79
+   },
+   {
+    "text": "sẽ cho độ chính xác cao hơn nữa.",
+    "start": 14.79,
+    "end": 17.13
+   }
+  ]
+ },
+ "s12_solutions": {
+  "duration": 14.5,
+  "heard": "nhưng chúng tôi đã có các xử lý, hình học mặt đường và lai đa giả lập, thay cho cảm biến chiều sâu, từ hiệu chính tốc độ, từ chính các xe xung quanh, cộng kiểm duyệt chất lượng nhãn và lộ trình nối vòng kính với các la và ô tô quê.",
+  "chunks": [
+   {
+    "text": "Nhưng chúng tôi đã có cách xử lý:",
+    "start": 0.0,
+    "end": 2.25
+   },
+   {
+    "text": "hình học mặt đường và pseudo-LiDAR thay cảm biến chiều sâu;",
+    "start": 2.25,
+    "end": 6.66
+   },
+   {
+    "text": "tự hiệu chỉnh tốc độ từ các xe xung quanh;",
+    "start": 6.66,
+    "end": 9.74
+   },
+   {
+    "text": "cổng kiểm duyệt nhãn;",
+    "start": 9.74,
+    "end": 11.23
+   },
+   {
+    "text": "và lộ trình vòng kín với CARLA, Autoware.",
+    "start": 11.23,
+    "end": 14.51
+   }
+  ]
+ },
+ "s13_outro": {
+  "duration": 5.49,
+  "heard": "viên Ryutu Sinario từ cảnh thật đến mọi kịch bản trải nghiệm ngay hôm nay.",
+  "chunks": [
+   {
+    "text": "Vin-Real2Scenario — từ cảnh thật,",
+    "start": 0.0,
+    "end": 2.22
+   },
+   {
+    "text": "đến mọi kịch bản.",
+    "start": 2.22,
+    "end": 3.16
+   },
+   {
+    "text": "Trải nghiệm ngay tại vin-real2scenario.vercel.app",
+    "start": 3.16,
+    "end": 5.53
+   }
+  ]
+ }
+}

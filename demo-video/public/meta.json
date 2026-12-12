@@ -1,0 +1,16 @@
+{
+ "clips": {
+  "brand": 11.533,
+  "export": 11.633,
+  "llm": 13.833,
+  "osc3d": 7.667,
+  "perception": 13.467,
+  "scenario": 11.0,
+  "sim3d": 14.0,
+  "text2scn": 16.733
+ },
+ "footage": {
+  "ring": 60.0,
+  "street": 60.033
+ }
+}

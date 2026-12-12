@@ -35,7 +35,11 @@ for(const id of ['hanoi_street','hanoi_city','ring_road']) {
   assert.equal(labels.video_id,id);assert.equal(typeof labels.camera.calibrated,'boolean');
   assert.equal(labels.projection,'road-frenet-rts-v3');
   const raw=read('world3d');
-  if(raw.coord_v!==2)for(const index of [0,Math.floor(raw.road.length/2),raw.road.length-1])assert.equal(s.world.road[index][0],-raw.road[index][0],'road and ego must use the same coordinate conversion');
+  const nw=m.normalizeWorld(raw);
+  if(raw.coord_v!==2)for(const index of [0,Math.floor(raw.road.length/2),raw.road.length-1])assert.equal(nw.road[index][0],-raw.road[index][0],'road and ego must use the same coordinate conversion');
+  // Odometry-corrected labels re-anchor the scene to the corrected path.
+  if(labels.odometry){assert(s.world.reframed,'corrected odometry re-anchors splats and poses');
+    const p=s.world.poses[900],e=m.egoAt(s,900);assert(Math.hypot(p[0]-e.x,p[1]-e.z)<.5,'reframed poses follow the corrected ego');}
   const layout=m.roadLayout(s.roadProfile);
   for(let fi=0;fi<s.byFrame.length-2;fi+=45) {
     const points=m.ribbon(s,fi+.25,26,.9,44);
