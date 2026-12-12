@@ -1,86 +1,130 @@
-# Vin-Real2Scenario · Scenario Studio
+# Vin-Real2Scenario
 
-Giao diện tông sáng phát lại 3 video camera hành trình cùng cảnh đường 3D, xe có thân cong, kính nghiêng, bánh và mâm xe. Bản đồ vệ tinh đã được bỏ; bên phải là video gốc lớn để đối chiếu với mô phỏng.
+![Vin-Real2Scenario](docs/assets/thumbnail.png)
 
-Mặc định tập trung làn hiện tại, giữ xe gần/nguy cơ tạt đầu và người đi bộ; có thể tắt bộ lọc. Nhịp vẽ 3D độc lập với nhịp video, nội suy chuyển động theo thời gian và xử lý lại track khi tua. Xe dùng vật liệu xám trung tính; ô tô dùng mesh GLB. Kích thước, vị trí và hướng là ước lượng từ nhãn camera đơn, chưa phải tái dựng chính xác từng xe.
-Có thể tải video mới lên để hệ thống tự nhận diện.
+**Biến video camera hành trình giao thông Việt Nam, hoặc một câu mô tả, thành kịch bản mô phỏng chuẩn ASAM OpenSCENARIO 1.2 đã được kiểm định.**
 
-## Chạy
+Đề tài **N3-09B — Xuất cảnh thật thành kịch bản mô phỏng** · Đội **A-013 · SUNDAYs** · AI20K Build Phase · Cohort 5
+
+| | |
+|---|---|
+| **Sản phẩm live (MVP)** | https://vin-real2scenario.vercel.app |
+| **Video demo (≤ 3 phút)** | _(dán link YouTube/Drive)_ |
+| **Slides thuyết trình** | _(dán link slides)_ |
+| **Thumbnail** | [docs/assets/thumbnail.png](docs/assets/thumbnail.png) |
+
+## Bài toán
+
+Để kiểm thử hệ thống hỗ trợ lái và xe tự lái, kỹ sư cần những kịch bản nguy hiểm như tạt đầu, phanh gấp hay người băng ngang. Ghi được chúng ngoài đời phải lái hàng nghìn km, và giao thông Việt Nam với xe máy dày đặc lại khác xa các bộ dữ liệu nước ngoài.
+
+## Giải pháp
+
+1. **Nhận diện:** YOLO11 tinh chỉnh cho giao thông Việt Nam + ByteTrack cho ID ổn định, kèm tầm, TTC và cờ tạt đầu.
+2. **Tái dựng 3D đồng bộ video:** camera tự hiệu chỉnh, làm mượt Kalman/RTS trong toạ độ đường, ràng buộc hợp lý (không chồng xe, không hiện/biến mất đột ngột, đúng làn và dải phân cách), xem được từ 4 góc kể cả góc buồng lái khớp camera thật.
+3. **Xuất kịch bản:** OpenDRIVE 1.6 + OpenSCENARIO 1.2 từ cảnh thật; sinh biến thể theo thang An toàn → Nguy hiểm nhẹ → Suýt va chạm. LLM chỉ lập kế hoạch JSON, còn XML do code sinh ra.
+4. **Kiểm định tự động:** lược đồ ASAM XSD và chạy headless trong esmini, đo sai số phát lại và TTC.
+5. **Từ ngôn ngữ tự nhiên:** gõ “xe máy tạt đầu ở 40 km/h” bằng tiếng Việt hoặc tiếng Anh → xem 3D → tải `.xosc`.
+
+## Kết quả nổi bật
+
+| Chỉ số | Kết quả |
+|---|---|
+| Sai số phát lại quỹ đạo trong esmini (ADE) | 21,5–33,5 cm → **1,8–2,2 cm** |
+| Kịch bản hợp lệ (XSD + vật lý + esmini) | 39% → **85%** (350/413) |
+| Tình huống Suýt va chạm hợp lệ | 11 → **55** (LLM đạo diễn) |
+| Thời gian có xe chồng nhau trong cảnh 3D | 18–27% → **≤ 0,25%** |
+| Xe hiện ra đột ngột | 27–39 mỗi video → **0** |
+| Độ giật (p99 gia tốc mẫu 60 Hz) | 428–1 272 → **~14 m/s²** |
+| Sai số chiếu cảnh 3D lên video | 35–103 px → **4–12 px** |
+| Nhận diện (mAP50, 7 lớp) | **73,6%** |
+
+Chi tiết và cách đo: [docs/TESTING.md](docs/TESTING.md), [docs/scenarios.md](docs/scenarios.md).
+
+## Kiến trúc
+
+![Kiến trúc](docs/assets/architecture.png)
+
+Video → `processor.py` (YOLO11 + ByteTrack) → `frames.json` → `motion.js` v3 → `scene_labels.json` → Web Studio 3D · Rerun · `real2osc.py` → XSD + esmini. Xem [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Tài liệu
+
+| Tài liệu | Nội dung |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Sơ đồ kiến trúc, thành phần, định dạng dữ liệu, triển khai |
+| [docs/SPEC.md](docs/SPEC.md) | Đặc tả yêu cầu, thiết kế thuật toán, giao diện, API |
+| [docs/TESTING.md](docs/TESTING.md) | Chiến lược, ca kiểm thử, kết quả, chỉ số trước/sau |
+| [docs/WEEKLY_LOGS.md](docs/WEEKLY_LOGS.md) | Nhật ký 4 tuần |
+| [docs/REPORT.md](docs/REPORT.md) | Báo cáo kỹ thuật |
+| [docs/scenarios.md](docs/scenarios.md) | Xuất OpenSCENARIO, định nghĩa chỉ số, LLM |
+| [docs/visualization.md](docs/visualization.md) | Nhãn, nội suy, Rerun |
+
+## Các trang trong Web Studio
+
+| Nhóm | Đường dẫn | Chức năng |
+|---|---|---|
+| Mô phỏng | `#/driver/<id>` | Cảnh 3D cạnh video gốc, 4 góc camera, Camera 2D, lọc làn |
+| Nhãn & Rerun | `#/engineer`, `#/rerun` | QA nhãn 2D, BEV, telemetry, xuất YOLO/CVAT, trình xem `.rrd` |
+| Kịch bản | `#/scenario`, `#/osc3d`, `#/nl-scenario` | Biến thể LLM, xem `.xosc` 3D, tạo kịch bản từ ngôn ngữ tự nhiên |
+| Dữ liệu | `#/library`, `#/model`, `#/pipeline` | Thư viện và upload video, chỉ số mô hình, kiến trúc |
+
+## Chạy cục bộ
 
 ```powershell
-D:\detected\.venv\Scripts\python.exe -m uvicorn server:app --app-dir D:\detected\backend --port 8000
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m uvicorn server:app --app-dir backend --port 8000
 ```
 
-Mở http://localhost:8000
+Mở http://localhost:8000. Bản cục bộ có thêm upload video, LLM (`$env:GEMINI_API_KEY`) và kiểm định esmini trực tiếp. Cài esmini + XSD theo [docs/scenarios.md](docs/scenarios.md#cài-công-cụ-một-lần-ngoài-git).
 
-## Bản demo trực tuyến (Vercel)
-
-https://vin-real2scenario.vercel.app – bản tĩnh: 3 video mẫu với kết quả nhận diện tính sẵn, không có chức năng tải lên
-(Vercel không chạy được PyTorch/GPU). Cập nhật sau khi sửa giao diện hoặc xử lý lại video:
+Dựng lại nhãn 3D sau khi đổi cấu hình đường hoặc lõi chuyển động:
 
 ```powershell
-.venv/Scripts/python.exe backend/build_static.py --ui-only
-cd D:\detected\deploy; npx vercel deploy --prod --yes --scope ha-huy-dungs-projects
+node tools/export-scene.cjs        # ghi scene_labels.json cho deploy/media và storage/videos
+node tools/qa-motion.cjs           # bảng chỉ số hợp lý
 ```
 
-## Cấu trúc
+## Kiểm thử
+
+```powershell
+node tests/motion.test.cjs
+node tests/scenario.test.cjs
+.venv\Scripts\python.exe -m unittest tests\test_real2osc.py -v
+$env:PYTHONIOENCODING="utf-8"; .venv\Scripts\python.exe tests\backend_scenario.py
+```
+
+## Triển khai Vercel (bản tĩnh)
+
+```powershell
+.venv\Scripts\python.exe backend\build_static.py --ui-only
+cd deploy; npx vercel deploy --prod --yes --scope ha-huy-dungs-projects
+```
+
+`video.mp4` và `.rrd` không nằm trong Git: kiểm tra chúng có trong `deploy/media/<id>/` trước khi triển khai, và sau đó kiểm tra `video.mp4` trả 200/206.
+
+## Cấu trúc repo
 
 | Thư mục | Nội dung |
 |---|---|
-| `data/raw/` | 4 đoạn video 60 giây (Hà Nội ×3, TP.HCM ×1) tải từ YouTube |
-| `data/vn_traffic/` | Bộ dữ liệu YOLO tự gán nhãn (train/val tách theo thời gian) |
-| `training/` | `autolabel.py` → `train.py` → `summarize.py` |
-| `models/` | `vn_traffic_yolo11s.pt` (mô hình đã fine-tune), `training_summary.json` |
-| `backend/` | `processor.py` (nhận diện + ByteTrack + khoảng cách/TTC + sự kiện), `server.py` (FastAPI), `build_library.py` |
-| `frontend/` | Giao diện (HTML/CSS/JS thuần) |
-| `storage/videos/` | Video đã xử lý + kết quả (`frames.json`, `meta.json`, `thumbs/`) |
-
-## Huấn luyện lại
-
-```powershell
-cd D:\detected
-.venv\Scripts\python training\autolabel.py
-.venv\Scripts\python training\train.py
-.venv\Scripts\python training\summarize.py
-.venv\Scripts\python backend\build_library.py
-```
+| `backend/` | `processor.py` (nhận diện), `server.py` (FastAPI), `real2osc.py` + `scenario_*.py` (kịch bản, LLM, kiểm định), `export_rerun.py`, `build_static.py` |
+| `frontend/` | Web Studio (HTML/CSS/JS thuần, Three.js r160 cục bộ), `motion.js` (lõi chuyển động), `scenario-core.js` (ngôn ngữ tự nhiên) |
+| `tools/` | `export-scene.cjs`, `qa-motion.cjs`, `reproject.py` |
+| `data/` | `road-profiles.json`, `scene-reviews.json`, chỉ mục dữ liệu |
+| `training/`, `models/` | Tự gán nhãn, huấn luyện, mô hình YOLO11s đã tinh chỉnh |
+| `tests/` | Kiểm thử lõi, kịch bản, backend, trình duyệt |
+| `deploy/` | Bản tĩnh cho Vercel |
+| `docs/` | Tài liệu dự án |
 
 ## Giới hạn
 
-- Nhãn huấn luyện do mô hình lớn YOLO11l sinh tự động (không phải người gán), nên mAP đo mức khớp với "teacher".
-- Khoảng cách được ước lượng từ chiều cao/rộng hộp bao và kích thước thực trung bình, không có LiDAR/Radar.
-- Lớp "Biển báo" kế thừa từ COCO (stop sign), nên hầu như không nhận được biển báo Việt Nam khác.
+- Camera đơn, không có LiDAR/Radar: vị trí và kích thước 3D là ước lượng hình học, đã kiểm bằng chiếu ngược lên video nhưng chưa có ground truth.
+- mAP nhận diện đo mức khớp với mô hình teacher YOLO11l, chưa có tập kiểm định do người gán.
+- Đánh giá mức nguy hiểm là open-loop. Đường OpenDRIVE dựng theo quỹ đạo ego, không phải bản đồ HD.
+- Chưa có adapter nuScenes và chưa chạy CARLA.
 
-## Phạm vi cập nhật giao diện
+## Hướng phát triển
 
-Áp dụng chung cho `hanoi_street`, `hanoi_city`, `ring_road`. Không huấn luyện lại model trong đợt này.
-
-Giảm tải bằng cách bỏ MapLibre/ảnh vệ tinh, gom vạch đường thành InstancedMesh, giới hạn 18 đối tượng 3D, giới hạn DPR 1.5 và dùng chung geometry/material của asset. Khi tạm dừng và cảnh đã ổn định, dừng vẽ lại cho đến tương tác tiếp theo. Three.js r160 được lưu cục bộ trong frontend để không phụ thuộc CDN lúc mở cảnh.
-
-Kiểm tra trình duyệt: cả 3 video phát/tạm dừng/tua về trước và sau, 4 góc camera, Camera 2D, lọc làn, các trang điều hướng và bố cục điện thoại 390×844. Không có lỗi JavaScript hoặc yêu cầu tải bản đồ trong lần kiểm tra.
-
-Chạy lại kiểm tra với Playwright đã cài ở môi trường kiểm tra và Chrome:
-
-```powershell
-$env:VIN_QA_URL = "http://localhost:8000"
-node tests/browser-smoke.cjs
-```
-
-Có thể đặt `VIN_PLAYWRIGHT_MODULE` thành đường dẫn module Playwright nếu cài ngoài dự án. Ảnh kiểm tra và kết quả lưu trong `artifacts/ui-review/` (không đưa vào Git).
-
-## Nhãn trước mô phỏng và Rerun
-
-Logo VinFast do người dùng cung cấp; ô tô dùng mesh GLB màu trung tính. Tất cả 3 video có scene_labels.json và bản ghi Rerun thật. Xem [phương pháp dựng cảnh, nội suy, kiểm tra nhãn và cách chạy Rerun](docs/visualization.md).
-
-Đã bỏ saigon_rush (TP.HCM – Giờ cao điểm) khỏi danh mục demo và gói triển khai theo yêu cầu; dữ liệu nguồn phục vụ lịch sử huấn luyện được giữ cục bộ.
-
-## Xuất kịch bản OpenSCENARIO (N3-09B)
-
-Trang **Kịch bản OSC** (`#/scenario/<id>`): cảnh thật → `.xosc` OpenSCENARIO 1.2 + `.xodr` OpenDRIVE 1.6, kiểm XSD ASAM và phát lại headless trong esmini để đo sai số quỹ đạo; sinh biến thể (đổi tốc độ, tạt đầu, xe trước phanh gấp, người đi bộ băng ngang) có kiểm hợp lệ. LLM (Gemini) chỉ lập kế hoạch JSON, XML do code sinh.
-
-```powershell
-.venv\Scripts\python.exe backend\export_scenarios.py
-.venv\Scripts\python.exe -m unittest tests\test_real2osc.py -v
-```
-
-Cài công cụ, định nghĩa chỉ số, kết quả và giới hạn: [docs/scenarios.md](docs/scenarios.md).
+- Tập kiểm định nhận diện 200–300 khung do người gán trên CVAT.
+- Adapter nuScenes để đo với ground truth 3D.
+- Mô phỏng vòng kín với CARLA / Autoware, ego có phản ứng.
+- Thêm loại biến thể đặc thù Việt Nam: xe máy đi ngược chiều, len giữa hai làn ô tô, quay đầu.

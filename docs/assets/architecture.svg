@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 960" width="1600" height="960" font-family="Segoe UI, Inter, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5b6b86"/>
+    </marker>
+    <style>
+      .lane{fill:#f6f8fc;stroke:#dbe2ee;stroke-width:1.5}
+      .lt{font-size:15px;font-weight:700;fill:#1f3a8a;letter-spacing:.06em}
+      .box{fill:#fff;stroke:#c8d3e6;stroke-width:1.5}
+      .key{fill:#eef3ff;stroke:#2f5bd3;stroke-width:2}
+      .t{font-size:17px;font-weight:700;fill:#0f1b33}
+      .s{font-size:13.5px;fill:#41506b}
+      .f{font-size:12.5px;fill:#2f5bd3;font-family:Consolas, monospace}
+      .a{stroke:#5b6b86;stroke-width:2;fill:none;marker-end:url(#arr)}
+      .ad{stroke:#5b6b86;stroke-width:2;fill:none;stroke-dasharray:6 5;marker-end:url(#arr)}
+    </style>
+  </defs>
+  <rect width="1600" height="960" fill="#ffffff"/>
+  <text x="40" y="52" font-size="30" font-weight="800" fill="#0f1b33">Vin-Real2Scenario · Kiến trúc hệ thống</text>
+  <text x="40" y="82" font-size="16" fill="#41506b">Video camera hành trình / mô tả ngôn ngữ tự nhiên → cảnh 3D đồng bộ → kịch bản ASAM OpenSCENARIO 1.2 + OpenDRIVE 1.6 đã kiểm định</text>
+
+  <!-- lanes -->
+  <rect class="lane" x="30" y="110" width="250" height="810" rx="14"/>
+  <text class="lt" x="50" y="140">1 · ĐẦU VÀO</text>
+  <rect class="lane" x="300" y="110" width="330" height="810" rx="14"/>
+  <text class="lt" x="320" y="140">2 · NHẬN DIỆN (Python)</text>
+  <rect class="lane" x="650" y="110" width="350" height="810" rx="14"/>
+  <text class="lt" x="670" y="140">3 · TÁI DỰNG 3D (motion.js v3)</text>
+  <rect class="lane" x="1020" y="110" width="550" height="810" rx="14"/>
+  <text class="lt" x="1040" y="140">4 · KỊCH BẢN, KIỂM ĐỊNH &amp; GIAO DIỆN</text>
+
+  <!-- inputs -->
+  <rect class="box" x="50" y="170" width="210" height="110" rx="10"/>
+  <text class="t" x="66" y="200">Video dashcam</text>
+  <text class="s" x="66" y="224">MP4 · 30 fps · 1280×720</text>
+  <text class="s" x="66" y="245">3 video Hà Nội mẫu</text>
+  <text class="s" x="66" y="266">+ video người dùng tải lên</text>
+
+  <rect class="box" x="50" y="320" width="210" height="110" rx="10"/>
+  <text class="t" x="66" y="350">Ngôn ngữ tự nhiên</text>
+  <text class="s" x="66" y="374">Tiếng Việt (có/không dấu)</text>
+  <text class="s" x="66" y="395">và tiếng Anh: “xe máy</text>
+  <text class="s" x="66" y="416">tạt đầu ở 40 km/h…” → cột 4</text>
+
+  <rect class="box" x="50" y="470" width="210" height="120" rx="10"/>
+  <text class="t" x="66" y="500">Cấu hình đường</text>
+  <text class="f" x="66" y="524">road-profiles.json</text>
+  <text class="s" x="66" y="546">số làn, làn ego, dải phân</text>
+  <text class="s" x="66" y="567">cách, ngã tư, camera</text>
+
+  <rect class="box" x="50" y="630" width="210" height="110" rx="10"/>
+  <text class="t" x="66" y="660">Rà soát thủ công</text>
+  <text class="f" x="66" y="684">scene-reviews.json</text>
+  <text class="s" x="66" y="706">hướng xe ở khung đã</text>
+  <text class="s" x="66" y="727">đối chiếu với video</text>
+
+  <!-- perception -->
+  <rect class="key" x="320" y="170" width="290" height="180" rx="10"/>
+  <text class="t" x="336" y="200">processor.py</text>
+  <text class="s" x="336" y="224">YOLO11s tinh chỉnh cho giao thông VN</text>
+  <text class="s" x="336" y="245">+ YOLO11l mỗi 3 khung (ensemble)</text>
+  <text class="s" x="336" y="266">ByteTrack giữ ID · optical flow ego</text>
+  <text class="s" x="336" y="287">khoảng cách · TTC · tạt đầu · làn</text>
+  <text class="f" x="336" y="314">mAP50 73,6% · 7 lớp</text>
+  <text class="f" x="336" y="335">training/ autolabel → train</text>
+
+  <rect class="box" x="320" y="390" width="290" height="150" rx="10"/>
+  <text class="t" x="336" y="420">Kết quả theo khung</text>
+  <text class="f" x="336" y="446">frames.json</text>
+  <text class="s" x="336" y="466">bbox, lớp, ID, tầm, rủi ro/khung</text>
+  <text class="f" x="336" y="492">world3d.json · meta.json</text>
+  <text class="s" x="336" y="512">tư thế ego (VO), tuyến đường</text>
+
+  <rect class="box" x="320" y="580" width="290" height="160" rx="10"/>
+  <text class="t" x="336" y="610">server.py (FastAPI)</text>
+  <text class="s" x="336" y="634">/api/videos · /api/upload</text>
+  <text class="s" x="336" y="655">/api/scenario/generate|validate</text>
+  <text class="s" x="336" y="676">/api/videos/{id}/scenarios/llm</text>
+  <text class="s" x="336" y="697">kiểm vid chống path traversal,</text>
+  <text class="s" x="336" y="718">giới hạn upload 500 MB</text>
+
+  <!-- reconstruction -->
+  <rect class="key" x="670" y="170" width="310" height="420" rx="10"/>
+  <text class="t" x="686" y="200">Lõi chuyển động v3</text>
+  <text class="s" x="686" y="226">① Tự hiệu chỉnh camera: đường chân</text>
+  <text class="s" x="686" y="246">   trời + chiều cao từ bề rộng xe,</text>
+  <text class="s" x="686" y="266">   điểm tụ từ hướng chuyển động</text>
+  <text class="s" x="686" y="292">② Đo tầm: hợp nhất tiếp đất, nóc,</text>
+  <text class="s" x="686" y="312">   bề rộng, chiều cao (nghịch phương sai)</text>
+  <text class="s" x="686" y="338">③ Vệ sinh track: bỏ phiếu lớp, người</text>
+  <text class="s" x="686" y="358">   lái, trùng lặp, nối track, luật đường</text>
+  <text class="s" x="686" y="384">④ Kalman + RTS trong toạ độ Frenet</text>
+  <text class="s" x="686" y="404">   (dọc: gia tốc hằng · ngang: vận tốc hằng)</text>
+  <text class="s" x="686" y="430">⑤ Ràng buộc hợp lý: tách chồng lấn,</text>
+  <text class="s" x="686" y="450">   dải phân cách, ràng buộc theo tia</text>
+  <text class="s" x="686" y="470">   camera (giữ khớp video)</text>
+  <text class="s" x="686" y="496">⑥ Ngoại suy + mờ dần: không hiện/biến</text>
+  <text class="s" x="686" y="516">   mất đột ngột</text>
+  <text class="s" x="686" y="542">⑦ Hermite C1 khi phát 60 Hz</text>
+  <text class="f" x="686" y="572">motion.js · export-scene.cjs</text>
+
+  <rect class="box" x="670" y="630" width="310" height="110" rx="10"/>
+  <text class="t" x="686" y="660">scene_labels.json (schema v3)</text>
+  <text class="s" x="686" y="684">nguồn sự thật duy nhất cho 3D,</text>
+  <text class="s" x="686" y="705">Rerun và bộ xuất OpenSCENARIO</text>
+  <text class="f" x="686" y="728">projection: road-frenet-rts-v3</text>
+
+  <rect class="box" x="670" y="780" width="310" height="120" rx="10"/>
+  <text class="t" x="686" y="810">Kiểm tra chất lượng</text>
+  <text class="f" x="686" y="834">tools/qa-motion.cjs · reproject.py</text>
+  <text class="s" x="686" y="856">chồng xe, hiện/biến mất đột ngột,</text>
+  <text class="s" x="686" y="877">độ giật 60 Hz, sai số chiếu về video</text>
+
+  <!-- scenario & UI -->
+  <rect class="key" x="1040" y="170" width="250" height="200" rx="10"/>
+  <text class="t" x="1056" y="200">real2osc.py</text>
+  <text class="s" x="1056" y="224">tuyến ego → OpenDRIVE 1.6</text>
+  <text class="s" x="1056" y="245">quỹ đạo → OpenSCENARIO 1.2</text>
+  <text class="s" x="1056" y="266">biến thể: đổi tốc độ, tạt đầu,</text>
+  <text class="s" x="1056" y="287">xe trước phanh gấp, người đi bộ</text>
+  <text class="s" x="1056" y="308">thang An toàn → Suýt va chạm</text>
+  <text class="f" x="1056" y="334">scenario_variants.py</text>
+  <text class="f" x="1056" y="354">scenario_agent.py</text>
+
+  <rect class="box" x="1310" y="170" width="240" height="200" rx="10"/>
+  <text class="t" x="1326" y="200">LLM đạo diễn</text>
+  <text class="s" x="1326" y="224">Gemini chỉ trả kế hoạch JSON</text>
+  <text class="s" x="1326" y="245">(tác nhân, tham số, bậc)</text>
+  <text class="s" x="1326" y="266">XML do code xác định sinh ra</text>
+  <text class="s" x="1326" y="287">≤ 3 vòng có phản hồi đo được</text>
+  <text class="f" x="1326" y="314">scenario_llm.py</text>
+  <text class="f" x="1326" y="336">scenario-core.js (NL · web)</text>
+  <text class="f" x="1326" y="356">scenario_engine.py (NL · API)</text>
+
+  <rect class="key" x="1040" y="410" width="510" height="130" rx="10"/>
+  <text class="t" x="1056" y="440">Cổng kiểm định</text>
+  <text class="s" x="1056" y="464">ASAM XSD (OpenSCENARIOv1.2.xsd, opendrive_16_core.xsd) → kiểm ngữ nghĩa,</text>
+  <text class="s" x="1056" y="485">động học, chồng lấn ban đầu → esmini 3.12.1 headless (--collision --csv_logger)</text>
+  <text class="s" x="1056" y="506">→ ADE/FDE phát lại, TTC, phanh cần, phân bậc mức nguy hiểm</text>
+  <text class="f" x="1056" y="529">.xosc · .xodr · .json · compare.rrd</text>
+
+  <rect class="box" x="1040" y="580" width="510" height="190" rx="10"/>
+  <text class="t" x="1056" y="610">Web Studio (HTML/JS thuần + Three.js r160)</text>
+  <text class="s" x="1056" y="636">Mô phỏng: 3D đồng bộ video, 4 góc camera (phối cảnh, 360°, từ trên,</text>
+  <text class="s" x="1056" y="657">buồng lái khớp camera thật), Camera 2D, lọc làn ego + làn phải</text>
+  <text class="s" x="1056" y="683">Nhãn &amp; Rerun: QA nhãn 2D, BEV, telemetry, xuất YOLO/CVAT, .rrd</text>
+  <text class="s" x="1056" y="709">Kịch bản: biến thể LLM, xem .xosc 3D, tạo kịch bản từ ngôn ngữ</text>
+  <text class="s" x="1056" y="735">Dữ liệu: thư viện video, upload, chỉ số mô hình, kiến trúc</text>
+  <text class="f" x="1056" y="758">app.js · world3d.js · scenario-*.js · osc-studio.js</text>
+
+  <rect class="box" x="1040" y="800" width="250" height="100" rx="10"/>
+  <text class="t" x="1056" y="830">Rerun</text>
+  <text class="f" x="1056" y="854">export_rerun.py</text>
+  <text class="s" x="1056" y="876">recording.rrd · compare.rrd</text>
+
+  <rect class="box" x="1310" y="800" width="240" height="100" rx="10"/>
+  <text class="t" x="1326" y="830">Triển khai</text>
+  <text class="s" x="1326" y="854">Local: FastAPI + GPU + esmini</text>
+  <text class="s" x="1326" y="876">Online: Vercel tĩnh (build_static)</text>
+
+  <!-- arrows -->
+  <path class="a" d="M260,225 L318,240"/>
+  <path class="a" d="M465,350 L465,388"/>
+  <path class="a" d="M610,450 L668,380"/>
+  <path class="a" d="M260,530 H288 V560 H645 V520 H668"/>
+  <path class="a" d="M260,690 H288 V760 H640 V570 H668"/>
+  <path class="a" d="M825,590 L825,628"/>
+  <path class="a" d="M825,740 L825,778"/>
+  <path class="a" d="M980,670 C1010,670 1010,300 1038,280"/>
+  <path class="a" d="M980,690 C1015,690 1015,670 1038,670"/>
+  <path class="a" d="M980,710 C1010,760 1010,850 1038,850"/>
+  <path class="a" d="M1290,270 L1308,270"/>
+  <path class="a" d="M1165,370 L1165,408"/>
+  <path class="a" d="M1430,370 L1430,408"/>
+  <path class="a" d="M1295,540 L1295,578"/>
+    </svg>
