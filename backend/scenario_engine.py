@@ -14,9 +14,13 @@ from typing import Any
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
-ESMINI_EXE = ROOT / "tools" / "sim" / "esmini" / "esmini" / "bin" / "esmini.exe"
-XOSC_XSD = ROOT / "tools" / "sim" / "xsd" / "OpenSCENARIOv1.2.xsd"
-XODR_XSD = ROOT / "tools" / "sim" / "xsd" / "OpenDRIVE_1.6" / "opendrive_16_core.xsd"
+# Same search order as real2osc.py: VIN_SIM_DIR, <repo>/tools/sim, D:/detected/tools/sim.
+_SIM_DIRS = [Path(os.environ["VIN_SIM_DIR"])] if os.environ.get("VIN_SIM_DIR") else []
+_SIM_DIRS += [ROOT / "tools" / "sim", Path("D:/detected/tools/sim")]
+SIM_DIR = next((d for d in _SIM_DIRS if (d / "esmini").exists() or (d / "xsd").exists()), _SIM_DIRS[0])
+ESMINI_EXE = SIM_DIR / "esmini" / "esmini" / "bin" / "esmini.exe"
+XOSC_XSD = SIM_DIR / "xsd" / "OpenSCENARIOv1.2.xsd"
+XODR_XSD = SIM_DIR / "xsd" / "OpenDRIVE_1.6" / "opendrive_16_core.xsd"
 
 _schema_cache: dict[str, Any] = {}
 

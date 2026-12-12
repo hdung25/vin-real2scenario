@@ -24,12 +24,12 @@
       ]
     },
     "hanoi_city": {
-      "lane_count": 3,
-      "ego_lane_index": 0,
+      "lane_count": 4,
+      "ego_lane_index": 1,
       "lane_width_m": 3.5,
       "left_clearance_m": 1.75,
-      "label": "Làn trái · hành lang tham chiếu",
-      "basis": "Visual review of inner/left lane near the landscaped roundabout. Junction topology remains approximate.",
+      "label": "Làn giữa · hành lang tham chiếu",
+      "basis": "Reprojection review (t=2 s, 50 s): the left curb is ~5.3 m left of the camera and the lead car drives in a lane to the ego's left, so ego is the second lane; parked cars and a fourth lane lie 6-8 m right. Junction topology remains approximate.",
       "junctions": [
         {
           "id": "crossing-16s",
@@ -47,11 +47,32 @@
     },
     "ring_road": {
       "lane_count": 3,
-      "ego_lane_index": 1,
-      "lane_width_m": 3.5,
-      "left_clearance_m": 1.75,
-      "label": "Làn giữa",
-      "basis": "Review at 10 s: truck/traffic to the left and another lane to the right."
+      "ego_lane_index": 2,
+      "lane_width_m": 3.3,
+      "left_clearance_m": 1.65,
+      "label": "Làn phải (sát dải phân cách xe máy)",
+      "basis": "Reviewed frames 2 s, 10 s, 30 s, 50 s: three same-direction car lanes, ego in the rightmost one; a concrete jersey barrier on the right separates the motorbike lane (railing beyond). Left: low railing median. Camera grid overlay at 50 s: lane lines at -1.35 m / +1.95 m from the camera, barrier base at +2.3 m.",
+      "camera": {
+        "vp_x": 0.57,
+        "horizon": 0.655,
+        "height_m": 1.25,
+        "lateral_offset_m": -0.3,
+        "evidence": "lane lines and barrier converge at (0.57, 0.655) from 20 s to 58 s; car-width regression gives horizon 0.664, height 1.23 m"
+      },
+      "barrier": {
+        "offset_m": 0.35,
+        "width_m": 0.6,
+        "height_m": 1.05
+      },
+      "bike_lane": {
+        "width_m": 3.4,
+        "railing": true
+      },
+      "median_railing": {
+        "offset_m": 0.4
+      },
+      "pedestrians": false,
+      "crossings": false
     },
     "saigon_rush": {
       "lane_count": 2,

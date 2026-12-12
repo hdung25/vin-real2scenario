@@ -240,8 +240,9 @@
 
   function disposeAgent(ag) {
     W3.scene.remove(ag.group);
+    (ag.mats || []).forEach(m => m.dispose());
     ag.group.traverse(o => {
-      if(o.userData.sharedVehicleAsset) return;
+      if (o.userData.sharedVehicleAsset) return;
       o.geometry?.dispose();
       if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose());
     });
@@ -256,7 +257,7 @@
     const mesh=new THREE.Mesh(geo,mat);mesh.position.set(x,y,z);group.add(mesh);return mesh;
   }
 
-  function makeWheelUnit(radius, width, sideSign) {
+  function makeWheelUnit(radius, width, sideSign, simple) {
     if (!W3._wheelMats) {
       W3._wheelMats = {
         tire: new THREE.MeshStandardMaterial({ color: 0x1d222b, roughness: 0.88, metalness: 0.05 }),
@@ -266,14 +267,21 @@
     }
     const { tire: tireMat, rim: rimMat, disc: darkRimMat } = W3._wheelMats;
     const wheel = new THREE.Group();
+    wheel.userData.isWheel = true;
     const addPart = (geo, mat) => {
       const m = new THREE.Mesh(geo, mat);
       m.userData.sharedVehicleAsset = true;
       wheel.add(m);
       return m;
     };
-    const tire = addPart(new THREE.CylinderGeometry(radius, radius, width, 20), tireMat);
+    const tire = addPart(new THREE.CylinderGeometry(radius, radius, width, simple ? 14 : 20), tireMat);
     tire.rotation.z = Math.PI / 2;
+    if (simple) {
+      // Traffic actors: tyre + one rim disc (2 draw calls instead of 9).
+      const d = addPart(new THREE.CylinderGeometry(radius * 0.62, radius * 0.62, width + 0.02, 12), rimMat);
+      d.rotation.z = Math.PI / 2;
+      return wheel;
+    }
 
     const faceX = sideSign * (width * 0.5 + 0.008);
     const disc = addPart(new THREE.CylinderGeometry(radius * 0.70, radius * 0.70, 0.02, 16), darkRimMat);
@@ -298,14 +306,14 @@
     return wheel;
   }
 
-  function attachSedanWheels(parent, dimensions) {
+  function attachSedanWheels(parent, dimensions, simple) {
     const [w, h, l] = dimensions;
     const rW = Math.max(0.28, Math.min(0.37, h * 0.228));
     const xOff = w * 0.452;
     const zFront = l * 0.296, zRear = -l * 0.292;
     const wheels = [];
     for (const [sx, sz] of [[1, zFront], [-1, zFront], [1, zRear], [-1, zRear]]) {
-      const wh = makeWheelUnit(rW, 0.16, sx);
+      const wh = makeWheelUnit(rW, 0.16, sx, simple);
       wh.position.set(sx * xOff, rW, sz);
       parent.add(wh);
       wheels.push(wh);
@@ -406,8 +414,8 @@
     if (!W3.ready || !W3.data) return;
     clearWorld();
     if(!W3.motion)return;
-    const road = W3.data.road || [];
-    buildRoadAtlas(road);
+    const road = W3.motion.path.nodes;
+    buildRoadAtlas();
     buildSplatCloud(W3.data.splats || []);
     buildRoadsideTrees(W3.data.splats || [], road);
     // Unreliable synthetic signs/poles are intentionally not rendered.
@@ -415,92 +423,87 @@
     W3.camSnap = true; W3.lastFrame = -1; W3.lastTick = 0;
   }
 
-  function buildRoadAtlas(road) {
+  // Road built along the same smoothed centre line the actors are placed on.
+  function buildRoadAtlas() {
     const g = new THREE.Group();
-    if (road.length < 2) {
-      road = [[0, -10, 0], [0, 80, 0]];
-    } else {
-      const first = road[0], last = road[road.length - 1];
-      road = [
-        [first[0] - Math.sin(first[2]) * 18, first[1] - Math.cos(first[2]) * 18, first[2]],
-        ...road,
-        [last[0] + Math.sin(last[2]) * 48, last[1] + Math.cos(last[2]) * 48, last[2]],
-      ];
-    }
-
-    const layout=VinMotion.roadLayout(W3.motion?.roadProfile);
-    W3.roadLayout=layout;
-    const verts = [], uvs = [], idx = [];
-    const leftCurb = [], rightCurb = [];
-    let cumD = 0;
-    for (let i = 0; i < road.length; i++) {
-      const [x, z, yaw] = road[i];
-      if (i > 0) cumD += Math.hypot(x - road[i - 1][0], z - road[i - 1][1]);
-      // Right vector R = (-cos(yaw), 0, sin(yaw))
-      const rx = -Math.cos(yaw), rz = Math.sin(yaw);
-      verts.push(x + rx * layout.left, 0.0, z + rz * layout.left);
-      verts.push(x + rx * layout.right, 0.0, z + rz * layout.right);
-      uvs.push(0, cumD / 12, 1, cumD / 12);
-      leftCurb.push(new THREE.Vector3(x + rx * layout.left, 0.06, z + rz * layout.left));
-      rightCurb.push(new THREE.Vector3(x + rx * layout.right, 0.06, z + rz * layout.right));
-      if (i < road.length - 1) {
-        const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
-        idx.push(a, b, c, b, d, c);
+    const path = W3.motion.path, profile = W3.motion.roadProfile;
+    const layout = VinMotion.roadLayout(profile);
+    W3.roadLayout = layout;
+    const S0 = 0, S1 = path.length, STEP = 1;
+    const at = (s, off, y) => { const p = VinMotion.roadAt(path, s); return [p.x - Math.cos(p.yaw) * off, y, p.z + Math.sin(p.yaw) * off]; };
+    // A ribbon between two lateral offsets (optionally at two heights).
+    const strip = (offA, offB, yA, yB, mat, gapSide) => {
+      const verts = [], idx = [], uvs = [];
+      let n = 0;
+      for (let s = S0; s <= S1; s += STEP) {
+        verts.push(...at(s, offA, yA), ...at(s, offB, yB));
+        uvs.push(0, s / 12, 1, s / 12);
+        if (n > 0) {
+          const open = gapSide && VinMotion.opening(profile, s - STEP / 2, gapSide, path.origin || 0);
+          if (!open) { const a = (n - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+        }
+        n++;
       }
-    }
-    const rGeo = new THREE.BufferGeometry();
-    rGeo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
-    rGeo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-    rGeo.setIndex(idx);
-    rGeo.computeVertexNormals();
-    const rMesh = new THREE.Mesh(
-      rGeo,
-      new THREE.MeshBasicMaterial({ map: W3.asphaltTex, color:0xb6bac2, side: THREE.DoubleSide })
-    );
-    rMesh.receiveShadow = true;
-    g.add(rMesh);
-
-    // Crisp shoulder curb lines
-    const curbMat = new THREE.LineBasicMaterial({ color: 0x787f8f, transparent: true, opacity: 0.9 });
-    const stations=road.map(([x,z])=>VinMotion.roadStation(W3.motion.path,x,z));
-    for(const [side,points] of [['left',leftCurb],['right',rightCurb]]) {
-      const segments=[];
-      for(let i=0;i<points.length-1;i++)if(!VinMotion.opening(W3.motion.roadProfile,(stations[i]+stations[i+1])/2,side))segments.push(points[i],points[i+1]);
-      g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(segments),curbMat));
-    }
-
-    // Lane dividers come from the reviewed per-video road profile.
-    const dashGeo = new THREE.PlaneGeometry(0.19, 2.5);
-    dashGeo.rotateX(-Math.PI / 2);
-    const dashMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const count = Math.floor((road.length - 1) / 2) * layout.dividers.length;
-    const markings = new THREE.InstancedMesh(dashGeo, dashMat, count);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+      geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(idx); geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, mat); g.add(m); return m;
+    };
+    const asphalt = new THREE.MeshBasicMaterial({ map: W3.asphaltTex, color: 0xb6bac2, side: THREE.DoubleSide });
+    W3.roadMaterial = asphalt;
+    const roadRight = layout.right + (layout.barrier ? layout.barrier.inner - layout.right : 0);
+    strip(layout.left, roadRight, 0, 0, asphalt);
+    const white = new THREE.MeshBasicMaterial({ color: 0xf5f5e8, side: THREE.DoubleSide });
+    // solid edge lines
+    for (const [side, off] of [['left', layout.left + .15], ['right', layout.right]]) strip(off - .06, off + .06, .045, .045, white, side);
+    // dashed lane dividers: 3 m paint, 6 m gap (VN urban arterial pattern)
+    const dashGeo = new THREE.PlaneGeometry(0.15, 3.0); dashGeo.rotateX(-Math.PI / 2);
+    const count = Math.ceil((S1 - S0) / 9) * Math.max(1, layout.dividers.length);
+    const markings = new THREE.InstancedMesh(dashGeo, white, count);
     const transform = new THREE.Object3D(); let instance = 0;
-    for (let i = 1; i < road.length - 1; i += 2) {
-      const [x,z,yaw] = road[i];
-      if(VinMotion.opening(W3.motion.roadProfile,stations[i],'left') || VinMotion.opening(W3.motion.roadProfile,stations[i],'right'))continue;
+    for (let s = S0 + 1.5; s <= S1; s += 9) {
+      if (VinMotion.opening(profile, s, 'left', path.origin || 0) || VinMotion.opening(profile, s, 'right', path.origin || 0)) continue;
+      const p = VinMotion.roadAt(path, s);
       for (const off of layout.dividers) {
-        transform.position.set(x - Math.cos(yaw)*off,.032,z + Math.sin(yaw)*off);
-        transform.rotation.y=yaw;transform.updateMatrix();
-        markings.setMatrixAt(instance++,transform.matrix);
+        transform.position.set(p.x - Math.cos(p.yaw) * off, .032, p.z + Math.sin(p.yaw) * off);
+        transform.rotation.set(0, p.yaw, 0); transform.updateMatrix();
+        markings.setMatrixAt(instance++, transform.matrix);
       }
     }
-    markings.count=instance;markings.instanceMatrix.needsUpdate=true;g.add(markings);
-    for(const [side,offset] of [['left',layout.left+.12],['right',layout.right-.12]]) {
-      const vertices=[],indices=[];
-      road.forEach(([x,z,yaw],i)=>{
-        for(const edge of [-.055,.055])vertices.push(x-Math.cos(yaw)*(offset+edge),.045,z+Math.sin(yaw)*(offset+edge));
-        if(i<road.length-1 && !VinMotion.opening(W3.motion.roadProfile,(stations[i]+stations[i+1])/2,side)){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
-      });
-      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);
-      g.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xf5f5e8,side:THREE.DoubleSide})));
+    markings.count = instance; markings.instanceMatrix.needsUpdate = true; g.add(markings);
+    // Concrete jersey barrier and the motorbike lane behind it.
+    if (layout.barrier) {
+      const B = layout.barrier, concrete = new THREE.MeshStandardMaterial({ color: 0xd9d6cf, roughness: .9, side: THREE.DoubleSide });
+      const inset = Math.min(.18, (B.outer - B.inner) * .3);
+      strip(B.inner, B.inner + inset, .02, B.height, concrete);
+      strip(B.outer - inset, B.outer, B.height, .02, concrete);
+      strip(B.inner + inset, B.outer - inset, B.height, B.height, concrete);
+      const edge = new THREE.MeshBasicMaterial({ color: 0x9aa0a8, side: THREE.DoubleSide });
+      strip(B.inner - .02, B.inner + .02, .03, .03, edge);
+      if (layout.bikeLane) {
+        const L = layout.bikeLane;
+        const bike = new THREE.MeshBasicMaterial({ map: W3.asphaltTex, color: 0xa9aeb8, side: THREE.DoubleSide });
+        strip(L.inner, L.outer, .005, .005, bike);
+        if (L.railing) {
+          const rail = new THREE.MeshStandardMaterial({ color: 0x8d939c, roughness: .6, metalness: .3, side: THREE.DoubleSide });
+          strip(L.outer, L.outer + .08, 1.0, 1.0, rail);
+          strip(L.outer, L.outer, .0, 1.0, new THREE.MeshBasicMaterial({ color: 0xc9cdd3, transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false }));
+        }
+      }
+    }
+    if (layout.medianRailing) {
+      const off = layout.medianRailing.offset;
+      const rail = new THREE.MeshStandardMaterial({ color: 0x8d939c, roughness: .6, metalness: .3, side: THREE.DoubleSide });
+      strip(off - .04, off + .04, .9, .9, rail);
+      strip(off, off, .0, .9, new THREE.MeshBasicMaterial({ color: 0xc9cdd3, transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false }));
     }
 
-    W3.junctions=VinMotion.junctionGeometry(W3.motion.path,W3.motion.roadProfile);
+    W3.junctions=VinMotion.junctionGeometry(path,profile);
     for(const junction of W3.junctions) {
       const shape=new THREE.Shape(junction.footprint.map(([x,z])=>new THREE.Vector2(x,z)));
       const geometry=new THREE.ShapeGeometry(shape);geometry.rotateX(Math.PI/2);
-      const branch=new THREE.Mesh(geometry,rMesh.material);branch.position.y=.008;branch.name=`junction:${junction.id}:${junction.side}`;g.add(branch);
+      const branch=new THREE.Mesh(geometry,asphalt);branch.position.y=.008;branch.name=`junction:${junction.id}:${junction.side}`;g.add(branch);
       const boundaryMat=new THREE.LineBasicMaterial({color:0xe8eaee});
       for(const points of junction.boundaries)g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points.map(([x,z])=>new THREE.Vector3(x,.04,z))),boundaryMat));
       const centerGeo=new THREE.BufferGeometry().setFromPoints(junction.centerline.map(([x,z])=>new THREE.Vector3(x,.035,z)));
@@ -609,9 +612,9 @@
     W3.worldGroup.add(g);
   }
 
-  function createAgentMesh(cls, dimensions) {
+  function buildAgentTemplate(cls, dimensions) {
     const group = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({ color: CLS_HEX[cls] || 0x64748b, roughness: 0.32, metalness: 0.3 });
+    const mat = new THREE.MeshStandardMaterial({ color: 0xa7aaad, roughness: 0.32, metalness: 0.3 });
     const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.7 });
     const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
     const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
@@ -629,8 +632,8 @@
         const limb = new THREE.Mesh(new THREE.CapsuleGeometry(rad, len, 4, 8), m);
         limb.position.y = -len * 0.5; piv.add(limb); return piv;
       };
-      const legL = makeLimb(0.075, 0.55, wheelMat, 0.72); legL.position.x = 0.11;
-      const legR = makeLimb(0.075, 0.55, wheelMat, 0.72); legR.position.x = -0.11;
+      const legL = makeLimb(0.075, 0.55, wheelMat, 0.72); legL.position.x = 0.11; legL.name = 'legL';
+      const legR = makeLimb(0.075, 0.55, wheelMat, 0.72); legR.position.x = -0.11; legR.name = 'legR';
       const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.19, 0.65, 10), mat);
       torso.position.y = 1.05;
       torso.castShadow = true;
@@ -648,8 +651,8 @@
       rider.position.set(0, 1.12, -.15);rider.rotation.x=.2;
       const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), mat);
       helmet.position.set(0, 1.48, -0.05);
-      const wf = makeWheelUnit(0.29, 0.10, 1); wf.position.set(0, 0.29, 0.68);
-      const wr = makeWheelUnit(0.29, 0.10, 1); wr.position.set(0, 0.29, -0.68);
+      const wf = makeWheelUnit(0.29, 0.10, 1, true); wf.position.set(0, 0.29, 0.68);
+      const wr = makeWheelUnit(0.29, 0.10, 1, true); wr.position.set(0, 0.29, -0.68);
       roundedPart(group,.55,.045,.06,0,1.02,.55,wheelMat,.01);
       const lamp=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),headMat);lamp.position.set(0,.85,.84);
       group.add(rider, helmet, wf, wr, lamp);
@@ -678,7 +681,7 @@
       }
       for(const x of [-.8,.8])roundedPart(group,.35,.15,.045,x,.86,len/2+.02,headMat,.008);
       for (const [sx, wz] of [[-1, len * 0.3], [1, len * 0.3], [-1, -len * 0.3], [1, -len * 0.3]]) {
-        const w = makeWheelUnit(0.45, 0.28, sx); w.position.set(sx * 1.12, 0.45, wz); group.add(w);
+        const w = makeWheelUnit(0.45, 0.28, sx, true); w.position.set(sx * 1.12, 0.45, wz); group.add(w);
         wheels.push(w);
       }
       rWheel = 0.45;
@@ -686,32 +689,70 @@
     } else {
       mat.color.setHex(0x8791a9);
       group.add(VinAssets.instantiate("sedan-traffic",dimensions));
-      wheels = attachSedanWheels(group, dimensions);
+      wheels = attachSedanWheels(group, dimensions, true);
       rWheel = Math.max(0.28, Math.min(0.37, dimensions[1] * 0.228));
       addContactShadow(group,dimensions[0],dimensions[2]);
       height = 1.62;
     }
 
-    if(cls !== 2) {
-      const nominal=VinMotion.PRIORS[cls];
-      group.scale.set(dimensions[0]/nominal[0],dimensions[1]/nominal[1],dimensions[2]/nominal[2]);
+    group.traverse(o => { if (o.isMesh) o.userData.sharedVehicleAsset = true; });
+    return { group, height, rWheel, wheelCount: wheels.length };
+  }
+
+  // One template per class; agents are cheap clones sharing geometry. Each
+  // agent owns cloned materials so it can fade in / out on its own.
+  const TEMPLATES = new Map();
+  function agentTemplate(cls) {
+    if (!TEMPLATES.has(cls)) {
+      const t = buildAgentTemplate(cls, VinMotion.PRIORS[cls]);
+      t.group.updateMatrixWorld(true);
+      TEMPLATES.set(cls, t);
     }
+    return TEMPLATES.get(cls);
+  }
+
+  function createAgentMesh(cls, dimensions) {
+    const tpl = agentTemplate(cls);
+    const group = new THREE.Group();
+    const body = tpl.group.clone(true);
+    const nominal = VinMotion.PRIORS[cls];
+    body.scale.set(dimensions[0] / nominal[0], dimensions[1] / nominal[1], dimensions[2] / nominal[2]);
+    group.add(body);
+    const mats = [], cache = new Map(), wheels = [];
+    let legL = null, legR = null;
+    body.traverse(o => {
+      if (o.name === 'legL') legL = o;
+      if (o.name === 'legR') legR = o;
+      if (!o.isMesh) return;
+      const src = Array.isArray(o.material) ? o.material : [o.material];
+      const cl = src.map(m => {
+        if (!cache.has(m)) { const c = m.clone(); c.transparent = true; c.userData.baseOpacity = m.opacity; cache.set(m, c); mats.push(c); }
+        return cache.get(m);
+      });
+      o.material = Array.isArray(o.material) ? cl : cl[0];
+    });
+    body.traverse(o => { if (o.userData.isWheel) wheels.push(o); });
     // Risk halo on ground (only shown for risk > 0 or cutin)
     const haloGeo = new THREE.RingGeometry(1.15, 1.42, 24);
     haloGeo.rotateX(-Math.PI / 2);
-    const haloMat = new THREE.MeshBasicMaterial({ color: 0xe11d48, transparent: true, opacity: 0.78, side: THREE.DoubleSide });
+    const haloMat = new THREE.MeshBasicMaterial({ color: 0xe11d48, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false });
     const halo = new THREE.Mesh(haloGeo, haloMat);
     halo.position.y = 0.07;
     halo.visible = false;
     group.add(halo);
-
-    // Velocity vector arrow
     const arrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0.45, 0), 2.5, 0x2563eb, 0.65, 0.4);
     arrow.visible = false;
     group.add(arrow);
-
     W3.scene.add(group);
-    return { group, bodyMat: mat, halo, arrow, cls, height, lastSeen: -1, colorInit: false, rgb: [120, 140, 165], wheels, rWheel, pedRig, wheelAngle: 0, walkDist: 0, prevX: null, prevZ: null };
+    return { group, mats, halo, arrow, cls, height: tpl.height * dimensions[1] / nominal[1], lastSeen: -1, wheels, rWheel: tpl.rWheel,
+      pedRig: legL && legR ? { legL, legR } : null, wheelAngle: 0, walkDist: 0, prevX: null, prevZ: null, fade: 0, opacity: -1 };
+  }
+
+  function setAgentOpacity(ag, o) {
+    if (Math.abs(o - ag.opacity) < 0.004) return;
+    ag.opacity = o;
+    const solid = o > 0.97;
+    for (const m of ag.mats) { m.opacity = (m.userData.baseOpacity ?? 1) * o; m.depthWrite = solid; }
   }
 
   function applyLayerVisibility() {
@@ -788,42 +829,34 @@
     if (!poses || !poses.length) return;
     const fps = W3.meta?.fps || 30;
     const mt = Number.isFinite(mediaTimeSec) ? mediaTimeSec : (window.VinMediaTime ? window.VinMediaTime() : (W3.videoEl?.currentTime || 0));
-    const exactFrame = Math.max(0, Math.min(poses.length - 1, Number.isFinite(mt) ? mt * fps : frameIdx));
-    const fi = Math.max(0, Math.min(poses.length - 1, Math.floor(exactFrame)));
+    const last = Math.min(poses.length, W3.motion.stations.length) - 1;
+    const exactFrame = Math.max(0, Math.min(last, Number.isFinite(mt) ? mt * fps : frameIdx));
+    const fi = Math.max(0, Math.min(last, Math.floor(exactFrame)));
     const pose = poses[fi];
-    const [ex, ez, eyaw, speedKmh, steerDeg, plannerState] = pose;
-    const f = W3.frames[Math.min(W3.frames.length - 1, fi)];
+    const [, , , speedKmh, , plannerState] = pose;
 
     const now = performance.now();
-    if (W3.videoEl?.paused && fi === W3.lastFrame && !W3.orbit.drag && now > (W3.idleUntil || 0)) return;
+    const paused = !!W3.videoEl?.paused;
+    if (paused && Math.abs(exactFrame - (W3.lastExact ?? -1)) < 1e-4 && !W3.orbit.drag && now > (W3.idleUntil || 0)) return;
     const dt = W3.lastTick ? Math.min(.05, (now - W3.lastTick) / 1000) : 1/60;
     W3.lastTick = now;
     const jumped = W3.lastFrame < 0 || Math.abs(fi - W3.lastFrame) > Math.max(5, fps * .5);
     const newFrame = fi !== W3.lastFrame;
     if (newFrame) W3.idleUntil = now + 650;
-    W3.lastFrame = fi;
+    W3.lastFrame = fi; W3.lastExact = exactFrame;
     W3.clock += dt;
     if (jumped) W3.camSnap = true;
-    // The scene and PiP use the same smooth video clock.
-    const next = poses[Math.min(fi + 1, poses.length - 1)];
-    const phase = Math.max(0, Math.min(1, exactFrame - fi));
-    const egoX = ex + (next[0] - ex) * phase, egoZ = ez + (next[1] - ez) * phase;
-    const smoothYaw = eyaw + VinMotion.angleDelta(eyaw, next[2]) * phase;
+    // Ego follows the Kalman/RTS-smoothed station along the smoothed road, so
+    // it shares one clock and one road with every other actor.
+    const ego = VinMotion.egoAt(W3.motion, exactFrame);
+    const egoX = ego.x, egoZ = ego.z, smoothYaw = ego.yaw;
 
-    // 1) Update ego vehicle pose & world helpers
     W3.egoGroup.position.set(egoX, 0, egoZ);
     W3.egoGroup.rotation.y = smoothYaw;
-
-    // Spin Ego's 4 wheels proportionally to exact cumulative path distance (works on play, pause & scrub!)
-    if (!W3.egoArc || W3._egoArcPoses !== poses) {
-      W3._egoArcPoses = poses;
-      W3.egoArc = new Float64Array(poses.length);
-      for (let i = 1; i < poses.length; i++) {
-        W3.egoArc[i] = W3.egoArc[i - 1] + Math.hypot(poses[i][0] - poses[i - 1][0], poses[i][1] - poses[i - 1][1]);
-      }
-    }
-    const s0 = W3.egoArc[fi], s1 = W3.egoArc[Math.min(fi + 1, poses.length - 1)];
-    const egoWheelAng = (s0 + (s1 - s0) * phase) / 0.335;
+    // The dash camera sits inside the ego car: hide its body in that view.
+    const showEgoBody = W3.camMode !== "cockpit";
+    for (const child of W3.egoGroup.children) if (child !== W3.pathMesh) child.visible = showEgoBody;
+    const egoWheelAng = ego.station / 0.335;
     if (W3.egoWheels) for (let i = 0; i < W3.egoWheels.length; i++) W3.egoWheels[i].rotation.x = egoWheelAng;
 
     W3.groundMesh.position.set(egoX, -0.08, egoZ);
@@ -837,137 +870,111 @@
 
     const braking = plannerState === 1 || plannerState === 2 || plannerState === 3;
     W3.egoBrakeMats.forEach((m) => m.color.setHex(braking ? 0xff1e42 : 0x7f1d1d));
+    if (W3.egoLidarRing) W3.egoLidarRing.material.opacity = 0.12;
 
-    if (W3.egoLidarRing) {
-      const s = 1.0;
-      W3.egoLidarRing.scale.set(s, s, 1);
-      W3.egoLidarRing.material.opacity = 0.12;
-    }
-    if (W3.egoLidarPod) W3.egoLidarPod.rotation.y += 0.08;
+    updatePlannedRibbon(exactFrame, speedKmh, plannerState, egoX, egoZ, smoothYaw);
 
-    updatePlannedRibbon(fi+phase, speedKmh, plannerState, egoX, egoZ, smoothYaw);
-
-    // 2) Update tracked 3D agents (1:1 synced with 2D frame detections!)
+    // 2) Tracked actors. Class, size and identity come from the whole track;
+    // visibility changes fade instead of popping.
     const cy = Math.cos(smoothYaw), sy = Math.sin(smoothYaw);
-
     const visibleLabels = [];
     const seenAgents = new Set();
     let inLaneCount = 0, shownCount = 0, totalVehicles = 0, nearMotos = 0;
-
-    // Use the smoothed track distance everywhere (filter, order, label) so a noisy
-    // per-frame box range cannot make a car blink in and out or reorder.
-    const rangeOf=a=>Number.isFinite(a.depth)?a.depth:a.d[R.dist];
-    const actors=VinMotion.at(W3.motion,fi+phase).sort((a,b)=>rangeOf(a)-rangeOf(b));
+    const fadeStep = paused || jumped ? 1 : dt / 0.32;
+    const rangeOf = a => Number.isFinite(a.depth) ? a.depth : a.d[R.dist];
+    const actors = VinMotion.at(W3.motion, exactFrame).sort((a, b) => rangeOf(a) - rangeOf(b));
     for (const actor of actors) {
-      const d=actor.d;
-      const cls = d[R.c];
-      if (cls >= 6 || (cls === 0 && d[R.rider])) continue;
+      const d = actor.d;
+      const cls = actor.cls;
+      if (cls >= 6) continue;
       totalVehicles++;
       const dist = rangeOf(actor);
-      if (!Number.isFinite(dist) || dist < -1 || dist > 60) continue;
-      const relevant = VinMotion.relevant(actor,pose);
-      if (W3.focusLane && !relevant) continue;
-      if (shownCount >= 24) continue;
-      shownCount++;
+      const inRange = Number.isFinite(dist) && dist > -9 && dist < 62;
+      const wanted = inRange && actor.zone !== 'off' && (!W3.focusLane || actor.visibleDefault !== false) && shownCount < 26;
+      const id = actor.key;
+      let ag = W3.agents.get(id);
+      if (!wanted && (!ag || ag.fade <= 0.001)) continue;
+      if (!ag) {
+        ag = createAgentMesh(cls, actor.dimensions);
+        ag.fade = jumped || paused ? 1 : 0;
+        ag.prevX = actor.x; ag.prevZ = actor.z;
+        W3.agents.set(id, ag);
+      }
+      ag.fade = Math.max(0, Math.min(1, ag.fade + Math.max(-fadeStep, Math.min(fadeStep, (wanted ? 1 : 0) - ag.fade))));
+      const opacity = ag.fade * (actor.alpha ?? 1);
+      seenAgents.add(id);
+      ag.lastSeen = fi;
+      if (opacity < 0.02) { ag.group.visible = false; continue; }
+      if (wanted) shownCount++;
       if (d[R.lane]) inLaneCount++;
       if (cls === 3 && dist < 16) nearMotos++;
-
-      const id=actor.key;
-      seenAgents.add(id);
-      const wx=actor.x,wz=actor.z;
-
-      let ag = W3.agents.get(id);
-      if (!ag || ag.cls !== cls) {
-        if (ag) disposeAgent(ag);
-        ag = createAgentMesh(cls,actor.dimensions);
-        ag.group.position.set(wx, 0, wz);
-        ag.prevX = wx; ag.prevZ = wz;
-        W3.agents.set(id, ag);
-      } else {
-        if (ag.prevX != null && !jumped) {
-          const ddx = wx - ag.prevX, ddz = wz - ag.prevZ;
-          const distStep = Math.hypot(ddx, ddz);
-          if (distStep < 4.0) {
-            const signed = ddx * Math.sin(actor.yaw) + ddz * Math.cos(actor.yaw);
-            ag.wheelAngle += signed / (ag.rWheel || 0.33);
-            ag.walkDist += distStep;
-          }
+      const wx = actor.x, wz = actor.z;
+      if (ag.prevX != null && !jumped) {
+        const ddx = wx - ag.prevX, ddz = wz - ag.prevZ, distStep = Math.hypot(ddx, ddz);
+        if (distStep < 4.0) {
+          ag.wheelAngle += (ddx * Math.sin(actor.yaw) + ddz * Math.cos(actor.yaw)) / (ag.rWheel || 0.33);
+          ag.walkDist += distStep;
         }
-        ag.prevX = wx; ag.prevZ = wz;
-        ag.group.position.set(wx,0,wz);
       }
+      ag.prevX = wx; ag.prevZ = wz;
+      ag.group.position.set(wx, 0, wz);
       ag.group.rotation.y = actor.yaw;
-      if (ag.wheels && ag.wheels.length) {
-        for (let wi = 0; wi < ag.wheels.length; wi++) ag.wheels[wi].rotation.x = ag.wheelAngle;
-      }
+      ag.group.visible = true;
+      setAgentOpacity(ag, opacity);
+      for (let wi = 0; wi < ag.wheels.length; wi++) ag.wheels[wi].rotation.x = ag.wheelAngle;
       if (ag.pedRig) {
-        const walking = Number.isFinite(actor.speed) ? actor.speed > 0.25 : true;
-        const amp = walking && !W3.videoEl?.paused ? 0.5 : 0;
+        const amp = Number.isFinite(actor.speed) && actor.speed > 0.25 && !paused ? 0.5 : 0;
         const ph = ag.walkDist * 3.8;
         ag.pedRig.legL.rotation.x = Math.sin(ph) * amp;
         ag.pedRig.legR.rotation.x = -Math.sin(ph) * amp;
       }
-      ag.group.visible = true;
-      ag.lastSeen = fi;
 
       const risk = d[R.risk];
       const cutin = d[R.cutin] || 0;
-      // Neutral vehicle material is shared; semantic risk is shown on the ground halo.
-      ag.bodyMat.color.setHex(0xa7aaad);
-
-      // Ground halo for risk / cut-in / in-lane lead
-      ag.halo.visible = risk > 0 || cutin > 0;
+      ag.halo.visible = (risk > 0 || cutin > 0) && opacity > 0.5;
       if (ag.halo.visible) {
         ag.halo.material.color.setHex(risk === 2 ? 0xe11d48 : 0xf59e0b);
         const hs = 1 + 0.14 * Math.sin(W3.clock * 8);
         ag.halo.scale.set(hs, hs, 1);
       }
-
-      // Velocity vector arrow (in local agent space: -X = right, +Z = forward)
-      const vx = -(d[R.vx] || 0);
-      const relVz = -(d[R.closing] || 0);
-      const vMag = Math.hypot(vx, relVz);
-      if (W3.layers.vectors && vMag > 1.0) {
+      // Velocity arrow from the smoothed track velocity (relative to ego).
+      const rvx = (actor.vx || 0) - sy * (ego.speed || 0), rvz = (actor.vz || 0) - cy * (ego.speed || 0);
+      const ca = Math.cos(actor.yaw), sa = Math.sin(actor.yaw);
+      const vMag = Math.hypot(rvx, rvz);
+      if (W3.layers.vectors && vMag > 1.0 && opacity > 0.5) {
         ag.arrow.visible = true;
-        ag.arrow.setDirection(new THREE.Vector3(vx, 0, relVz).normalize());
+        // arrow lives in agent space: rotate world vector by -yaw
+        const lxx = rvx * ca - rvz * sa, lzz = rvx * sa + rvz * ca;
+        ag.arrow.setDirection(new THREE.Vector3(lxx, 0, lzz).normalize());
         ag.arrow.setLength(Math.min(5.5, 1.1 + vMag * 0.45), 0.55, 0.35);
         ag.arrow.setColor(cutin || risk === 2 ? 0xe11d48 : 0x2563eb);
-      } else {
-        ag.arrow.visible = false;
-      }
+      } else ag.arrow.visible = false;
 
-      if (W3.layers.labels && dist < 42) {
-        const sceneDistance=Math.max(0,dist);
-        const errM = Math.max(0.5, Math.round(sceneDistance * 0.2 * 2) / 2);
+      if (W3.layers.labels && wanted && opacity > 0.6 && dist > 0 && dist < 42) {
+        const errM = Math.max(0.5, Math.round(dist * 0.1 * 2) / 2);
         const kmh = Number.isFinite(actor.speed) ? ` · ${Math.round(actor.speed * 3.6)} km/h` : "";
         visibleLabels.push({
           dist,
-          pos: new THREE.Vector3(ag.group.position.x, ag.height + 0.48, ag.group.position.z),
-          text: `${actor.id >= 0 ? "#" + String(actor.id).padStart(3, "0") + " " : ""}${CLS_VI[cls]} · ${sceneDistance.toFixed(1)}±${errM}m${kmh}${actor.crossingConfidence>.55?' · Hướng ngang':''}${cutin ? " ⚠Tạt đầu" : ""}`,
-          short: `${actor.id >= 0 ? "#" + actor.id + " · " : ""}${sceneDistance.toFixed(0)}m${cutin ? " ⚠" : ""}`,
+          pos: new THREE.Vector3(wx, ag.height + 0.48, wz),
+          text: `${actor.id >= 0 ? "#" + String(actor.id).padStart(3, "0") + " " : ""}${CLS_VI[cls]} · ${dist.toFixed(1)}±${errM}m${kmh}${actor.crossingConfidence > .55 ? ' · Hướng ngang' : ''}${cutin ? " ⚠Tạt đầu" : ""}`,
+          short: `${actor.id >= 0 ? "#" + actor.id + " · " : ""}${dist.toFixed(0)}m${cutin ? " ⚠" : ""}`,
           col: risk === 2 ? "#f43f5e" : (risk === 1 || cutin) ? "#f59e0b" : d[R.lane] ? "#0ea5e9" : "#141922",
         });
       }
     }
     W3.syncStats = { inLane: inLaneCount, shown: shownCount, totalFrame: totalVehicles, nearMotos };
-    // Animate motorbike proximity pressure ring around ego vehicle
     if (W3.egoMotoRing) {
       const mRatio = Math.min(1, nearMotos / 6);
       W3.egoMotoRing.material.opacity = nearMotos > 0 ? (0.15 + mRatio * 0.45) * (0.78 + 0.22 * Math.sin(W3.clock * 6)) : 0;
       const ms = 1 + mRatio * 0.25;
       W3.egoMotoRing.scale.set(ms, ms, 1);
     }
-
-    // Label interpolation handles brief gaps. Unseen tracks must not leave frozen mesh copies.
     for (const [id, ag] of W3.agents.entries()) {
-      if (!seenAgents.has(id)) {
-        // Short gaps are already interpolated in the label data. Do not leave a
-        // frozen copy behind when a track or lane classification changes.
-        ag.group.visible = false;
-        if (jumped || Math.abs(fi - ag.lastSeen) > (W3.meta?.fps || 30) * 2) {
-          disposeAgent(ag); W3.agents.delete(id);
-        }
-      }
+      if (seenAgents.has(id)) continue;
+      // The track's own fade-out already ran in the data; no frozen copies.
+      ag.group.visible = false;
+      ag.fade = 0;
+      if (jumped || Math.abs(fi - ag.lastSeen) > fps * 2) { disposeAgent(ag); W3.agents.delete(id); }
     }
 
     // 3) Update camera by active mode (smooth interpolated pose & yaw)
@@ -979,8 +986,14 @@
       targetPos = new THREE.Vector3(egoX - sy * 5, 28, egoZ - cy * 5);
       targetLook = new THREE.Vector3(egoX + sy * 12, 0, egoZ + cy * 12);
     } else if (W3.camMode === "cockpit") {
-      targetPos = new THREE.Vector3(egoX + sy * 0.4, 1.52, egoZ + cy * 0.4);
-      targetLook = new THREE.Vector3(egoX + sy * 22, 1.1, egoZ + cy * 22);
+      // Same height, heading and pitch as the calibrated dash camera, so this
+      // view can be laid next to (or over) the source video.
+      const cam = W3.motion.camera || {};
+      const vw = W3.meta?.width || 1280, vhgt = W3.meta?.height || 720, f = vw / (2 * Math.tan((cam.horizontal_fov_deg || 72) * Math.PI / 360));
+      const yawOff = Math.atan(((cam.vp?.[0] ?? 0.5) - 0.5) * vw / f), pitch = Math.atan(((cam.vp?.[1] ?? 0.5) - 0.5) * vhgt / f);
+      const ch = cam.height_m || 1.3, cyaw = smoothYaw + yawOff, cfx = VinMotion.CAM_FWD || 0.4;
+      targetPos = new THREE.Vector3(egoX + sy * cfx, ch, egoZ + cy * cfx);
+      targetLook = new THREE.Vector3(targetPos.x + Math.sin(cyaw) * 30, ch + Math.tan(pitch) * 30, targetPos.z + Math.cos(cyaw) * 30);
     } else {
       const a = smoothYaw + Math.PI + W3.orbit.yaw;
       const horiz = Math.cos(W3.orbit.pitch) * W3.orbit.dist;
@@ -988,7 +1001,9 @@
       targetPos = new THREE.Vector3(egoX + Math.sin(a) * horiz, Math.max(1.2, h), egoZ + Math.cos(a) * horiz);
       targetLook = new THREE.Vector3(egoX + sy * 5, 1.0, egoZ + cy * 5);
     }
-    const lerpK = W3.camSnap ? 1.0 : 1 - Math.exp(-8 * dt);
+    const wantFov = W3.camMode === "cockpit" ? 2 * Math.atan(Math.tan((W3.motion.camera?.horizontal_fov_deg || 72) * Math.PI / 360) / Math.max(.5, W3.camera.aspect)) * 180 / Math.PI : 52;
+    if (Math.abs(W3.camera.fov - wantFov) > .01) { W3.camera.fov = wantFov; W3.camera.updateProjectionMatrix(); }
+    const lerpK = W3.camSnap || W3.camMode === "cockpit" ? 1.0 : 1 - Math.exp(-8 * dt);
     W3.camSnap = false;
     W3.camPos.lerp(targetPos, lerpK);
     W3.camLook.lerp(targetLook, lerpK);

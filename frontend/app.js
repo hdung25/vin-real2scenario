@@ -259,7 +259,7 @@ async function loadVideo(id) {
   if(generation!==S.loadGeneration)return;
   S.frames = frames;
   S.world3d = world3d;
-  const matchingLabels=sceneLabels?.video_id===id && sceneLabels?.schema_version===2 && sceneLabels?.frame_count===frames.length && Math.abs(sceneLabels.fps-S.fps)<.01 && sceneLabels.projection==='road-frenet-dynamic-corridor';
+  const matchingLabels=sceneLabels?.video_id===id && sceneLabels?.schema_version===3 && sceneLabels?.frame_count===frames.length && Math.abs(sceneLabels.fps-S.fps)<.01 && sceneLabels.projection==='road-frenet-rts-v3';
   let resolvedLabels = matchingLabels ? sceneLabels : null;
   if (!resolvedLabels && world3d && frames.length && window.VinMotion) {
     try {
@@ -270,6 +270,7 @@ async function loadVideo(id) {
   S.sceneLabels = resolvedLabels;
   $("#roadPositionLabel").textContent=resolvedLabels?.road_profile?.label || 'Hành lang tham chiếu (tự động)';
   S.labelMotion = world3d && S.sceneLabels ? VinMotion.hydrate(S.sceneLabels,world3d) : null;
+  if (S.labelMotion) harmonizeFrames(frames, S.labelMotion);
   precomputeSeries(frames, world3d);
 
   video.src = `/media/${id}/video.mp4`;
@@ -743,6 +744,27 @@ function updateEngineerPanels(fi, f) {
   drawBEV(f);
   drawDensity();
   drawTimeSeries(fi);
+}
+
+/* The 2D views, HUD and tables show the same range and class as the 3D
+   scene: the smoothed, calibrated track state replaces the raw per-box
+   estimate wherever the track has a detection. */
+function harmonizeFrames(frames, scene) {
+  const index = frames.map((f) => { const m = new Map(); for (const d of f.d || []) if (d[0] >= 0) m.set(d[0], d); return m; });
+  for (const seg of scene.segments) {
+    const L = seg.dimensions[2], Wd = seg.dimensions[0];
+    for (const r of seg.samples) {
+      if (!r.measured) continue;
+      const row = index[r.fi]?.get(r.d?.[0]);
+      if (!row) continue;
+      const side = r.sideWeight || 0;
+      row[7] = Math.max(0.5, Math.round((r.depth - (side * Wd + (1 - side) * L) / 2) * 10) / 10);
+      if (seg.reclassified && row[1] <= 5) { row[1] = seg.cls; row[9] = 0; }
+    }
+  }
+  for (const [fi, f] of frames.entries()) {
+    if (f.lead && f.lead[0] >= 0) { const row = index[fi].get(f.lead[0]); if (row) f.lead[1] = row[7]; }
+  }
 }
 
 /* ================= MASTER CLOCK (requestVideoFrameCallback + rAF fallback) ================= */

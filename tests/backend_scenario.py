@@ -41,7 +41,7 @@ def main():
         "const s=sc.parseNaturalLanguage(sc.PRESETS[0].prompt);"
         "console.log(JSON.stringify({xosc:sc.toOpenSCENARIO(s,s.id+'.xodr'),xodr:sc.toOpenDRIVE(s),name:s.id+'.xodr'}));"
     )
-    payload = json.loads(subprocess.check_output(["node", "-e", js], cwd=ROOT, text=True))
+    payload = json.loads(subprocess.check_output(["node", "-e", js], cwd=ROOT, text=True, encoding="utf-8"))
 
     r_val = client.post(
         "/api/scenario/validate",
