@@ -1,176 +1,225 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 960" width="1600" height="960" font-family="Segoe UI, Inter, Arial, sans-serif">
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="1460" viewBox="0 0 2200 1460" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif">
   <defs>
-    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#5b6b86"/>
+    <filter id="shadow" x="-5%" y="-5%" width="112%" height="115%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0B2545" flood-opacity="0.10"/>
+    </filter>
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#3B4A5E"/>
     </marker>
-    <style>
-      .lane{fill:#f6f8fc;stroke:#dbe2ee;stroke-width:1.5}
-      .lt{font-size:15px;font-weight:700;fill:#1f3a8a;letter-spacing:.06em}
-      .box{fill:#fff;stroke:#c8d3e6;stroke-width:1.5}
-      .key{fill:#eef3ff;stroke:#2f5bd3;stroke-width:2}
-      .t{font-size:17px;font-weight:700;fill:#0f1b33}
-      .s{font-size:13.5px;fill:#41506b}
-      .f{font-size:12.5px;fill:#2f5bd3;font-family:Consolas, monospace}
-      .a{stroke:#5b6b86;stroke-width:2;fill:none;marker-end:url(#arr)}
-      .ad{stroke:#5b6b86;stroke-width:2;fill:none;stroke-dasharray:6 5;marker-end:url(#arr)}
-    </style>
   </defs>
-  <rect width="1600" height="960" fill="#ffffff"/>
-  <text x="40" y="52" font-size="30" font-weight="800" fill="#0f1b33">Vin-Real2Scenario · Kiến trúc hệ thống</text>
-  <text x="40" y="82" font-size="16" fill="#41506b">Video camera hành trình / mô tả ngôn ngữ tự nhiên → cảnh 3D đồng bộ → kịch bản ASAM OpenSCENARIO 1.2 + OpenDRIVE 1.6 đã kiểm định</text>
-
-  <!-- lanes -->
-  <rect class="lane" x="30" y="110" width="250" height="810" rx="14"/>
-  <text class="lt" x="50" y="140">1 · ĐẦU VÀO</text>
-  <rect class="lane" x="300" y="110" width="330" height="810" rx="14"/>
-  <text class="lt" x="320" y="140">2 · NHẬN DIỆN (Python)</text>
-  <rect class="lane" x="650" y="110" width="350" height="810" rx="14"/>
-  <text class="lt" x="670" y="140">3 · TÁI DỰNG 3D (motion.js v3)</text>
-  <rect class="lane" x="1020" y="110" width="550" height="810" rx="14"/>
-  <text class="lt" x="1040" y="140">4 · KỊCH BẢN, KIỂM ĐỊNH &amp; GIAO DIỆN</text>
-
-  <!-- inputs -->
-  <rect class="box" x="50" y="170" width="210" height="110" rx="10"/>
-  <text class="t" x="66" y="200">Video dashcam</text>
-  <text class="s" x="66" y="224">MP4 · 30 fps · 1280×720</text>
-  <text class="s" x="66" y="245">3 video Hà Nội mẫu</text>
-  <text class="s" x="66" y="266">+ video người dùng tải lên</text>
-
-  <rect class="box" x="50" y="320" width="210" height="110" rx="10"/>
-  <text class="t" x="66" y="350">Ngôn ngữ tự nhiên</text>
-  <text class="s" x="66" y="374">Tiếng Việt (có/không dấu)</text>
-  <text class="s" x="66" y="395">và tiếng Anh: “xe máy</text>
-  <text class="s" x="66" y="416">tạt đầu ở 40 km/h…” → cột 4</text>
-
-  <rect class="box" x="50" y="470" width="210" height="120" rx="10"/>
-  <text class="t" x="66" y="500">Cấu hình đường</text>
-  <text class="f" x="66" y="524">road-profiles.json</text>
-  <text class="s" x="66" y="546">số làn, làn ego, dải phân</text>
-  <text class="s" x="66" y="567">cách, ngã tư, camera</text>
-
-  <rect class="box" x="50" y="630" width="210" height="110" rx="10"/>
-  <text class="t" x="66" y="660">Rà soát thủ công</text>
-  <text class="f" x="66" y="684">scene-reviews.json</text>
-  <text class="s" x="66" y="706">hướng xe ở khung đã</text>
-  <text class="s" x="66" y="727">đối chiếu với video</text>
-
-  <!-- perception -->
-  <rect class="key" x="320" y="170" width="290" height="180" rx="10"/>
-  <text class="t" x="336" y="200">processor.py</text>
-  <text class="s" x="336" y="224">YOLO11s tinh chỉnh cho giao thông VN</text>
-  <text class="s" x="336" y="245">+ YOLO11l mỗi 3 khung (ensemble)</text>
-  <text class="s" x="336" y="266">ByteTrack giữ ID · optical flow ego</text>
-  <text class="s" x="336" y="287">khoảng cách · TTC · tạt đầu · làn</text>
-  <text class="f" x="336" y="314">mAP50 73,6% · 7 lớp</text>
-  <text class="f" x="336" y="335">training/ autolabel → train</text>
-
-  <rect class="box" x="320" y="390" width="290" height="150" rx="10"/>
-  <text class="t" x="336" y="420">Kết quả theo khung</text>
-  <text class="f" x="336" y="446">frames.json</text>
-  <text class="s" x="336" y="466">bbox, lớp, ID, tầm, rủi ro/khung</text>
-  <text class="f" x="336" y="492">world3d.json · meta.json</text>
-  <text class="s" x="336" y="512">tư thế ego (VO), tuyến đường</text>
-
-  <rect class="box" x="320" y="580" width="290" height="160" rx="10"/>
-  <text class="t" x="336" y="610">server.py (FastAPI)</text>
-  <text class="s" x="336" y="634">/api/videos · /api/upload</text>
-  <text class="s" x="336" y="655">/api/scenario/generate|validate</text>
-  <text class="s" x="336" y="676">/api/videos/{id}/scenarios/llm</text>
-  <text class="s" x="336" y="697">kiểm vid chống path traversal,</text>
-  <text class="s" x="336" y="718">giới hạn upload 500 MB</text>
-
-  <!-- reconstruction -->
-  <rect class="key" x="670" y="170" width="310" height="420" rx="10"/>
-  <text class="t" x="686" y="200">Lõi chuyển động v3</text>
-  <text class="s" x="686" y="226">① Tự hiệu chỉnh camera: đường chân</text>
-  <text class="s" x="686" y="246">   trời + chiều cao từ bề rộng xe,</text>
-  <text class="s" x="686" y="266">   điểm tụ từ hướng chuyển động</text>
-  <text class="s" x="686" y="292">② Đo tầm: hợp nhất tiếp đất, nóc,</text>
-  <text class="s" x="686" y="312">   bề rộng, chiều cao (nghịch phương sai)</text>
-  <text class="s" x="686" y="338">③ Vệ sinh track: bỏ phiếu lớp, người</text>
-  <text class="s" x="686" y="358">   lái, trùng lặp, nối track, luật đường</text>
-  <text class="s" x="686" y="384">④ Kalman + RTS trong toạ độ Frenet</text>
-  <text class="s" x="686" y="404">   (dọc: gia tốc hằng · ngang: vận tốc hằng)</text>
-  <text class="s" x="686" y="430">⑤ Ràng buộc hợp lý: tách chồng lấn,</text>
-  <text class="s" x="686" y="450">   dải phân cách, ràng buộc theo tia</text>
-  <text class="s" x="686" y="470">   camera (giữ khớp video)</text>
-  <text class="s" x="686" y="496">⑥ Ngoại suy + mờ dần: không hiện/biến</text>
-  <text class="s" x="686" y="516">   mất đột ngột</text>
-  <text class="s" x="686" y="542">⑦ Hermite C1 khi phát 60 Hz</text>
-  <text class="f" x="686" y="572">motion.js · export-scene.cjs</text>
-
-  <rect class="box" x="670" y="630" width="310" height="110" rx="10"/>
-  <text class="t" x="686" y="660">scene_labels.json (schema v3)</text>
-  <text class="s" x="686" y="684">nguồn sự thật duy nhất cho 3D,</text>
-  <text class="s" x="686" y="705">Rerun và bộ xuất OpenSCENARIO</text>
-  <text class="f" x="686" y="728">projection: road-frenet-rts-v3</text>
-
-  <rect class="box" x="670" y="780" width="310" height="120" rx="10"/>
-  <text class="t" x="686" y="810">Kiểm tra chất lượng</text>
-  <text class="f" x="686" y="834">tools/qa-motion.cjs · reproject.py</text>
-  <text class="s" x="686" y="856">chồng xe, hiện/biến mất đột ngột,</text>
-  <text class="s" x="686" y="877">độ giật 60 Hz, sai số chiếu về video</text>
-
-  <!-- scenario & UI -->
-  <rect class="key" x="1040" y="170" width="250" height="200" rx="10"/>
-  <text class="t" x="1056" y="200">real2osc.py</text>
-  <text class="s" x="1056" y="224">tuyến ego → OpenDRIVE 1.6</text>
-  <text class="s" x="1056" y="245">quỹ đạo → OpenSCENARIO 1.2</text>
-  <text class="s" x="1056" y="266">biến thể: đổi tốc độ, tạt đầu,</text>
-  <text class="s" x="1056" y="287">xe trước phanh gấp, người đi bộ</text>
-  <text class="s" x="1056" y="308">thang An toàn → Suýt va chạm</text>
-  <text class="f" x="1056" y="334">scenario_variants.py</text>
-  <text class="f" x="1056" y="354">scenario_agent.py</text>
-
-  <rect class="box" x="1310" y="170" width="240" height="200" rx="10"/>
-  <text class="t" x="1326" y="200">LLM đạo diễn</text>
-  <text class="s" x="1326" y="224">Gemini chỉ trả kế hoạch JSON</text>
-  <text class="s" x="1326" y="245">(tác nhân, tham số, bậc)</text>
-  <text class="s" x="1326" y="266">XML do code xác định sinh ra</text>
-  <text class="s" x="1326" y="287">≤ 3 vòng có phản hồi đo được</text>
-  <text class="f" x="1326" y="314">scenario_llm.py</text>
-  <text class="f" x="1326" y="336">scenario-core.js (NL · web)</text>
-  <text class="f" x="1326" y="356">scenario_engine.py (NL · API)</text>
-
-  <rect class="key" x="1040" y="410" width="510" height="130" rx="10"/>
-  <text class="t" x="1056" y="440">Cổng kiểm định</text>
-  <text class="s" x="1056" y="464">ASAM XSD (OpenSCENARIOv1.2.xsd, opendrive_16_core.xsd) → kiểm ngữ nghĩa,</text>
-  <text class="s" x="1056" y="485">động học, chồng lấn ban đầu → esmini 3.12.1 headless (--collision --csv_logger)</text>
-  <text class="s" x="1056" y="506">→ ADE/FDE phát lại, TTC, phanh cần, phân bậc mức nguy hiểm</text>
-  <text class="f" x="1056" y="529">.xosc · .xodr · .json · compare.rrd</text>
-
-  <rect class="box" x="1040" y="580" width="510" height="190" rx="10"/>
-  <text class="t" x="1056" y="610">Web Studio (HTML/JS thuần + Three.js r160)</text>
-  <text class="s" x="1056" y="636">Mô phỏng: 3D đồng bộ video, 4 góc camera (phối cảnh, 360°, từ trên,</text>
-  <text class="s" x="1056" y="657">buồng lái khớp camera thật), Camera 2D, lọc làn ego + làn phải</text>
-  <text class="s" x="1056" y="683">Nhãn &amp; Rerun: QA nhãn 2D, BEV, telemetry, xuất YOLO/CVAT, .rrd</text>
-  <text class="s" x="1056" y="709">Kịch bản: biến thể LLM, xem .xosc 3D, tạo kịch bản từ ngôn ngữ</text>
-  <text class="s" x="1056" y="735">Dữ liệu: thư viện video, upload, chỉ số mô hình, kiến trúc</text>
-  <text class="f" x="1056" y="758">app.js · world3d.js · scenario-*.js · osc-studio.js</text>
-
-  <rect class="box" x="1040" y="800" width="250" height="100" rx="10"/>
-  <text class="t" x="1056" y="830">Rerun</text>
-  <text class="f" x="1056" y="854">export_rerun.py</text>
-  <text class="s" x="1056" y="876">recording.rrd · compare.rrd</text>
-
-  <rect class="box" x="1310" y="800" width="240" height="100" rx="10"/>
-  <text class="t" x="1326" y="830">Triển khai</text>
-  <text class="s" x="1326" y="854">Local: FastAPI + GPU + esmini</text>
-  <text class="s" x="1326" y="876">Online: Vercel tĩnh (build_static)</text>
-
-  <!-- arrows -->
-  <path class="a" d="M260,225 L318,240"/>
-  <path class="a" d="M465,350 L465,388"/>
-  <path class="a" d="M610,450 L668,380"/>
-  <path class="a" d="M260,530 H288 V560 H645 V520 H668"/>
-  <path class="a" d="M260,690 H288 V760 H640 V570 H668"/>
-  <path class="a" d="M825,590 L825,628"/>
-  <path class="a" d="M825,740 L825,778"/>
-  <path class="a" d="M980,670 C1010,670 1010,300 1038,280"/>
-  <path class="a" d="M980,690 C1015,690 1015,670 1038,670"/>
-  <path class="a" d="M980,710 C1010,760 1010,850 1038,850"/>
-  <path class="a" d="M1290,270 L1308,270"/>
-  <path class="a" d="M1165,370 L1165,408"/>
-  <path class="a" d="M1430,370 L1430,408"/>
-  <path class="a" d="M1295,540 L1295,578"/>
-    </svg>
+  <rect width="2200" height="1460" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="2200" height="82" fill="#0B2545"/>
+  <text x="48" y="38" fill="#FFFFFF" font-size="26" font-weight="700">Vin-Real2Scenario — Sơ đồ Kiến trúc Thành phần (C4 Model · Level 3)</text>
+  <text x="48" y="64" fill="#A9CCF0" font-size="14.5" font-weight="500">Đề tài N3-09B: Real2Sim &amp; Text-to-Scenario · Đội A-013 SUNDAYs · ASAM OpenSCENARIO 1.2 &amp; OpenDRIVE 1.6</text>
+  <text x="2152" y="50" text-anchor="end" fill="#85BBF0" font-size="14" font-weight="700">c4model.com · Component Diagram</text>
+<g class="c4-person">
+  <rect x="450" y="136" width="400" height="126" rx="18" fill="#08427B" stroke="#052E56" stroke-width="2" filter="url(#shadow)"/>
+  <circle cx="650.0" cy="120" r="22" fill="#08427B" stroke="#052E56" stroke-width="2"/>
+  <text x="650.0" y="170" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="700">Kỹ sư ADAS / QA Dữ liệu</text>
+  <text x="650.0" y="190" text-anchor="middle" fill="#CBE4FF" font-size="13" font-weight="500">[Person]</text>
+  <text x="650.0" y="214" text-anchor="middle" fill="#EAF4FF" font-size="13">Xem tái dựng 3D đồng bộ video,</text>
+  <text x="650.0" y="232" text-anchor="middle" fill="#EAF4FF" font-size="13">duyệt nhãn QA L2, đối chiếu Rerun</text>
+  <text x="650.0" y="250" text-anchor="middle" fill="#EAF4FF" font-size="13">và xuất kịch bản .xosc/.xodr.</text>
+</g>
+<g class="c4-person">
+  <rect x="1350" y="136" width="400" height="126" rx="18" fill="#08427B" stroke="#052E56" stroke-width="2" filter="url(#shadow)"/>
+  <circle cx="1550.0" cy="120" r="22" fill="#08427B" stroke="#052E56" stroke-width="2"/>
+  <text x="1550.0" y="170" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="700">Người thiết kế Kịch bản</text>
+  <text x="1550.0" y="190" text-anchor="middle" fill="#CBE4FF" font-size="13" font-weight="500">[Person]</text>
+  <text x="1550.0" y="214" text-anchor="middle" fill="#EAF4FF" font-size="13">Nhập mô tả tiếng Việt/Anh, điều</text>
+  <text x="1550.0" y="232" text-anchor="middle" fill="#EAF4FF" font-size="13">phối LLM sinh biến thể 3 bậc nguy</text>
+  <text x="1550.0" y="250" text-anchor="middle" fill="#EAF4FF" font-size="13">hiểm và tải kịch bản đã kiểm định.</text>
+</g>
+<g class="c4-boundary">
+  <rect x="48" y="328" width="2104" height="224" rx="14" fill="#F6F9FD" stroke="#4A6FA5" stroke-width="2.2" stroke-dasharray="10 7"/>
+</g>
+<g class="c4-component">
+  <rect x="80" y="352" width="470" height="144" rx="10" fill="#85BBF0" stroke="#5B9BD5" stroke-width="2" filter="url(#shadow)"/>
+  <text x="315.0" y="382" text-anchor="middle" fill="#0B2545" font-size="17" font-weight="700">Studio 3D &amp; Camera 2D QA</text>
+  <text x="315.0" y="402" text-anchor="middle" fill="#1D426A" font-size="12.5" font-weight="600">[Component: app.js · world3d.js]</text>
+  <text x="315.0" y="428" text-anchor="middle" fill="#0B2545" font-size="13">Dựng cảnh 3D 60 Hz đồng bộ 1:1 với video gốc, 4 góc</text>
+  <text x="315.0" y="446" text-anchor="middle" fill="#0B2545" font-size="13">camera (kể cả buồng lái), lọc làn, BEV và duyệt</text>
+  <text x="315.0" y="464" text-anchor="middle" fill="#0B2545" font-size="13">nhãn QA L2.</text>
+</g>
+<g class="c4-component">
+  <rect x="595" y="352" width="470" height="144" rx="10" fill="#85BBF0" stroke="#5B9BD5" stroke-width="2" filter="url(#shadow)"/>
+  <text x="830.0" y="382" text-anchor="middle" fill="#0B2545" font-size="17" font-weight="700">Lõi Chuyển động 3D v3</text>
+  <text x="830.0" y="402" text-anchor="middle" fill="#1D426A" font-size="12.5" font-weight="600">[Component: motion.js (Browser &amp; Node)]</text>
+  <text x="830.0" y="428" text-anchor="middle" fill="#0B2545" font-size="13">Tự hiệu chỉnh camera (Hoiem IRLS), làm mượt</text>
+  <text x="830.0" y="446" text-anchor="middle" fill="#0B2545" font-size="13">Kalman/RTS Frenet, ràng buộc tia camera (MAP) và</text>
+  <text x="830.0" y="464" text-anchor="middle" fill="#0B2545" font-size="13">tách chồng lấn.</text>
+</g>
+<g class="c4-component">
+  <rect x="1110" y="352" width="470" height="144" rx="10" fill="#85BBF0" stroke="#5B9BD5" stroke-width="2" filter="url(#shadow)"/>
+  <text x="1345.0" y="382" text-anchor="middle" fill="#0B2545" font-size="17" font-weight="700">Studio Ngôn ngữ Tự nhiên</text>
+  <text x="1345.0" y="402" text-anchor="middle" fill="#1D426A" font-size="12.5" font-weight="600">[Component: scenario-core.js · osc-studio.js]</text>
+  <text x="1345.0" y="428" text-anchor="middle" fill="#0B2545" font-size="13">Phân tích tiếng Việt/Anh → mô phỏng 3D tối giản →</text>
+  <text x="1345.0" y="446" text-anchor="middle" fill="#0B2545" font-size="13">xuất trực tiếp .xosc / .xodr / .json ngay trên</text>
+  <text x="1345.0" y="464" text-anchor="middle" fill="#0B2545" font-size="13">trình duyệt.</text>
+</g>
+<g class="c4-component">
+  <rect x="1625" y="352" width="495" height="144" rx="10" fill="#85BBF0" stroke="#5B9BD5" stroke-width="2" filter="url(#shadow)"/>
+  <text x="1872.5" y="382" text-anchor="middle" fill="#0B2545" font-size="17" font-weight="700">Trình xem Kịch bản &amp; Rerun</text>
+  <text x="1872.5" y="402" text-anchor="middle" fill="#1D426A" font-size="12.5" font-weight="600">[Component: scenario-view.js · rerun-view.js]</text>
+  <text x="1872.5" y="428" text-anchor="middle" fill="#0B2545" font-size="13">Hiển thị benchmark ADE/TTC, quản lý biến thể 3 bậc</text>
+  <text x="1872.5" y="446" text-anchor="middle" fill="#0B2545" font-size="13">(An toàn → Suýt va chạm) và nhúng Rerun Web Viewer.</text>
+</g>
+<g class="c4-store" filter="url(#shadow)">
+  <path d="M 770 624 L 770 728 A 330.0 14 0 0 0 1430 728 L 1430 624 Z" fill="#438DD5" stroke="#2E6DA4" stroke-width="2"/>
+  <ellipse cx="1100.0" cy="624" rx="330.0" ry="14" fill="#5CA4E8" stroke="#2E6DA4" stroke-width="2"/>
+  <text x="1100.0" y="660" text-anchor="middle" fill="#FFFFFF" font-size="17" font-weight="700">Kho Dữ liệu Cảnh &amp; Kịch bản Thống nhất</text>
+  <text x="1100.0" y="680" text-anchor="middle" fill="#D9EEFF" font-size="12.5" font-weight="600">[Data Store: frames.json · scene_labels.json (v3) · .xosc / .xodr · .rrd]</text>
+  <text x="1100.0" y="704" text-anchor="middle" fill="#F0F8FF" font-size="13">Một nguồn sự thật duy nhất (Single Source of Truth) chia sẻ đồng bộ</text>
+  <text x="1100.0" y="722" text-anchor="middle" fill="#F0F8FF" font-size="13">giữa Web Studio 3D, Rerun và bộ xuất OpenSCENARIO.</text>
+</g>
+<g class="c4-boundary">
+  <rect x="48" y="804" width="2104" height="278" rx="14" fill="#F6F9FD" stroke="#4A6FA5" stroke-width="2.2" stroke-dasharray="10 7"/>
+</g>
+<g class="c4-component">
+  <rect x="78" y="832" width="382" height="178" rx="10" fill="#85BBF0" stroke="#5B9BD5" stroke-width="2" filter="url(#shadow)"/>
+  <text x="269.0" y="862" text-anchor="middle" fill="#0B2545" font-size="17" font-weight="700">API Server &amp; Static Builder</text>
+  <text x="269.0" y="882" text-anchor="middle" fill="#1D426A" font-size="12.5" font-weight="600">[Component: server.py · build_static.py]</text>
+  <text x="269.0" y="908" text-anchor="middle" fill="#0B2545" font-size="13">REST API quản lý thư viện, upload video ≤</text>
+  <text x="269.0" y="926" text-anchor="middle" fill="#0B2545" font-size="13">500 MB, gọi kiểm định kịch bản và đóng</text>
+  <text x="269.0" y="944" text-anchor="middle" fill="#0B2545" font-size="13">gói gói tĩnh Vercel.</text>
+</g>
+<g class="c4-component">
+  <rect x="488" y="832" width="382" height="178" rx="10" fill="#85BBF0" stroke="#5B9BD5" stroke-width="2" filter="url(#shadow)"/>
+  <text x="679.0" y="862" text-anchor="middle" fill="#0B2545" font-size="17" font-weight="700">Nhận diện &amp; Theo dõi VN</text>
+  <text x="679.0" y="882" text-anchor="middle" fill="#1D426A" font-size="12.5" font-weight="600">[Component: processor.py · YOLO11s/11l + ByteTrack]</text>
+  <text x="679.0" y="908" text-anchor="middle" fill="#0B2545" font-size="13">Ensemble WBF 7 lớp giao thông VN,</text>
+  <text x="679.0" y="926" text-anchor="middle" fill="#0B2545" font-size="13">ByteTrack giữ ID ổn định, Optical Flow</text>
+  <text x="679.0" y="944" text-anchor="middle" fill="#0B2545" font-size="13">ước lượng ego, tính tầm &amp; TTC.</text>
+</g>
+<g class="c4-component">
+  <rect x="898" y="832" width="382" height="178" rx="10" fill="#85BBF0" stroke="#5B9BD5" stroke-width="2" filter="url(#shadow)"/>
+  <text x="1089.0" y="862" text-anchor="middle" fill="#0B2545" font-size="17" font-weight="700">Real2OSC &amp; Sinh Biến thể</text>
+  <text x="1089.0" y="882" text-anchor="middle" fill="#1D426A" font-size="12.5" font-weight="600">[Component: real2osc.py · scenario_variants.py]</text>
+  <text x="1089.0" y="908" text-anchor="middle" fill="#0B2545" font-size="13">Sinh OpenDRIVE 1.6 &amp; OpenSCENARIO 1.2</text>
+  <text x="1089.0" y="926" text-anchor="middle" fill="#0B2545" font-size="13">(SED ≤ 5 cm), 4 họ biến thể nguy hiểm và</text>
+  <text x="1089.0" y="944" text-anchor="middle" fill="#0B2545" font-size="13">cổng lọc vật lý.</text>
+</g>
+<g class="c4-component">
+  <rect x="1308" y="832" width="382" height="178" rx="10" fill="#85BBF0" stroke="#5B9BD5" stroke-width="2" filter="url(#shadow)"/>
+  <text x="1499.0" y="862" text-anchor="middle" fill="#0B2545" font-size="17" font-weight="700">LLM Scenario Director</text>
+  <text x="1499.0" y="882" text-anchor="middle" fill="#1D426A" font-size="12.5" font-weight="600">[Component: scenario_llm.py · scenario_agent.py]</text>
+  <text x="1499.0" y="908" text-anchor="middle" fill="#0B2545" font-size="13">Lập kế hoạch biến thể JSON có biên tham</text>
+  <text x="1499.0" y="926" text-anchor="middle" fill="#0B2545" font-size="13">số (≤ 3 vòng phản hồi số đo thật), tự</text>
+  <text x="1499.0" y="944" text-anchor="middle" fill="#0B2545" font-size="13">động chuyển chuỗi model.</text>
+</g>
+<g class="c4-component">
+  <rect x="1718" y="832" width="382" height="178" rx="10" fill="#85BBF0" stroke="#5B9BD5" stroke-width="2" filter="url(#shadow)"/>
+  <text x="1909.0" y="862" text-anchor="middle" fill="#0B2545" font-size="17" font-weight="700">Xuất Rerun &amp; QA Tự động</text>
+  <text x="1909.0" y="882" text-anchor="middle" fill="#1D426A" font-size="12.5" font-weight="600">[Component: export_rerun.py · qa-motion.cjs · reproject.py]</text>
+  <text x="1909.0" y="908" text-anchor="middle" fill="#0B2545" font-size="13">Xuất recording.rrd, compare.rrd (Real vs</text>
+  <text x="1909.0" y="926" text-anchor="middle" fill="#0B2545" font-size="13">Sim vs Variant), đo hợp lý 60 Hz và chiếu</text>
+  <text x="1909.0" y="944" text-anchor="middle" fill="#0B2545" font-size="13">ngược 3D lên video.</text>
+</g>
+<g class="c4-external">
+  <rect x="48" y="1175" width="485" height="148" rx="10" fill="#7A869A" stroke="#525E70" stroke-width="2" filter="url(#shadow)"/>
+  <text x="290.5" y="1205" text-anchor="middle" fill="#FFFFFF" font-size="16.5" font-weight="700">nuScenes-mini Real2Sim Pipeline</text>
+  <text x="290.5" y="1225" text-anchor="middle" fill="#E3E8EF" font-size="12.5" font-weight="600">[External System: nuScenes-devkit · IDM-ACC/AEB]</text>
+  <text x="290.5" y="1249" text-anchor="middle" fill="#F4F6F9" font-size="13">10/10 cảnh chuẩn quốc tế, phát lại esmini ADE ≈ 1,0</text>
+  <text x="290.5" y="1267" text-anchor="middle" fill="#F4F6F9" font-size="13">cm, 125/175 biến thể hợp lệ, vòng kín 0 va chạm SUT.</text>
+</g>
+<g class="c4-external">
+  <rect x="588" y="1175" width="485" height="148" rx="10" fill="#7A869A" stroke="#525E70" stroke-width="2" filter="url(#shadow)"/>
+  <text x="830.5" y="1205" text-anchor="middle" fill="#FFFFFF" font-size="16.5" font-weight="700">esmini 3.12.1 &amp; ASAM XSD</text>
+  <text x="830.5" y="1225" text-anchor="middle" fill="#E3E8EF" font-size="12.5" font-weight="600">[External System: CLI Headless · OSC 1.2 / ODR 1.6]</text>
+  <text x="830.5" y="1249" text-anchor="middle" fill="#F4F6F9" font-size="13">Kiểm định lược đồ XSD ASAM chuẩn công nghiệp và chạy</text>
+  <text x="830.5" y="1267" text-anchor="middle" fill="#F4F6F9" font-size="13">mô phỏng headless đo ADE/FDE, TTC, gia tốc phanh.</text>
+</g>
+<g class="c4-external">
+  <rect x="1128" y="1175" width="485" height="148" rx="10" fill="#7A869A" stroke="#525E70" stroke-width="2" filter="url(#shadow)"/>
+  <text x="1370.5" y="1205" text-anchor="middle" fill="#FFFFFF" font-size="16.5" font-weight="700">Google Gemini API</text>
+  <text x="1370.5" y="1225" text-anchor="middle" fill="#E3E8EF" font-size="12.5" font-weight="600">[External System: Gemini 3.5 Flash / Flash-Lite]</text>
+  <text x="1370.5" y="1249" text-anchor="middle" fill="#F4F6F9" font-size="13">Cung cấp kế hoạch biến thể dưới dạng Structured JSON</text>
+  <text x="1370.5" y="1267" text-anchor="middle" fill="#F4F6F9" font-size="13">(không bao giờ viết trực tiếp XML OpenSCENARIO).</text>
+</g>
+<g class="c4-external">
+  <rect x="1668" y="1175" width="484" height="148" rx="10" fill="#7A869A" stroke="#525E70" stroke-width="2" filter="url(#shadow)"/>
+  <text x="1910.0" y="1205" text-anchor="middle" fill="#FFFFFF" font-size="16.5" font-weight="700">Rerun Web Viewer 0.28</text>
+  <text x="1910.0" y="1225" text-anchor="middle" fill="#E3E8EF" font-size="12.5" font-weight="600">[External System: WebAssembly · Timeline .rrd]</text>
+  <text x="1910.0" y="1249" text-anchor="middle" fill="#F4F6F9" font-size="13">Trình xem trực quan đa dòng thời gian đặt chồng quỹ</text>
+  <text x="1910.0" y="1267" text-anchor="middle" fill="#F4F6F9" font-size="13">đạo thật, esmini phát lại và biến thể nguy hiểm.</text>
+</g>
+<path d="M 560 262 L 560 296 L 315 296 L 315 352" fill="none" stroke="#3B4A5E" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="332.4" y="283.0" width="185.2" height="26" rx="6" fill="#FFFFFF" fill-opacity="0.95" stroke="#D2DCE8" stroke-width="1"/>
+<text x="425" y="300" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">Xem 3D / QA 2D [HTTPS]</text>
+<path d="M 740 262 L 740 296 L 1872 296 L 1872 352" fill="none" stroke="#3B4A5E" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="951.2" y="283.0" width="177.6" height="26" rx="6" fill="#FFFFFF" fill-opacity="0.95" stroke="#D2DCE8" stroke-width="1"/>
+<text x="1040" y="300" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">Đối chiếu Rerun &amp; KPI</text>
+<path d="M 1550 262 L 1550 314 L 1345 314 L 1345 352" fill="none" stroke="#3B4A5E" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="1442.2" y="283.0" width="215.6" height="26" rx="6" fill="#FFFFFF" fill-opacity="0.95" stroke="#D2DCE8" stroke-width="1"/>
+<text x="1550" y="300" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">Nhập mô tả VI/EN [Browser]</text>
+<path d="M 595 424 L 550 424" fill="none" stroke="#3B4A5E" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="547.8" y="391.0" width="48.4" height="26" rx="6" fill="#FFFFFF" fill-opacity="0.95" stroke="#D2DCE8" stroke-width="1"/>
+<text x="572" y="408" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">60Hz</text>
+<path d="M 830 496 L 830 610" fill="none" stroke="#3B4A5E" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="573.4" y="565.0" width="223.2" height="26" rx="6" fill="#FFFFFF" fill-opacity="0.95" stroke="#D2DCE8" stroke-width="1"/>
+<text x="685" y="582" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">Ghi / Đọc scene_labels.json</text>
+<path d="M 1345 496 L 1345 578 L 1180 578 L 1180 610" fill="none" stroke="#3B4A5E" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="1267.6" y="565.0" width="154.79999999999998" height="26" rx="6" fill="#FFFFFF" fill-opacity="0.95" stroke="#D2DCE8" stroke-width="1"/>
+<text x="1345" y="582" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">Xuất .xosc / .xodr</text>
+<path d="M 1872 496 L 1872 580 L 1430 580 L 1430 645" fill="none" stroke="#3B4A5E" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="1617.6" y="565.0" width="154.79999999999998" height="26" rx="6" fill="#FFFFFF" fill-opacity="0.95" stroke="#D2DCE8" stroke-width="1"/>
+<text x="1695" y="582" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">Đọc báo cáo &amp; .rrd</text>
+<path d="M 679 832 L 679 772 L 920 772 L 920 742" fill="none" stroke="#3B4A5E" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="672.2" y="759.0" width="215.6" height="26" rx="6" fill="#FFFFFF" fill-opacity="0.95" stroke="#D2DCE8" stroke-width="1"/>
+<text x="780" y="776" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">frames.json · world3d.json</text>
+<path d="M 1089 742 L 1089 832" fill="none" stroke="#3B4A5E" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="978.2" y="759.0" width="253.6" height="26" rx="6" fill="#FFFFFF" fill-opacity="0.95" stroke="#D2DCE8" stroke-width="1"/>
+<text x="1105" y="776" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">scene_labels.json → .xosc/.xodr</text>
+<path d="M 1909 832 L 1909 772 L 1280 772 L 1280 742" fill="none" stroke="#3B4A5E" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="1513.4" y="759.0" width="223.2" height="26" rx="6" fill="#FFFFFF" fill-opacity="0.95" stroke="#D2DCE8" stroke-width="1"/>
+<text x="1625" y="776" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">recording.rrd · compare.rrd</text>
+<path d="M 269 496 L 269 832" fill="none" stroke="#3B4A5E" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrowhead)"/>
+<rect x="195.4" y="655.0" width="147.2" height="42" rx="6" fill="#FFFFFF" fill-opacity="0.95" stroke="#D2DCE8" stroke-width="1"/>
+<text x="269" y="672" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">Upload / Validate</text>
+<text x="269" y="688" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">[REST HTTP]</text>
+<path d="M 870 920 L 898 920" fill="none" stroke="#3B4A5E" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<path d="M 1280 904 L 1308 904" fill="none" stroke="#3B4A5E" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<path d="M 1308 940 L 1280 940" fill="none" stroke="#3B4A5E" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<path d="M 1690 920 L 1718 920" fill="none" stroke="#3B4A5E" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<path d="M 269 1010 L 269 1175" fill="none" stroke="#3B4A5E" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrowhead)"/>
+<rect x="206.8" y="1105.0" width="124.39999999999999" height="42" rx="6" fill="#FFFFFF" fill-opacity="0.95" stroke="#D2DCE8" stroke-width="1"/>
+<text x="269" y="1122" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">Đồng bộ chuẩn</text>
+<text x="269" y="1138" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">[OpenSCENARIO]</text>
+<path d="M 1020 1010 L 1020 1122 L 830 1122 L 830 1175" fill="none" stroke="#3B4A5E" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="764.8" y="1101.0" width="200.39999999999998" height="42" rx="6" fill="#FFFFFF" fill-opacity="0.95" stroke="#D2DCE8" stroke-width="1"/>
+<text x="865" y="1118" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">Kiểm định XSD &amp; Headless</text>
+<text x="865" y="1134" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">[ADE / TTC]</text>
+<path d="M 1499 1010 L 1499 1122 L 1370 1122 L 1370 1175" fill="none" stroke="#3B4A5E" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="1369.0" y="1101.0" width="132.0" height="42" rx="6" fill="#FFFFFF" fill-opacity="0.95" stroke="#D2DCE8" stroke-width="1"/>
+<text x="1435" y="1118" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">Structured JSON</text>
+<text x="1435" y="1134" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">[HTTPS]</text>
+<path d="M 1909 1010 L 1909 1175" fill="none" stroke="#3B4A5E" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<rect x="1835.4" y="1105.0" width="147.2" height="42" rx="6" fill="#FFFFFF" fill-opacity="0.95" stroke="#D2DCE8" stroke-width="1"/>
+<text x="1909" y="1122" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">Phát bản ghi .rrd</text>
+<text x="1909" y="1138" text-anchor="middle" fill="#23374D" font-size="12" font-weight="600">[CORS]</text>
+<g class="c4-boundary-label">
+  <rect x="60" y="504" width="681.1999999999999" height="42" rx="6" fill="#F6F9FD" fill-opacity="0.96"/>
+  <text x="70" y="522" fill="#1F3B63" font-size="16" font-weight="700">Web Studio (Frontend)</text>
+  <text x="70" y="541" fill="#4A6FA5" font-size="12.5" font-weight="600">[Container: HTML/CSS/JS thuần · Three.js r160 · Triển khai bản tĩnh Zero-Server trên Vercel]</text>
+</g>
+<g class="c4-boundary-label">
+  <rect x="60" y="1034" width="553.4" height="42" rx="6" fill="#F6F9FD" fill-opacity="0.96"/>
+  <text x="70" y="1052" fill="#1F3B63" font-size="16" font-weight="700">Real2Sim Engine &amp; Validation Pipeline (Backend)</text>
+  <text x="70" y="1071" fill="#4A6FA5" font-size="12.5" font-weight="600">[Container: Python 3.11 · FastAPI · PyTorch · Ultralytics YOLO11 · OpenCV]</text>
+</g>
+<rect x="48" y="1362" width="2104" height="68" rx="10" fill="#F8FAFC" stroke="#DCE4EE" stroke-width="1.5"/>
+<text x="76" y="1402" fill="#0B2545" font-size="14" font-weight="700">CHÚ GIẢI (C4 MODEL KEY):</text>
+<rect x="310" y="1381" width="28" height="28" rx="5" fill="#08427B" stroke="#052E56" stroke-width="1.8"/>
+<text x="348" y="1400" fill="#23374D" font-size="13.5" font-weight="600">Person (Người dùng)</text>
+<rect x="560" y="1381" width="28" height="28" rx="5" fill="#85BBF0" stroke="#5B9BD5" stroke-width="1.8"/>
+<text x="598" y="1400" fill="#23374D" font-size="13.5" font-weight="600">Component (Thành phần phần mềm)</text>
+<rect x="885" y="1381" width="28" height="28" rx="5" fill="#438DD5" stroke="#2E6DA4" stroke-width="1.8"/>
+<text x="923" y="1400" fill="#23374D" font-size="13.5" font-weight="600">Data Store (Kho dữ liệu chuẩn)</text>
+<rect x="1195" y="1381" width="28" height="28" rx="5" fill="#7A869A" stroke="#525E70" stroke-width="1.8"/>
+<text x="1233" y="1400" fill="#23374D" font-size="13.5" font-weight="600">External System (Hệ thống ngoài)</text>
+<rect x="1505" y="1381" width="28" height="28" rx="5" fill="#F6F9FD" stroke="#4A6FA5" stroke-width="1.8" stroke-dasharray="5 3"/>
+<text x="1543" y="1400" fill="#23374D" font-size="13.5" font-weight="600">Container Boundary</text>
+<line x1="1730" y1="1395" x2="1775" y2="1395" stroke="#3B4A5E" stroke-width="2.2" marker-end="url(#arrowhead)"/>
+<text x="1788" y="1400" fill="#23374D" font-size="13.5" font-weight="600">Luồng dữ liệu / Gọi hàm</text>
+</svg>
