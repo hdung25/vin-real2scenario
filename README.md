@@ -9,6 +9,7 @@
 | | |
 |---|---|
 | **Sản phẩm live (MVP)** | https://vin-real2scenario.vercel.app |
+| **Mã nguồn (GitHub)** | https://github.com/hdung25/vin-real2scenario |
 | **Video demo (≤ 3 phút)** | _(dán link YouTube/Drive)_ |
 | **Slides thuyết trình** | _(dán link slides)_ |
 | **Thumbnail** | [docs/assets/thumbnail.png](docs/assets/thumbnail.png) |
