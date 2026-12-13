@@ -9,10 +9,10 @@
 | | |
 |---|---|
 | **Sản phẩm live (MVP)** | https://vin-real2scenario.vercel.app |
-| **Mã nguồn (GitHub)** | https://github.com/hdung25/vin-real2scenario |
-| **Video demo (≤ 3 phút)** | _(dán link YouTube/Drive)_ |
-| **Slides thuyết trình** | _(dán link slides)_ |
-| **Thumbnail** | [docs/assets/thumbnail.png](docs/assets/thumbnail.png) |
+| **Mã nguồn (GitHub)** | https://github.com/AI20K-Build-Phase-Cohort-5/A-013/tree/main/source-tool/vin-real2scenario (repo đội) · https://github.com/hdung25/vin-real2scenario (repo phát triển) |
+| **Video demo (2:39)** | https://vin-real2scenario.vercel.app/submission/demo.mp4 |
+| **Slides thuyết trình (PDF, 13 trang)** | https://vin-real2scenario.vercel.app/submission/slides.pdf |
+| **Thumbnail** | https://vin-real2scenario.vercel.app/submission/thumbnail.png · [docs/assets/thumbnail.png](docs/assets/thumbnail.png) |
 
 ## Bài toán
 

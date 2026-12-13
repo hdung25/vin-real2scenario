@@ -22,3 +22,6 @@ storage/videos/*/scenarios/live*
 .env
 *.env
 log.txt
+
+# submission video is served from Vercel, kept out of Git
+deploy/submission/*.mp4

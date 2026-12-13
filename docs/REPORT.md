@@ -3,7 +3,8 @@
 **Đội:** A-013 · SUNDAYs (AI20K Build Phase · Cohort 5)  
 **Đề tài:** N3-09B — Xuất cảnh thật thành kịch bản mô phỏng (Real2Sim & Text-to-Scenario)  
 **Bản demo trực tuyến:** https://vin-real2scenario.vercel.app (alias: https://vin-detect.vercel.app)  
-**Mã nguồn:** https://github.com/hdung25/vin-real2scenario  
+**Mã nguồn:** https://github.com/AI20K-Build-Phase-Cohort-5/A-013/tree/main/source-tool/vin-real2scenario (repo đội) · https://github.com/hdung25/vin-real2scenario  
+**Video demo:** https://vin-real2scenario.vercel.app/submission/demo.mp4 · **Slides:** https://vin-real2scenario.vercel.app/submission/slides.pdf  
 **Ngày cập nhật:** 09/12/2026
 
 ---
