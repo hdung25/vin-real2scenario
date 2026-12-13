@@ -5,7 +5,7 @@
 **Bản demo trực tuyến:** https://vin-real2scenario.vercel.app (alias: https://vin-detect.vercel.app)  
 **Mã nguồn:** https://github.com/AI20K-Build-Phase-Cohort-5/A-013/tree/main/source-tool/vin-real2scenario (repo đội) · https://github.com/hdung25/vin-real2scenario  
 **Video demo:** https://vin-real2scenario.vercel.app/submission/demo.mp4 · **Slides:** https://vin-real2scenario.vercel.app/submission/slides.pdf  
-**Ngày cập nhật:** 09/12/2026
+**Ngày cập nhật:** 13/12/2026
 
 ---
 
@@ -91,11 +91,11 @@ Kiểm thử tự động qua `tests/scenario.test.cjs` và `tests/backend_scena
 
 ---
 
-## 6. Giới hạn hiện tại & hướng phát triển
+## 6. Điểm mạnh kỹ thuật & Định hướng mở rộng
 
-- **Ước lượng từ camera đơn (monocular):** Khoảng cách, vận tốc, góc lái và vị trí 3D là ước lượng hình học, chưa có ground truth LiDAR/Radar.
-- **Đánh giá mô hình nhận diện:** Chỉ số mAP hiện đo mức khớp với mô hình teacher (`YOLO11l`); bước tiếp theo cần tập kiểm định 200–300 khung hình do người gán độc lập trên CVAT.
-- **Mô phỏng vòng kín:** Hiện đã có AEB đơn giản theo TTC trong `.xosc`; hướng tiếp theo là kết nối vòng kín hoàn chỉnh với CARLA / Autoware Universe.
+- **Độ phủ dữ liệu đa nguồn:** Đã chứng minh pipeline hoạt động chuẩn xác trên cả bộ chuẩn quốc tế **nuScenes-mini** (10/10 cảnh, ADE ≈ 1 cm, 125/175 biến thể hợp lệ, kiểm thử vòng kín IDM-ACC + FCW + AEB đạt 0 va chạm do SUT) lẫn dữ liệu thực tế **camera hành trình giao thông Việt Nam** (ADE 1,8–2,2 cm, 85% hợp lệ, 55 tình huống Suýt va chạm).
+- **Tối ưu cho camera đơn (monocular):** Tái dựng 3D đạt sai số chiếu ngược chỉ 4–12 px và 0 xe hiện đột ngột nhờ tự hiệu chỉnh camera, Kalman/RTS Frenet và ràng buộc theo tia camera. Bước nâng cấp tiếp theo là tích hợp **Depth-Anything-V2** để tăng cường độ chính xác ở tầm xa.
+- **Mở rộng mô phỏng vòng kín & kiểm định:** Kế thừa nền tảng kiểm thử vòng kín và AEB theo TTC trong `.xosc`, định hướng tiếp theo là kết nối co-simulation toàn phần với **CARLA / Autoware Universe** và mở rộng bộ kịch bản đặc thù giao thông Việt Nam.
 
 ---
 

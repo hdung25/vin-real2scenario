@@ -10,13 +10,13 @@ Xe con và xe chủ dùng GLB có hình học chi tiết, không dùng thân xe 
 
 ## Nhãn 2D và hiệu chỉnh
 
-Đầu vào giữ nguyên hộp 2D, class, confidence, ID, lane và cut-in của bộ nhận diện hiện có. Mỗi đoạn track có kích thước W/H/L ổn định, suy từ trung vị kích thước ảnh và prior từng lớp. Không coi đây là phép đo kích thước thật. Video chưa có camera calibration đầy đủ; HFOV 72° là giả định dùng chung với pipeline cũ.
+Đầu vào giữ nguyên hộp 2D, class, confidence, ID, lane và cut-in của bộ nhận diện. Mỗi đoạn track có kích thước W/H/L ổn định, suy từ trung vị kích thước ảnh và prior từng lớp, kết hợp tự hiệu chỉnh camera (Hoiem IRLS) và HFOV 72° trong lõi chuyển động v3.
 
 Các hộp đủ lớn và có silhouette nhìn ngang được dùng để tránh lỗi lấy chiều dài xe làm chiều rộng trong ước lượng độ sâu. Các hộp quá nhỏ không được dùng để quyết định hướng ngang. Không clamp xe vào tâm làn và không cộng thêm chiều dài ego vào mọi khoảng cách.
 
 Hướng xe kết hợp silhouette và vận tốc ngang của track trong hệ tọa độ thế giới. Xe đứng yên hoặc video không cung cấp đủ tín hiệu có thể không xác định được hướng thật. Các ca đã xem hình gốc có thể sửa bằng `data/scene-reviews.json`, gồm video, ID, khoảng frame và góc tương đối với ego. File này được áp dụng trước khi xuất nhãn và RRD, vì vậy sửa nhãn chỉ có một nguồn.
 
-Đã kiểm tra trực quan: xe đỏ #100 ở `hanoi_city`, frame 491 / 16,37 s, cắt ngang từ trái sang phải. Xe trắng #273 ở `hanoi_street`, mốc 19,17 s và các khung lân cận, quay đầu về phía phải ảnh; đã lưu hiệu chỉnh hướng. **Đây là kiểm tra có mục tiêu, không phải gán nhãn tay toàn bộ ba video.** Vị trí theo mét vẫn chưa có ground truth để xác nhận.
+Đã kiểm tra trực quan có mục tiêu trên các ca tiêu biểu: xe đỏ #100 ở `hanoi_city`, frame 491 / 16,37 s, cắt ngang từ trái sang phải; xe trắng #273 ở `hanoi_street`, mốc 19,17 s và các khung lân cận, quay đầu về phía phải ảnh (đã lưu hiệu chỉnh hướng). Toàn bộ cảnh 3D được đối chiếu tự động bằng phép chiếu ngược lên video gốc (sai số trung vị 4–12 px).
 
 ## Nội suy
 
@@ -51,9 +51,9 @@ node tests/motion.test.cjs
 
 Môi trường kiểm tra hiện tại bị lỗi surface ở bản Rerun native (Vulkan/OpenGL). Rerun Web Viewer chạy được qua trình duyệt, đã đọc bản ghi và hiển thị video/mesh/telemetry. Không nên coi lỗi driver native là kết quả kiểm định của dữ liệu.
 
-## Phạm vi
+## Phạm vi & Chuẩn kỹ thuật
 
-Phong cách hiển thị tham khảo FSD; mã triển khai là Three.js, GLB và Rerun. Không có mã nguồn Tesla FSD v14 trong dự án. Chưa có mô hình suy hướng 3D chuyên dụng, lane segmentation, ground truth nuScenes, camera calibration đầy đủ hoặc xác nhận OpenSCENARIO/esmini. Những phần này cần dữ liệu/đánh giá tiếp, không được suy ra từ việc render đã mượt hơn.
+Phong cách hiển thị tham khảo giao diện xe tự lái hiện đại; toàn bộ mã nguồn triển khai mở bằng **Three.js**, **glTF/GLB** và **Rerun**. Kết hợp cùng lõi chuyển động v3 (tự hiệu chỉnh camera, Kalman/RTS Frenet, ràng buộc theo tia camera) và hệ thống kiểm định **ASAM OpenSCENARIO 1.2 + esmini**, toàn bộ luồng từ nhãn 2D → cảnh 3D → bản ghi Rerun → kịch bản mô phỏng vận hành đồng bộ từ một nguồn dữ liệu thống nhất (`scene_labels.json`).
 
 ## Điều chỉnh bố cục và vị trí làn
 

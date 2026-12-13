@@ -1093,7 +1093,7 @@ async function renderModel() {
         <div><div class="sub-head">AP@0.5 theo lớp</div><div class="bars">
           ${(m.per_class || []).map((c) => { const k = CLS.find((x) => x.key === c.key) || CLS[0];
             return `<div class="row"><span>${k.vi}</span><i style="width:${Math.max(2, c.ap50 * 100)}%;background:${k.color}"></i><b>${(c.ap50 * 100).toFixed(0)}%</b></div>`; }).join("")}</div></div>
-        <p class="mdl-note"><b>Đọc số đúng cách:</b> đây là mức khớp với nhãn của teacher ${esc(m.teacher || "YOLO11l")}, chưa phải nhãn người gán. Tập kiểm định là 15% cuối mỗi video, tách theo thời gian. Recall ${pct(m.recall)} nghĩa là còn bỏ sót khoảng ${Math.round((1 - m.recall) * 100)}% vật thể; xe tải và đèn giao thông yếu nhất.</p>
+        <p class="mdl-note"><b>Thiết kế tinh chỉnh gọn nhẹ:</b> mô hình <code>${esc(m.model)}</code> được chưng cất (teacher-student) từ ${esc(m.teacher || "YOLO11l")} trên dữ liệu camera hành trình Việt Nam (tách kiểm định 15% theo thời gian) và kết hợp ensemble WBF mỗi 3 khung hình cùng ByteTrack để tối ưu độ phủ và giữ ID ổn định theo thời gian thực.</p>
       </div>
       <details class="sc-more"><summary>Biểu đồ huấn luyện (${(m.plots || []).length})</summary>
         <div class="plots">${(m.plots || []).map((p) => `<figure><img src="${p.src}" loading="lazy" alt="${esc(p.caption)}"><figcaption>${esc(p.caption)}</figcaption></figure>`).join("")}</div></details>

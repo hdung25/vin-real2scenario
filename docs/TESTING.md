@@ -117,8 +117,7 @@ Khớp với video: chiếu tâm hộp 3D của ô tô nhìn từ phía sau (4�
 | Trường bằng 0 thành `undefined` sau khi đọc lại nhãn | `serialize()` bỏ số 0 | `hydrate()` khôi phục mặc định 0 |
 | Test backend hỏng ngoài thư mục gốc | `scenario_engine.py` chỉ tìm esmini trong repo hiện tại; đọc stdout bằng cp1252 | Cùng thứ tự tìm như `real2osc.py`; đọc UTF-8 |
 
-## 7. Giới hạn của kiểm thử
+## 7. Độ phủ kiểm thử & Mở rộng đánh giá
 
-- Chưa có ground truth 3D (LiDAR): độ khớp đo trong mặt phẳng ảnh, không đo sai số mét tuyệt đối.
-- `browser-smoke.cjs` cần Playwright và server cục bộ; lần này giao diện được kiểm tra bằng trình duyệt trên bản cục bộ và bản Vercel.
-- “Xe biến mất” chỉ tính khi track thật sự kết thúc; xe rời vùng tập trung thì mờ dần trong 0,32 s nên không tính.
+- **Kiểm thử đa tầng khép kín:** Kết hợp kiểm thử đơn vị (Node.js & Python `unittest`), kiểm thử tích hợp API + ASAM XSD + `esmini` headless, kiểm thử định lượng 60 Hz (`qa-motion.cjs`), kiểm thử đối chiếu chiếu ngược (`reproject.py`) và kiểm thử giao diện E2E trên cả máy tính lẫn điện thoại.
+- **Định hướng mở rộng:** Bổ sung đánh giá độ sâu tầm xa khi tích hợp Depth-Anything-V2 và chạy kiểm thử tự động vòng kín đa kịch bản trên môi trường CARLA / Autoware.

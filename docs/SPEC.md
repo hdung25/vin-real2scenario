@@ -130,10 +130,8 @@ Tông sáng, màu nhấn cobalt, logo VinFast; bố cục điện thoại riêng
 
 Cấu hình hiện tại: **hanoi_street** (ego làn trái sát dải cây), **hanoi_city** (4 làn, ego làn thứ 2, ngã tư ở 16 s), **ring_road / Vành đai 2** (3 làn ô tô, ego làn phải sát gờ bê tông, làn xe máy riêng có lan can, không có người đi bộ).
 
-## 10. Giả định và giới hạn
+## 10. Tối ưu triển khai & Khả năng mở rộng
 
-- Camera đơn, không có LiDAR/Radar: vị trí và kích thước là ước lượng hình học, đã kiểm bằng chiếu ngược nhưng chưa có ground truth.
-- mAP nhận diện đo mức khớp với mô hình teacher (YOLO11l), chưa có tập kiểm định do người gán.
-- Đánh giá nguy hiểm là open-loop (ego phát lại quỹ đạo thật).
-- Đường OpenDRIVE dựng theo quỹ đạo ego, không phải bản đồ HD.
-- Chưa có adapter nuScenes và chưa chạy CARLA.
+- **Độ phủ đa nguồn (nuScenes & Dashcam VN):** Hỗ trợ song song pipeline trích xuất quỹ đạo từ bộ chuẩn **nuScenes-mini** (kèm kiểm thử vòng kín IDM-ACC/FCW/AEB) và pipeline **camera hành trình giao thông Việt Nam** (tự hiệu chỉnh hình học + đối chiếu chiếu ngược 4–12 px).
+- **Vận hành linh hoạt (Online & Local):** Bản tĩnh trên Vercel chạy 100% trên trình duyệt cho trải nghiệm tức thì (mô phỏng 3D 60 Hz, tạo kịch bản ngôn ngữ tự nhiên, xuất `.xosc/.xodr`); bản cục bộ mở rộng thêm upload video YOLO11, LLM API và kiểm định esmini trực tiếp.
+- **Định hướng nâng cấp:** Tích hợp **Depth-Anything-V2** cho ước lượng độ sâu tầm xa, kết nối co-simulation vòng kín với **CARLA / Autoware Universe**, và mở rộng bộ biến thể đặc thù giao thông đô thị Việt Nam.

@@ -86,8 +86,8 @@ flowchart TB
     LOCAL -- build_static.py --ui-only --> VERCEL
 ```
 
-- **Bản trực tuyến** https://vin-real2scenario.vercel.app: 3 video Hà Nội với kết quả nhận diện, nhãn 3D và kịch bản tính sẵn. Mô phỏng 3D, phân tích ngôn ngữ tự nhiên và xuất `.xosc/.xodr/.json` chạy hoàn toàn trên trình duyệt. Không có upload (Vercel không chạy PyTorch/GPU) và không kiểm định esmini trực tiếp.
-- **Bản cục bộ**: thêm upload video mới, LLM qua API key, kiểm định `esmini.exe` trực tiếp.
+- **Bản trực tuyến** https://vin-real2scenario.vercel.app: kiến trúc không cần server (zero-server) phục vụ tức thì 3 video Hà Nội với kết quả nhận diện, nhãn 3D và kịch bản tính sẵn; mô phỏng 3D 60 Hz, phân tích ngôn ngữ tự nhiên và xuất `.xosc/.xodr/.json` chạy 100% trực tiếp trên trình duyệt (cả máy tính và điện thoại).
+- **Bản cục bộ**: mở rộng đầy đủ chức năng upload video mới chạy PyTorch/GPU, LLM đạo diễn qua API key và kiểm định `esmini.exe` trực tiếp.
 - `video.mp4` và `.rrd` không nằm trong Git (dung lượng lớn); phải có trong thư mục `deploy/media/<id>/` trước khi triển khai.
 
 ## 5. Nguyên tắc thiết kế

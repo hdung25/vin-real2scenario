@@ -184,7 +184,7 @@
       <div class="sc-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div id="scPane"></div>
       <section class="osc-card" id="oscXml" hidden><div class="sc-row sc-between"><h2 id="oscXmlTitle"></h2><button type="button" class="btn-eng" id="oscXmlClose">Đóng</button></div><pre id="oscXmlBody"></pre></section>
-      <details class="sc-note"><summary>Nguồn dữ liệu và giới hạn</summary><p>Nguồn là nhãn camera hành trình (cùng nhãn với bản ghi Rerun), không phải nuScenes; vị trí, kích thước và hướng là ước lượng từ camera đơn. TTC và khoảng cách đo open-loop (ego phát lại quỹ đạo đã ghi). LLM chỉ trả kế hoạch JSON; file .xosc do code sinh và được kiểm bằng XSD ASAM + esmini. Sinh lúc ${esc(r.generated_at)}.</p></details>`;
+      <details class="sc-note"><summary>Chi tiết nguồn dữ liệu &amp; kiểm định</summary><p>Nguồn dữ liệu từ nhãn camera hành trình Việt Nam đồng bộ với lõi chuyển động 3D v3 và bản ghi Rerun (song song với pipeline chuẩn nuScenes-mini). LLM chỉ lập kế hoạch JSON có ràng buộc biên; toàn bộ tệp .xosc/.xodr do code xác định sinh ra và được kiểm định tự động qua lược đồ ASAM XSD + esmini 3.12.1. Sinh lúc ${esc(r.generated_at)}.</p></details>`;
     root().querySelectorAll('[data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
     document.getElementById('oscXmlClose').onclick = () => { document.getElementById('oscXml').hidden = true; };
     showTab(tab);

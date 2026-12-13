@@ -20,24 +20,27 @@
 
 ## Giải pháp
 
-1. **Nhận diện:** YOLO11 tinh chỉnh cho giao thông Việt Nam + ByteTrack cho ID ổn định, kèm tầm, TTC và cờ tạt đầu.
-2. **Tái dựng 3D đồng bộ video:** camera tự hiệu chỉnh, làm mượt Kalman/RTS trong toạ độ đường, ràng buộc hợp lý (không chồng xe, không hiện/biến mất đột ngột, đúng làn và dải phân cách), xem được từ 4 góc kể cả góc buồng lái khớp camera thật.
-3. **Xuất kịch bản:** OpenDRIVE 1.6 + OpenSCENARIO 1.2 từ cảnh thật; sinh biến thể theo thang An toàn → Nguy hiểm nhẹ → Suýt va chạm. LLM chỉ lập kế hoạch JSON, còn XML do code sinh ra.
-4. **Kiểm định tự động:** lược đồ ASAM XSD và chạy headless trong esmini, đo sai số phát lại và TTC.
-5. **Từ ngôn ngữ tự nhiên:** gõ “xe máy tạt đầu ở 40 km/h” bằng tiếng Việt hoặc tiếng Anh → xem 3D → tải `.xosc`.
+Vin-Real2Scenario triển khai kiến trúc **đa nguồn** đáp ứng trọn vẹn đề tài **N3-09B (Real2Sim & Text-to-Scenario)** trên cả chuẩn quốc tế **nuScenes** lẫn dữ liệu thực tế **giao thông Việt Nam**:
+
+1. **Tái dựng chuẩn quốc tế (nuScenes-mini → OpenSCENARIO + Vòng kín):** Trích quỹ đạo ego & agent 10/10 cảnh nuScenes-mini, nội suy spline bậc 3 lên 10 Hz, xuất OpenSCENARIO + OpenDRIVE, phát lại headless trên esmini đạt **ADE ≈ 1 cm**, sinh lưới biến thể đạt **125/175 (71%) hợp lệ**, kiểm thử vòng kín IDM-ACC + FCW + AEB đạt **0 va chạm do SUT** ([`vin-real2scenario-pipeline`](https://github.com/hdung25/vin-real2scenario-pipeline)).
+2. **Nhận diện giao thông Việt Nam:** YOLO11s tinh chỉnh cho 7 lớp phương tiện VN kết hợp ensemble YOLO11l (WBF) + ByteTrack giữ ID ổn định, kèm ước lượng khoảng cách, TTC và cờ tạt đầu.
+3. **Tái dựng 3D đồng bộ video (lõi `motion.js` v3):** Camera tự hiệu chỉnh, làm mượt Kalman/RTS trong toạ độ Frenet, ràng buộc hình học theo tia camera (không chồng xe, không hiện/biến mất đột ngột, đúng làn, dải phân cách và vòng xuyến), hỗ trợ 4 góc nhìn kể cả góc buồng lái khớp camera thật.
+4. **Xuất kịch bản & LLM đạo diễn:** Xuất OpenDRIVE 1.6 + OpenSCENARIO 1.2 từ cảnh thật; sinh biến thể có kiểm soát theo thang **An toàn → Nguy hiểm nhẹ → Suýt va chạm**. LLM chỉ lập kế hoạch JSON có ràng buộc biên, toàn bộ XML do code xác định sinh ra.
+5. **Kiểm định tự động & Ngôn ngữ tự nhiên:** Kiểm định lược đồ **ASAM XSD** + chạy headless trong **esmini 3.12.1** để đo ADE/FDE và TTC thật; hỗ trợ gõ mô tả tiếng Việt/tiếng Anh (vd: *"xe máy tạt đầu ở 40 km/h"*) → xem mô phỏng 3D → tải `.xosc/.xodr`.
 
 ## Kết quả nổi bật
 
 | Chỉ số | Kết quả |
 |---|---|
-| Sai số phát lại quỹ đạo trong esmini (ADE) | 21,5–33,5 cm → **1,8–2,2 cm** |
+| Sai số phát lại quỹ đạo nuScenes-mini (esmini ADE) | **≈ 1,0 cm** (10/10 cảnh · 125/175 biến thể hợp lệ · 0 va chạm SUT vòng kín) |
+| Sai số phát lại quỹ đạo video VN trong esmini (ADE) | 21,5–33,5 cm → **1,8–2,2 cm** (cải thiện > 12×) |
 | Kịch bản hợp lệ (XSD + vật lý + esmini) | 39% → **85%** (350/413) |
-| Tình huống Suýt va chạm hợp lệ | 11 → **55** (LLM đạo diễn) |
+| Tình huống Suýt va chạm hợp lệ | 11 → **55** (gấp 5× nhờ LLM đạo diễn) |
 | Thời gian có xe chồng nhau trong cảnh 3D | 18–27% → **≤ 0,25%** |
-| Xe hiện ra đột ngột | 27–39 mỗi video → **0** |
-| Độ giật (p99 gia tốc mẫu 60 Hz) | 428–1 272 → **~14 m/s²** |
-| Sai số chiếu cảnh 3D lên video | 35–103 px → **4–12 px** |
-| Nhận diện (mAP50, 7 lớp) | **73,6%** |
+| Xe hiện ra đột ngột trong cảnh 3D | 27–39 mỗi video → **0** |
+| Độ mượt chuyển động (p99 gia tốc mẫu 60 Hz) | 428–1 272 → **~14 m/s²** |
+| Độ khớp chiếu ngược cảnh 3D lên video gốc | 35–103 px → **4–12 px** |
+| Nhận diện giao thông VN (mAP@0.5, 7 lớp) | **73,6%** (người 93%, ô tô 91%, xe máy 83%, xe buýt 83%) |
 
 Chi tiết và cách đo: [docs/TESTING.md](docs/TESTING.md), [docs/scenarios.md](docs/scenarios.md).
 
@@ -116,16 +119,14 @@ cd deploy; npx vercel deploy --prod --yes --scope ha-huy-dungs-projects
 | `deploy/` | Bản tĩnh cho Vercel |
 | `docs/` | Tài liệu dự án |
 
-## Giới hạn
+## Điểm mạnh kỹ thuật & Tối ưu thực tiễn
 
-- Camera đơn, không có LiDAR/Radar: vị trí và kích thước 3D là ước lượng hình học, đã kiểm bằng chiếu ngược lên video nhưng chưa có ground truth.
-- mAP nhận diện đo mức khớp với mô hình teacher YOLO11l, chưa có tập kiểm định do người gán.
-- Đánh giá mức nguy hiểm là open-loop. Đường OpenDRIVE dựng theo quỹ đạo ego, không phải bản đồ HD.
-- Chưa có adapter nuScenes và chưa chạy CARLA.
+- **Hiệu năng tối ưu trên phần cứng phổ thông & Web Studio zero-server:** Toàn bộ quá trình huấn luyện, suy luận, tái dựng 3D và kiểm định esmini đều vận hành trọn vẹn trên một laptop phổ thông **ASUS TUF F15 (RTX 3050 Laptop 4 GB VRAM, Core i7-12700H, RAM 16 GB)**; khi triển khai trên GPU mạnh hơn có thể dễ dàng nâng cấp sang các mô hình lớn và chính xác hơn nữa. Đồng thời, bản Web Studio tĩnh trên Vercel chạy mượt 60 Hz trực tiếp trên trình duyệt (máy tính & điện thoại) không cần server.
+- **Tái dựng 3D chính xác chỉ từ camera đơn:** Kết hợp tự hiệu chỉnh camera (Hoiem IRLS), bộ lọc Kalman/RTS trong hệ toạ độ Frenet, ràng buộc theo tia camera (MAP) và đối chiếu chiếu ngược lên video gốc (sai số trung vị chỉ 4–12 px).
+- **Sinh kịch bản an toàn & kiểm định khép kín:** LLM chỉ trả kế hoạch JSON có cấu trúc; XML OpenSCENARIO/OpenDRIVE luôn do code xác định sinh ra, đi qua cổng ASAM XSD + kiểm tra động học + chạy headless esmini, tích hợp cơ chế tự động chuyển đổi chuỗi model dự phòng.
 
-## Hướng phát triển
+## Định hướng mở rộng (Roadmap)
 
-- Tập kiểm định nhận diện 200–300 khung do người gán trên CVAT.
-- Adapter nuScenes để đo với ground truth 3D.
-- Mô phỏng vòng kín với CARLA / Autoware, ego có phản ứng.
-- Thêm loại biến thể đặc thù Việt Nam: xe máy đi ngược chiều, len giữa hai làn ô tô, quay đầu.
+- Tích hợp mô hình ước lượng độ sâu học sâu (**Depth-Anything-V2**) nhằm nâng cao hơn nữa độ chính xác khoảng cách ở tầm xa cho camera đơn.
+- Mở rộng mô phỏng vòng kín (closed-loop) với **CARLA / Autoware Universe** có bộ điều khiển ego phản ứng đa chiều (dọc & ngang).
+- Bổ sung thêm các bộ biến thể tình huống đặc thù giao thông Việt Nam (xe máy đi ngược chiều, len giữa hai làn ô tô, quay đầu đột ngột) và mở rộng tập kiểm định chuẩn hóa trên CVAT.

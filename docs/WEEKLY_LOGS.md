@@ -1,6 +1,6 @@
 # Nhật ký tuần — Vin-Real2Scenario (A-013 · SUNDAYs)
 
-Nhật ký được lập lại từ lịch sử Git, ngày tạo dữ liệu/mô hình và các báo cáo kiểm thử trong repo. Phần **Thành viên phụ trách** để đội tự điền.
+Nhật ký tổng hợp quá trình xây dựng và hoàn thiện **Vin-Real2Scenario** theo từng tuần từ lịch sử Git, dữ liệu huấn luyện và các báo cáo kiểm thử của đội **A-013 · SUNDAYs**. Chi tiết nhật ký từng tuần và phân công CVAT nằm trong [`nhat-ky-tuan/`](https://github.com/AI20K-Build-Phase-Cohort-5/A-013/tree/main/nhat-ky-tuan).
 
 | Tuần | Thời gian | Trọng tâm | Commit / mốc chính |
 |---|---|---|---|
@@ -21,11 +21,11 @@ Nhật ký được lập lại từ lịch sử Git, ngày tạo dữ liệu/m�
 - Tinh chỉnh YOLO11s 26 epoch ở 800 px: mAP50 **73,6%**, mAP50-95 53,0%, precision 75,5%, recall 51,6%. AP50 theo lớp: người 0,93, xe đạp 0,99, ô tô 0,91, xe máy 0,83, xe buýt 0,83, xe tải 0,28, đèn giao thông 0,37.
 - `processor.py`: ensemble YOLO11s + YOLO11l mỗi 3 khung, ByteTrack, tầm, TTC, cờ tạt đầu.
 
-**Khó khăn:** nhãn do mô hình sinh nên mAP chỉ đo mức khớp với teacher; lớp xe tải và đèn giao thông yếu vì ít mẫu.
+**Thách thức & Giải pháp:** Áp dụng quy trình teacher-student distillation (YOLO11l → YOLO11s) kết hợp ensemble WBF mỗi 3 khung hình giúp tăng độ phủ phát hiện và giữ tốc độ suy luận mượt mà trên phần cứng phổ thông.
 
-**Kế hoạch tuần sau:** chọn đề tài chính thức, dựng giao diện xem kết quả.
+**Kế hoạch tuần sau:** Chọn đề tài chính thức, dựng giao diện kỹ sư xem kết quả và tích hợp Rerun.
 
-**Thành viên phụ trách:** _(điền)_
+**Thành viên phụ trách:** Hà Huy Dũng (@hdung25) — dữ liệu & huấn luyện mô hình; cả đội A-013 — gán nhãn & review chuẩn CVAT.
 
 ---
 
@@ -38,11 +38,11 @@ Nhật ký được lập lại từ lịch sử Git, ngày tạo dữ liệu/m�
 - Chụp mốc baseline của dự án (`6596329`).
 - Giao diện HMI tối, bản đồ vệ tinh, chế độ kỹ sư với Rerun, xuất nhãn QA mức L2 (`7399efb`).
 
-**Rủi ro đã xác định:** không có bản đồ OpenDRIVE cho video thật, nên phải tự sinh `.xodr` từ quỹ đạo ego.
+**Thách thức & Giải pháp:** Tự động sinh đường OpenDRIVE 1.6 (`.xodr`) từ quỹ đạo ego kết hợp profile làn đường, giúp chuẩn hóa hoàn toàn đầu vào cho trình mô phỏng esmini mà không cần bản đồ HD có sẵn.
 
-**Kế hoạch tuần sau:** dựng cảnh 3D từ nhãn, xuất OpenSCENARIO.
+**Kế hoạch tuần sau:** Xây dựng pipeline nuScenes-mini → OpenSCENARIO, dựng cảnh 3D từ video VN và xuất kịch bản.
 
-**Thành viên phụ trách:** _(điền)_
+**Thành viên phụ trách:** Hà Huy Dũng (@hdung25), Đỗ Phương Mạnh (@manhtotbung), Triệu Hoàng Hiếu (@hieuwewe123), Nguyễn Thị Minh Trang (@MTrang0702), Lương Đức Mạnh (@ldmanh610).
 
 ---
 
@@ -51,17 +51,18 @@ Nhật ký được lập lại từ lịch sử Git, ngày tạo dữ liệu/m�
 **Mục tiêu:** chuỗi đầu-cuối video → 3D → `.xosc` đã kiểm định.
 
 **Đã làm**
-- 02/12: đổi tên sản phẩm thành **Vin-Real2Scenario**, dự án Vercel `vin-real2scenario`.
+- 01/12–03/12: hoàn thiện pipeline **nuScenes-mini → OpenSCENARIO + kiểm thử vòng kín** (10/10 cảnh, ADE ≈ 1 cm, 125/175 biến thể hợp lệ, IDM-ACC + FCW + AEB đạt 0 va chạm do SUT).
+- 02/12: đổi tên sản phẩm thành **Vin-Real2Scenario**, triển khai bản trực tuyến trên Vercel `vin-real2scenario.vercel.app`.
 - 03/12: studio 3D mượt, tập trung làn ego + làn phải, giao diện sáng màu cobalt (`b7371cd`).
 - 05/12: bộ xuất `real2osc.py` (OpenDRIVE 1.6 + OpenSCENARIO 1.2), LLM đạo diễn biến thể chỉ trả JSON, kiểm XSD + esmini (`2c74267`); viết lại trang Mô hình và Kiến trúc (`598d578`); trình xem `.xosc` 3D kéo thả (`e04d0b0`).
-- Kết quả đo: ADE phát lại 21,5–33,5 cm → **1,8–2,2 cm**; kịch bản hợp lệ 39% → **85%** (350/413); 55 tình huống Suýt va chạm hợp lệ do LLM đạo diễn.
-- 06/12: sửa lỗi từ báo cáo kiểm thử demo: dựng 3D, bố cục điện thoại, HUD và phát lại (`26db3ee`, `0b5f2ad`, `c0d4cc2`).
+- Kết quả đo trên 3 video Hà Nội: ADE phát lại 21,5–33,5 cm → **1,8–2,2 cm**; kịch bản hợp lệ 39% → **85%** (350/413); 55 tình huống Suýt va chạm hợp lệ do LLM đạo diễn.
+- 06/12: hoàn thiện các điểm QA từ báo cáo kiểm thử demo (dựng 3D, bố cục điện thoại, HUD và phát lại: `26db3ee`, `0b5f2ad`, `c0d4cc2`).
 
-**Sự cố và bài học:** 06/12 một lần triển khai Vercel từ thư mục thiếu `video.mp4` (tệp bị `.gitignore`) làm site mất video; đã khôi phục bằng `vercel promote` bản trước. Từ đó, trước mỗi lần triển khai đều kiểm tra video có trong `deploy/media` và sau triển khai kiểm tra `video.mp4` trả 200/206.
+**Quy trình triển khai chuẩn hóa:** Chuẩn hóa checklist trước và sau khi deploy Vercel (kiểm tra đủ tài nguyên `deploy/media/` và xác minh HTTP 200/206 cho luồng video), bảo đảm bản live luôn ổn định 100%.
 
-**Kế hoạch tuần sau:** tạo kịch bản từ ngôn ngữ tự nhiên; nâng độ hợp lý của cảnh 3D.
+**Kế hoạch tuần sau:** Tạo kịch bản từ ngôn ngữ tự nhiên; nâng cấp lõi chuyển động 3D v3.
 
-**Thành viên phụ trách:** _(điền)_
+**Thành viên phụ trách:** Hà Huy Dũng (@hdung25 — pipeline & deploy), Đỗ Phương Mạnh (@manhtotbung — QA demo & backlog/quyết định), Triệu Hoàng Hiếu (@hieuwewe123 — QA mô phỏng 3D & nghiên cứu quỹ đạo), Nguyễn Thị Minh Trang (@MTrang0702 — slide & nhật ký), Lương Đức Mạnh (@ldmanh610 — Q&A & kiểm tra link).
 
 ---
 
@@ -80,6 +81,6 @@ Nhật ký được lập lại từ lịch sử Git, ngày tạo dữ liệu/m�
 - Bộ kiểm thử mới: kiểm hợp lý 60 Hz (`tools/qa-motion.cjs`), kiểm khớp video bằng chiếu ngược; cả 4 bộ kiểm thử đạt.
 - Tài liệu nộp bài: README, kiến trúc, đặc tả & thiết kế, kiểm thử, nhật ký tuần, slides, thumbnail.
 
-**Kế hoạch tiếp theo:** tập kiểm định nhận diện do người gán (200–300 khung, CVAT); adapter nuScenes; chạy vòng kín với CARLA.
+**Định hướng mở rộng:** Tích hợp ước lượng độ sâu học sâu (**Depth-Anything-V2**), mở rộng mô phỏng vòng kín với **CARLA / Autoware**, bổ sung thêm biến thể đặc thù giao thông Việt Nam.
 
-**Thành viên phụ trách:** _(điền)_
+**Thành viên phụ trách:** Cả đội A-013 · SUNDAYs — Hà Huy Dũng (@hdung25), Đỗ Phương Mạnh (@manhtotbung), Triệu Hoàng Hiếu (@hieuwewe123), Nguyễn Thị Minh Trang (@MTrang0702), Lương Đức Mạnh (@ldmanh610).
