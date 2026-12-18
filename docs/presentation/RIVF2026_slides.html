@@ -490,7 +490,7 @@ All three go through the same engine, and all three come out in the same place: 
 <div class="stage last"><p class="n">5</p><h3>Validate</h3><p class="what">ASAM XSD gate, kinematic checks, headless replay in esmini 3.12.1</p><p class="file">100% of outputs</p></div>
 </div>
 <div class="note-row">
-<p><b>Runs end-to-end on a consumer laptop</b> — RTX 5080 (16 GB) · web studio replays scenes at 60 Hz in the browser</p>
+<p><b>Runs end-to-end on a consumer laptop</b> — RTX 4070 (8 GB) · web studio replays scenes at 60 Hz in the browser</p>
 </div>
 <div class="foot"><p>Vin-Real2Scenario · RIVF 2026</p><p>04</p></div>
 <aside>Here is the pipeline in five stages.
@@ -499,7 +499,7 @@ Two, reconstruct: we lift 2D detections into 3D from a single camera, using came
 Three, export the trajectories to OpenSCENARIO and OpenDRIVE.
 Four, an LLM directs new variants of the scene — I will come back to how we keep that safe.
 And five, every single file is validated before release.
-One practical point: all of this runs on a consumer laptop with a 16-gigabyte GPU.</aside>
+One practical point: all of this runs on a consumer laptop with an 8-gigabyte GPU.</aside>
 </section>
 
 <section id="perception">
@@ -668,7 +668,7 @@ It runs in any browser, even on your phone, with no installation.</aside>
 <h3>Takeaways</h3>
 <div class="item"><p class="b">01</p><p class="t">One pipeline turns logs, Vietnamese video and plain text into ASAM-standard scenarios.</p></div>
 <div class="item"><p class="b">02</p><p class="t">The LLM only plans; deterministic code and a validation gate guarantee every file.</p></div>
-<div class="item"><p class="b">03</p><p class="t">Centimeter-level replay and pixel-level 3D fidelity, on a 16 GB laptop GPU.</p></div>
+<div class="item"><p class="b">03</p><p class="t">Centimeter-level replay and pixel-level 3D fidelity, on an 8 GB laptop GPU.</p></div>
 </div>
 <div class="col next">
 <h3>Next steps</h3>
