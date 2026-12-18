@@ -151,6 +151,7 @@ The detector is fine-tuned on Vietnamese streets with dense motorcycles; the tex
 
 ## Delivery tips
 
+- Slides: open `RIVF2026_slides.html` (offline, in any browser) or https://vin-real2scenario.vercel.app/submission/rivf2026-slides.html. Keys: arrows to move, F full screen, N speaker notes. `RIVF2026_slides.pdf` is the backup.
 - Point at the slide when you say a number: "about one centimeter — here".
 - Slow down on slides 7 and 9; these are the ones reviewers remember.
 - If time is short, skip slide 10 and say "details are on the poster".
