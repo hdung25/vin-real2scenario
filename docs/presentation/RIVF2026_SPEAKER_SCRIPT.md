@@ -13,7 +13,7 @@
 | 1 | Cover | 0:40 | Recorded traffic or a sentence → validated OpenSCENARIO |
 | 2 | Motivation | 0:45 | Rare, local, error-prone scenarios |
 | 3 | Contribution | 0:35 | Three inputs, one validated output |
-| 4 | Pipeline | 0:45 | Five stages, runs on an 8 GB laptop GPU |
+| 4 | Pipeline | 0:45 | Five stages, runs on a 4 GB laptop GPU |
 | 5 | Perception | 0:35 | 73.6% mAP@0.5, honest about weak classes |
 | 6 | 3D reconstruction | 0:40 | One camera → lane-accurate 3D |
 | 7 | Scenario variants | 0:45 | LLM plans, code writes XML |
@@ -57,7 +57,7 @@ Here is the pipeline in five stages.
 **Four, direct:** an LLM proposes new variants of the scene — I will explain how we keep that safe.
 **Five, validate** every single file before release.
 
-One practical point: all of this runs on a **consumer laptop with an 8-gigabyte GPU**.
+One practical point: all of this runs on an **ordinary laptop with a 4-gigabyte GPU**.
 
 ## Slide 5 — Perception (0:35)
 
@@ -135,7 +135,7 @@ Those classes are underrepresented in our 530 training frames. They matter less 
 Time-to-collision between 0.5 and 1.5 s, no collision at t = 0, and the conflict must be avoidable with deceleration of at most 8 m/s². Variants outside these bounds are rejected or regraded.
 
 **Q6. Is the system real-time?**
-The web studio plays scenes at 60 Hz, and text-to-scenario takes 170–500 ms per scenario. Video processing is offline, but it runs on a consumer laptop (RTX 4070, 8 GB).
+The web studio plays scenes at 60 Hz, and text-to-scenario takes 170–500 ms per scenario. Video processing is offline, but it runs on a consumer laptop (RTX 3050, 4 GB).
 
 **Q7. How do you validate the scenarios?**
 Three gates: the official ASAM XSD schemas (OpenSCENARIO 1.2, OpenDRIVE 1.6), kinematic plausibility checks, and a headless replay in esmini 3.12.1.
