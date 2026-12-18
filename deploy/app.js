@@ -502,6 +502,7 @@ function draw2DScene(targetCtx, W, H, drawBox, f, opts = {}) {
   const lh = compact ? 16 : 18, placed = [];
   const hit = (a) => placed.some((r) => a[0] < r[2] + 2 && a[2] > r[0] - 2 && a[1] < r[3] + 2 && a[3] > r[1] - 2);
   for (const lb of labels.reverse()) {
+    if (window.I18N) lb.text = window.I18N.t(lb.text);
     const tw = targetCtx.measureText(lb.text).width + 10;
     const lx = Math.max(drawBox.x + 2, Math.min(drawBox.x + drawBox.w - tw - 2, lb.x - 1));
     let ly = lb.y - lh < drawBox.y ? lb.y : lb.y - lh;

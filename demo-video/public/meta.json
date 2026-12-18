@@ -9,6 +9,16 @@
   "sim3d": 14.0,
   "text2scn": 16.733
  },
+ "clips_en": {
+  "brand": 11.533,
+  "export": 11.6,
+  "llm": 13.667,
+  "osc3d": 7.8,
+  "perception": 13.533,
+  "scenario": 10.933,
+  "sim3d": 13.833,
+  "text2scn": 18.033
+ },
  "footage": {
   "ring": 60.0,
   "street": 60.033

@@ -88,6 +88,7 @@ imp = (np.sin(2 * np.pi * (40 + 60 * np.exp(-tk * 8)) * tk) * np.exp(-tk * 3) * 
 save(root / 'public/sfx/impact.wav', imp / np.abs(imp).max() * 0.8)
 
 meta = {'clips': {p.stem: round(dur(p), 3) for p in sorted((root / 'public/clips').glob('*.mp4'))},
+        'clips_en': {p.stem: round(dur(p), 3) for p in sorted((root / 'public/clips_en').glob('*.mp4'))},
         'footage': {p.stem: round(dur(p), 3) for p in sorted((root / 'public/footage').glob('*.mp4'))}}
 (root / 'public/meta.json').write_text(json.dumps(meta, indent=1))
 print(meta)

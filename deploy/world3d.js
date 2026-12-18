@@ -1057,7 +1057,8 @@
     let drawn = 0;
     for (const lb of labels) {
       if (compact && drawn >= 7) break;
-      const text = compact && lb.short ? lb.short : lb.text;
+      const raw = compact && lb.short ? lb.short : lb.text;
+      const text = window.I18N ? window.I18N.t(raw) : raw;
       const p = lb.pos.clone().project(W3.camera);
       if (p.z > 1) continue;
       const sx = (p.x * 0.5 + 0.5) * W;

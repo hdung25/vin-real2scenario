@@ -6,3 +6,6 @@ public/footage/
 public/clips/
 public/audio/
 public/sfx/
+public/clips_en/
+public/audio_en/
+.voice_en/

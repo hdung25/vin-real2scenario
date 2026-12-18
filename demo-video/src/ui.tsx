@@ -2,6 +2,7 @@ import React from 'react';
 import {AbsoluteFill, Audio, Easing, OffthreadVideo, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {loadFont} from '@remotion/google-fonts/BeVietnamPro';
 import {loadFont as loadMono} from '@remotion/google-fonts/JetBrainsMono';
+import {EN, SUFFIX} from './data';
 
 export const {fontFamily: FONT} = loadFont('normal', {weights: ['400', '500', '600', '700', '800'], subsets: ['vietnamese', 'latin']});
 export const {fontFamily: MONO} = loadMono('normal', {weights: ['500', '700'], subsets: ['latin']});
@@ -119,7 +120,7 @@ export const BrowserClip: React.FC<{
         </div>
         <div style={{width, height: h, overflow: 'hidden', position: 'relative'}}>
           <div style={{width, height: h, transformOrigin: `${fo.x * 100}% ${fo.y * 100}%`, transform: `scale(${fo.s})`}}>
-            <OffthreadVideo src={staticFile(`clips/${clip}.mp4`)} playbackRate={rate} muted style={{width, height: h, display: 'block'}} />
+            <OffthreadVideo src={staticFile(`clips${SUFFIX}/${clip}.mp4`)} playbackRate={rate} muted style={{width, height: h, display: 'block'}} />
           </div>
         </div>
       </div>
@@ -146,14 +147,14 @@ export const Stat: React.FC<{at: number; value: React.ReactNode; label: string; 
   );
 };
 
-const vn = (x: number, d: number) => x.toFixed(d).replace('.', ',');
+const vn = (x: number, d: number) => (EN ? x.toFixed(d) : x.toFixed(d).replace('.', ',')); // decimal comma in Vietnamese, point in English
 /** "old → new" counter: old value struck through, new value counts up. */
 export const Counter: React.FC<{at: number; from: number; to: number; unit?: string; decimals?: number}> = ({at, from, to, unit = '', decimals = 0}) => {
   const f = useCurrentFrame();
   const t = interpolate(f, [at + 6, at + 40], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ease});
   const v = from + (to - from) * t;
   return (
-    <span style={{display: 'inline-flex', alignItems: 'baseline', gap: 14}}>
+    <span style={{display: 'inline-flex', alignItems: 'baseline', gap: 14, whiteSpace: 'nowrap'}}>
       <span style={{fontSize: 34, color: C.dim, textDecoration: 'line-through', fontWeight: 600}}>{vn(from, decimals)}{unit}</span>
       <span style={{fontSize: 30, color: C.dim}}>→</span>
       <span>{vn(v, decimals)}{unit}</span>

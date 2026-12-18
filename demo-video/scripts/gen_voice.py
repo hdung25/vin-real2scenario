@@ -5,7 +5,8 @@ Each sentence is split into Vietnamese / English pieces, every piece is synthesi
 trimmed, loudness-matched, and joined with short joins inside a sentence and a calm pause between
 sentences. The English voice is pitch-shifted towards the Vietnamese voice so terms blend in.
 
-Usage: python scripts/gen_voice.py [scene_id ...]   (no ids = all scenes)
+Usage: python scripts/gen_voice.py [--lang en] [scene_id ...]   (no ids = all scenes)
+  --lang en reads script/script.en.json (one English voice, no [brackets]) and writes public/audio_en/.
 """
 import asyncio
 import hashlib
@@ -18,13 +19,17 @@ import sys
 import edge_tts
 
 root = pathlib.Path(__file__).resolve().parents[1]
-script = json.loads((root / 'script/script.json').read_text(encoding='utf-8'))
-only = set(sys.argv[1:])
+args = sys.argv[1:]
+LANG = 'en' if '--lang' in args and args[args.index('--lang') + 1] == 'en' else 'vi'
+args = [a for i, a in enumerate(args) if a != '--lang' and (i == 0 or args[i - 1] != '--lang')]
+SUFFIX = '_en' if LANG == 'en' else ''
+script = json.loads((root / f"script/script{'.en' if LANG == 'en' else ''}.json").read_text(encoding='utf-8'))
+only = set(args)
 VI, EN = script['voice'], script.get('voice_en', 'en-US-AvaNeural')
 RATE, EN_RATE, EN_PITCH = script.get('rate', '-2%'), script.get('rate_en', '-8%'), script.get('pitch_en', '+0Hz')
 SR = 24000
 JOIN, COMMA, SENT = 0.07, 0.0, 0.42  # seconds of silence between pieces / after a sentence
-tmp = root / '.voice'
+tmp = root / f'.voice{SUFFIX}'
 
 
 def run(*a):
@@ -78,7 +83,7 @@ async def scene_audio(scene):
     for si, sent in enumerate(sentences):
         ps = pieces(sent)
         for pi, (lang, text) in enumerate(ps):
-            key = hashlib.md5(f'{lang}|{text}|{RATE}|{EN_RATE}|{EN_PITCH}'.encode()).hexdigest()[:10]
+            key = hashlib.md5(f'{lang}|{text}|{VI}|{RATE}|{EN_RATE}|{EN_PITCH}'.encode()).hexdigest()[:10]
             raw = d / f'{si:02d}_{pi:02d}_{lang}_{key}.mp3'
             if raw.exists():
                 pass
@@ -102,14 +107,14 @@ async def scene_audio(scene):
                 run('ffmpeg', '-y', '-loglevel', 'error', '-f', 'lavfi', '-i', f'anullsrc=r={SR}:cl=mono', '-t', f'{gap:.3f}', str(sil))
             lines.append(f"file '{sil.as_posix()}'")
     lst.write_text('\n'.join(lines), encoding='utf-8')
-    out = root / 'public/audio' / f'{sid}.mp3'
+    out = root / f'public/audio{SUFFIX}' / f'{sid}.mp3'
     run('ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', str(lst),
         '-af', 'afade=t=in:d=0.02', '-ar', '44100', '-ac', '2', '-b:a', '192k', str(out))
     return duration(out)
 
 
 async def main():
-    (root / 'public/audio').mkdir(parents=True, exist_ok=True)
+    (root / f'public/audio{SUFFIX}').mkdir(parents=True, exist_ok=True)
     total = 0
     for s in script['scenes']:
         if only and s['id'] not in only:

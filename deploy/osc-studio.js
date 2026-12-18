@@ -1252,7 +1252,8 @@
           if (sx < -40 || sx > vw + 40 || sy < -20 || sy > vh + 20) continue;
           const dist = ep && !ent.isEgo ? ` · ${Math.hypot(p.x - ep.x, p.y - ep.y).toFixed(1)}m` : "";
           const brk = p.braking ? (p.aeb ? " · AEB" : " · PHANH") : "";
-          const text = ent.isEgo ? `Ego${brk}` : `${ent.name}${dist}${brk}`;
+          const raw = ent.isEgo ? `Ego${brk}` : `${ent.name}${dist}${brk}`;
+          const text = window.I18N ? window.I18N.t(raw) : raw;
           ctx.font = '600 10.5px "IBM Plex Mono", ui-monospace, monospace';
           const tw = ctx.measureText(text).width + 12;
           const bg = p.braking ? "rgba(220,38,38,0.94)" : ent.isEgo ? "rgba(16,60,162,0.9)" : ent.isTarget ? "rgba(225,29,72,0.92)" : "rgba(32,37,50,0.8)";

@@ -41,6 +41,32 @@
     night: "Ban đêm",
   };
 
+  // English labels, used when the studio runs in English (window.I18N.lang === "en").
+  const ACTOR_EN = { car: "Car", motorcycle: "Motorbike", bicycle: "Bicycle", bus: "Bus", truck: "Truck", pedestrian: "Pedestrian" };
+  const MANEUVER_EN = {
+    cut_in: "Cut-in",
+    cross_road: "Crossing",
+    brake_hard: "Hard braking",
+    slow_ahead: "Slow vehicle ahead",
+    follow: "Parallel / lane keeping",
+    overtake: "Overtaking",
+    jaywalk: "Crossing the road",
+    parked: "Parked at the roadside",
+  };
+  const LOCATION_EN = {
+    "Hà Nội · Đô thị": "Hanoi · Urban",
+    "Cao tốc VN": "Vietnam expressway",
+    "Vành đai 3 · Hà Nội": "Ring Road 3 · Hanoi",
+    "Giao lộ đô thị · Hà Nội": "Urban intersection · Hanoi",
+    "TP.HCM · Đô thị": "Ho Chi Minh City · Urban",
+  };
+  // Text that ends up in inputs and exported files (not in the DOM), translated in English mode.
+  const tr = (s) => (isEnglishUI() ? window.I18N.t(s) : s);
+  // Entity names written into .xosc (ASCII only): Vietnamese without diacritics, or English in the EN UI.
+  const ENTITY_VI = { motorcycle: "XeMay", car: "Oto", truck: "XeTai", bus: "XeBuyt", bicycle: "XeDap", pedestrian: "NguoiDiBo" };
+  const ENTITY_EN = { motorcycle: "Motorbike", car: "Car", truck: "Truck", bus: "Bus", bicycle: "Bicycle", pedestrian: "Pedestrian" };
+  const isEnglishUI = () => typeof window !== "undefined" && !!window.I18N && window.I18N.lang === "en";
+
   const PRESETS = [
     {
       id: "vn_moto_cutin",
@@ -48,6 +74,10 @@
       tag: "Cut-in · Phố đông",
       prompt:
         "Đường đô thị Hà Nội 3 làn, ban ngày, xe chủ chạy 40 km/h ở làn giữa. Phía trước 15m có 2 xe máy từ làn phải tạt đầu vào làn giữa lúc 2.5 giây với tốc độ 36 km/h, và 1 ô tô chạy 32 km/h ở làn trái phía trước 28m.",
+      title_en: "Motorbikes cut in on a busy Hanoi street",
+      tag_en: "Cut-in · Busy street",
+      prompt_en:
+        "Three-lane urban road in Hanoi, daytime, the ego car drives at 40 km/h in the middle lane. 15 m ahead, 2 motorbikes from the right lane cut in into the middle lane at 2.5 s at 36 km/h, and 1 car drives at 32 km/h in the left lane 28 m ahead.",
     },
     {
       id: "vn_junction_cross",
@@ -55,6 +85,10 @@
       tag: "Crossing · Ngã tư",
       prompt:
         "Đường phố 3 làn có ngã tư phía trước, xe chủ chạy 38 km/h ở làn trái. Một ô tô cắt ngang từ bên trái sang phải ở khoảng cách 42m lúc 2 giây tốc độ 24 km/h, phía trước 18m có 1 xe máy đi chậm 20 km/h.",
+      title_en: "Car crosses an intersection + motorbike",
+      tag_en: "Crossing · Intersection",
+      prompt_en:
+        "Three-lane street with an intersection ahead, the ego car drives at 38 km/h in the left lane. A car crosses from left to right at a distance of 42 m at 2 s at 24 km/h, and 18 m ahead 1 motorbike drives slowly at 20 km/h.",
     },
     {
       id: "vn_ring_brake",
@@ -62,6 +96,10 @@
       tag: "AEB · Phanh gấp",
       prompt:
         "Đường vành đai 3 làn, trời mưa, xe chủ chạy 65 km/h ở làn giữa có phanh khẩn cấp AEB. Phía trước 32m có 1 xe tải chạy 55 km/h phanh gấp đột ngột lúc 3 giây, bên phải 18m có 1 ô tô vượt lên tốc độ 70 km/h.",
+      title_en: "Truck brakes hard on the ring road",
+      tag_en: "AEB · Hard braking",
+      prompt_en:
+        "Three-lane ring road, rain, the ego car drives at 65 km/h in the middle lane with AEB emergency braking. 32 m ahead 1 truck at 55 km/h brakes hard suddenly at 3 s, and on the right 18 m away 1 car overtakes at 70 km/h.",
     },
     {
       id: "vn_pedestrian_night",
@@ -69,6 +107,10 @@
       tag: "VRU · Thiếu sáng",
       prompt:
         "Đường phố 2 làn, ban đêm có sương mù nhẹ, xe chủ chạy 35 km/h ở làn phải. Một người đi bộ băng qua đường từ bên phải ở khoảng cách 30m lúc 2 giây, và 1 xe buýt đỗ ven đường bên phải cách 22m.",
+      title_en: "Pedestrian crosses the road at night",
+      tag_en: "VRU · Low light",
+      prompt_en:
+        "Two-lane street, night with light fog, the ego car drives at 35 km/h in the right lane. A pedestrian crosses the road from the right at a distance of 30 m at 2 s, and 1 bus is parked at the roadside on the right 22 m away.",
     },
     {
       id: "vn_highway_overtake",
@@ -76,6 +118,10 @@
       tag: "Highway · Overtake",
       prompt:
         "Đường cao tốc 3 làn, ban ngày, xe chủ chạy 80 km/h ở làn trái. Phía trước 25m ở làn giữa có 1 xe buýt chạy 65 km/h tạt đầu sang làn trái lúc 3 giây, và phía trước 45m ở làn giữa có 1 xe tải chạy chậm 50 km/h.",
+      title_en: "Coach cuts in while overtaking on the expressway",
+      tag_en: "Highway · Overtake",
+      prompt_en:
+        "Three-lane highway, daytime, the ego car drives at 80 km/h in the left lane. 25 m ahead in the middle lane 1 bus at 65 km/h cuts in into the left lane at 3 s, and 45 m ahead in the middle lane 1 truck drives slowly at 50 km/h.",
     },
   ];
 
@@ -113,7 +159,7 @@
     const mNum = text.match(/\b([1-5])\s*(?:chiec|con|nguoi|xe|oto|o to|bus|truck|car|moto|pedestrian)/);
     if (mNum) return parseInt(mNum[1], 10);
     for (const [w, n] of Object.entries(map)) {
-      const re = new RegExp(`\\b${w}\\s+(?:chiec\\s+)?(?:xe|o to|oto|nguoi|car|motorcycle|motorbike|bus|truck|pedestrian|bicycle)`);
+      const re = new RegExp(`\\b${w}\\s+(?:chiec\\s+)?(?:xe|o to|oto|nguoi|car|motorcycle|motorbike|moto|scooter|bus|coach|truck|lorry|pedestrian|people|person|bicycle|cyclist|bike|vehicle)`);
       if (re.test(text)) return n;
     }
     return 1;
@@ -128,15 +174,16 @@
   }
 
   function extractDistanceM(text, fallback) {
-    const m = text.match(/(?:cach|khoang cach|phia truoc|truoc|o|at|distance|ahead)?\s*(\d+(?:[.,]\d+)?)\s*(?:m|met|meter|meters)\b/i);
+    const m = text.match(/(?:cach|khoang cach|phia truoc|truoc|o|at|distance|ahead)?\s*(\d+(?:[.,]\d+)?)\s*(?:m|met|meter|meters|metre|metres)\b(?!\s*\/)/i);
     if (m) return clamp(parseFloat(m[1].replace(",", ".")), 4, 150);
     return fallback;
   }
 
   function extractTimeS(text, fallback) {
-    const m = text.match(/(?:luc|tai|sau|o giay|giay thu|at|after|t\s*=)\s*(\d+(?:[.,]\d+)?)\s*(?:s|sec|giay)?\b/i);
+    // A number after "at/lúc" is a time only when it is not a speed or distance ("at 40 km/h", "at 30 m").
+    const m = text.match(/\b(?:luc|tai|sau|o giay|giay thu|at|after|t\s*=)\s*(\d+(?:[.,]\d+)?)(?!\s*(?:km|kph|mph|m\b|m\s*\/|met|mps|%))\s*(?:s|sec|secs|second|seconds|giay)?\b/i);
     if (m) return clamp(parseFloat(m[1].replace(",", ".")), 0.2, 40);
-    const m2 = text.match(/(\d+(?:[.,]\d+)?)\s*(?:giay|sec|s)\b/i);
+    const m2 = text.match(/(\d+(?:[.,]\d+)?)\s*(?:giay|sec|secs|second|seconds|s)\b/i);
     if (m2) return clamp(parseFloat(m2[1].replace(",", ".")), 0.2, 40);
     return fallback;
   }
@@ -146,29 +193,30 @@
     if (/\b(?:lan phai|ben phai|phia phai|tu phai|tu ben phai|sat le phai|right lane|from right|right side)\b/.test(text))
       return Math.max(0, laneCount - 1);
     if (/\b(?:lan giua|giua|center lane|middle lane)\b/.test(text)) return Math.floor(laneCount / 2);
-    const mNum = text.match(/\blan\s*(?:so\s*)?([1-5])\b/);
+    const mNum = text.match(/\b(?:lan\s*(?:so\s*)?|lane\s*(?:no\.?\s*|number\s*)?)([1-5])\b/);
     if (mNum) return clamp(parseInt(mNum[1], 10) - 1, 0, laneCount - 1);
     return clamp(defaultIdx, 0, laneCount - 1);
   }
 
   function detectActorType(text) {
-    if (/\b(?:nguoi di bo|khach bo hanh|nguoi bang qua|pedestrian|walker|person)\b/.test(text)) return "pedestrian";
-    if (/\b(?:xe may|mo to|moto|tay ga|xe gan may|motorbike|motorcycle|scooter)\b/.test(text)) return "motorcycle";
-    if (/\b(?:xe dap|bicycle|bike|cyclist)\b/.test(text)) return "bicycle";
-    if (/\b(?:xe buyt|xe khach|bus|coach)\b/.test(text)) return "bus";
-    if (/\b(?:xe tai|container|dau keo|truck|lorry)\b/.test(text)) return "truck";
-    if (/\b(?:o to|oto|xe hoi|xe con|sedan|suv|taxi|car|vehicle)\b/.test(text)) return "car";
+    // English nouns also match their plural forms ("2 motorbikes", "buses").
+    if (/\b(?:nguoi di bo|khach bo hanh|nguoi bang qua|pedestrians?|walkers?|person|people)\b/.test(text)) return "pedestrian";
+    if (/\b(?:xe may|mo to|moto|tay ga|xe gan may|motorbikes?|motorcycles?|scooters?|motos)\b/.test(text)) return "motorcycle";
+    if (/\b(?:xe dap|bicycles?|bikes?|cyclists?)\b/.test(text)) return "bicycle";
+    if (/\b(?:xe buyt|xe khach|bus|buses|coach|coaches)\b/.test(text)) return "bus";
+    if (/\b(?:xe tai|container|dau keo|trucks?|lorry|lorries)\b/.test(text)) return "truck";
+    if (/\b(?:o to|oto|xe hoi|xe con|sedans?|suvs?|taxis?|cars?|vehicles?)\b/.test(text)) return "car";
     return null;
   }
 
   function detectManeuver(text, actorType) {
-    if (/\b(?:tat dau|chen lan|ep dau|chuyen lan dot ngot|cut[\s-]*in|swerve|merge in|lao vao lan)\b/.test(text)) return "cut_in";
-    if (actorType === "pedestrian" && /\b(?:bang qua|sang duong|cat ngang|chay ngang|cross|jaywalk)\b/.test(text)) return "jaywalk";
-    if (/\b(?:cat ngang|bang qua|re ngang|qua duong|lao ngang|cross|crossing|t-bone)\b/.test(text)) return actorType === "pedestrian" ? "jaywalk" : "cross_road";
-    if (/\b(?:phanh gap|thang gap|dung dot ngot|hard brake|emergency brake|sudden brake|brake)\b/.test(text)) return "brake_hard";
+    if (/\b(?:tat dau|tat vao|tat sang|chen lan|ep dau|chuyen lan dot ngot|cut(?:s|ting)?[\s-]*in|swerves?|swerving|merges? in|merging in|lao vao lan)\b/.test(text)) return "cut_in";
+    if (actorType === "pedestrian" && /\b(?:bang qua|sang duong|cat ngang|chay ngang|cross|crosses|crossing|jaywalks?|jaywalking)\b/.test(text)) return "jaywalk";
+    if (/\b(?:cat ngang|bang qua|re ngang|qua duong|lao ngang|cross|crosses|crossing|t-bone)\b/.test(text)) return actorType === "pedestrian" ? "jaywalk" : "cross_road";
+    if (/\b(?:phanh gap|thang gap|dung dot ngot|hard brakes?|emergency brakes?|sudden brakes?|brakes?|braking)\b/.test(text)) return "brake_hard";
     if (/\b(?:do ven|dung do|dung yen|parked|stopped|stationary)\b/.test(text)) return "parked";
-    if (/\b(?:vuot|overtake|pass)\b/.test(text)) return "overtake";
-    if (/\b(?:di cham|chay cham|cham|slow)\b/.test(text)) return "slow_ahead";
+    if (/\b(?:vuot|overtakes?|overtaking|pass|passes|passing)\b/.test(text)) return "overtake";
+    if (/\b(?:di cham|chay cham|cham|slow|slowly|slows)\b/.test(text)) return "slow_ahead";
     if (actorType === "pedestrian") return "jaywalk";
     return "follow";
   }
@@ -177,7 +225,7 @@
     // Split on sentences, semicolons, or Vietnamese conjunctions introducing another actor
     const normalized = String(rawText || "").replace(/\r?\n/g, ". ");
     const rough = normalized
-      .split(/(?:[.;!?]+|\s+(?:và|va|đồng thời|dong thoi|cùng lúc|cung luc|sau đó|sau do|trong khi đó|trong khi do|kèm theo|kem theo|while|and then|meanwhile)\s+|\s+and\s+(?=(?:a |an |one |two |three |\d|car|moto|motorcycle|motorbike|truck|bus|pedestrian|bicycle|vehicle))|,\s*(?=(?:có|co|một|mot|hai|ba|\d|phía|phia|bên|ben|từ|tu|xe|ô tô|o to|người|nguoi|a |an |one |two |car|moto|truck|bus|pedestrian)))/i)
+      .split(/(?:[;!?]+|\.+(?!\d)|,\s*and\s+|\s+(?:và|va|đồng thời|dong thoi|cùng lúc|cung luc|sau đó|sau do|trong khi đó|trong khi do|kèm theo|kem theo|while|and then|meanwhile)\s+|\s+and\s+(?=(?:a |an |one |two |three |\d|car|moto|motorcycle|motorbike|truck|bus|pedestrian|bicycle|vehicle))|,\s*(?=(?:có|co|một|mot|hai|ba|\d|phía|phia|bên|ben|từ|tu|xe|ô tô|o to|người|nguoi|a |an |one |two |car|moto|truck|bus|pedestrian)))/i)
       .map((s) => s.trim())
       .filter((s) => s.length > 2);
     return rough.length ? rough : [normalized.trim()];
@@ -187,7 +235,7 @@
     const s = JSON.parse(JSON.stringify(spec || {}));
     s.schema_version = "1.0";
     s.id = (s.id || "vn_scenario_" + Math.random().toString(36).slice(2, 7)).replace(/[^a-zA-Z0-9_-]/g, "_");
-    s.name = String(s.name || "Kịch bản giao thông tùy chỉnh").slice(0, 120);
+    s.name = String(s.name || tr("Kịch bản giao thông tùy chỉnh")).slice(0, 120);
     s.description = String(s.description || "");
     s.source = s.source || "nl_parser";
     s.duration_s = clamp(Number(s.duration_s) || 15, 6, 45);
@@ -255,7 +303,7 @@
     if (!s.actors.length) {
       s.actors.push({
         id: "actor_1",
-        name: "XeMay_1",
+        name: isEnglishUI() ? "Motorbike_1" : "XeMay_1",
         type: "motorcycle",
         lane_index: Math.min(road.lane_count - 1, ego.lane_index + 1),
         target_lane_index: ego.lane_index,
@@ -298,13 +346,14 @@
       location = "TP.HCM · Đô thị";
     }
 
-    const mLanes = full.match(/([2-4])\s*(?:lan|lane|lanes)\b/);
-    const laneCount = mLanes ? parseInt(mLanes[1], 10) : defaultLanes;
+    const mLanes = full.match(/\b([2-4]|two|three|four)[\s-]*(?:lan|lane|lanes)\b/);
+    const laneWord = { two: 2, three: 3, four: 4 };
+    const laneCount = mLanes ? laneWord[mLanes[1]] || parseInt(mLanes[1], 10) : defaultLanes;
     const hasJunction = roadType === "intersection" || /\b(?:nga tu|giao lo|nga ba|intersection|junction|cat ngang)\b/.test(full);
 
     let weather = "clear";
-    if (/\b(?:mua|rain|wet|uot)\b/.test(full)) weather = "rain";
-    else if (/\b(?:suong mu|fog|mist|haze)\b/.test(full)) weather = "fog";
+    if (/\b(?:mua|rain|rainy|raining|wet|uot)\b/.test(full)) weather = "rain";
+    else if (/\b(?:suong mu|fog|foggy|mist|misty|haze|hazy)\b/.test(full)) weather = "fog";
     else if (/\b(?:nhieu may|am u|overcast|cloudy)\b/.test(full)) weather = "overcast";
 
     let tod = "day";
@@ -324,9 +373,16 @@
 
     const actorClauses = [];
     for (const cl of clauses) {
-      const nc = norm(cl);
+      let nc = norm(cl);
       const isEgoClause = /\b(?:xe chu|ego|xe cua toi|xe minh|camera|self|our car|xe vinfast)\b/.test(nc);
       if (isEgoClause && !egoFound) {
+        // A road user named before the ego in the same clause ("Hai xe máy tạt đầu từ làn phải khi
+        // xe chủ chạy 40 km/h", "a truck brakes in front of the ego") is an actor clause of its own.
+        const at = nc.search(/\b(?:xe chu|ego|xe cua toi|xe minh|our car|xe vinfast)\b/);
+        if (at > 0 && detectActorType(nc.slice(0, at))) {
+          actorClauses.push(nc.slice(0, at).replace(/\b(?:khi|trong khi|luc|when|as|the)\s*$/, "").trim());
+          nc = nc.slice(at);
+        }
         egoFound = true;
         egoSpeed = extractSpeedKmh(nc, defaultEgoSpeed);
         egoLane = detectLaneIndex(nc, laneCount, Math.floor(laneCount / 2));
@@ -340,10 +396,18 @@
     // 3. Parse actors from remaining clauses
     const actors = [];
     let serial = 1;
+    // A clause with no road user that only gives a position ("15 m ahead, 2 motorbikes …")
+    // belongs to the next clause, so its distance or side is not lost.
+    const POSITION_HINT = /\d+(?:[.,]\d+)?\s*(?:m|met|meters?|metres?)\b(?!\s*\/)|\b(?:ahead|behind|in front|phia truoc|phia sau|ben trai|ben phai|on the left|on the right)\b/;
+    let carry = "";
     for (const cl of actorClauses) {
-      const nc = norm(cl);
+      const nc = norm(carry ? `${carry} ${cl}` : cl);
       const type = detectActorType(nc);
-      if (!type) continue;
+      if (!type) {
+        carry = POSITION_HINT.test(norm(cl)) ? (carry ? `${carry} ${cl}` : cl) : "";
+        continue;
+      }
+      carry = "";
 
       const count = Math.min(3, parseCountWord(nc));
       const maneuver = detectManeuver(nc, type);
@@ -377,6 +441,8 @@
         startLane = hasSideLeft ? 0 : laneCount - 1;
         targetLane = startLane;
       }
+      // Only a cut-in changes lane; every other road user keeps the lane it starts in.
+      if (maneuver !== "cut_in") targetLane = startLane;
 
       const defaultDist =
         maneuver === "cross_road" ? 42 : maneuver === "jaywalk" ? 30 : maneuver === "brake_hard" ? 28 : maneuver === "cut_in" ? 15 : 24;
@@ -397,8 +463,7 @@
       const triggerT = extractTimeS(nc, maneuver === "cross_road" || maneuver === "jaywalk" ? 2.0 : 2.5);
 
       for (let k = 0; k < count; k++) {
-        const prefix =
-          type === "motorcycle" ? "XeMay" : type === "car" ? "Oto" : type === "truck" ? "XeTai" : type === "bus" ? "XeBuyt" : type === "bicycle" ? "XeDap" : "NguoiDiBo";
+        const prefix = (isEnglishUI() ? ENTITY_EN : ENTITY_VI)[type] || (isEnglishUI() ? "Pedestrian" : "NguoiDiBo");
         actors.push({
           id: `actor_${serial}`,
           name: `${prefix}_${serial}`,
@@ -418,9 +483,15 @@
 
     // Build concise title
     const primary = actors[0];
+    const en = isEnglishUI();
+    const where = en ? LOCATION_EN[location] || location : location;
     const autoName = primary
-      ? `${ACTOR_DIMS[primary.type].vi} ${MANEUVER_VI[primary.maneuver].toLowerCase()} · ${location}`
-      : `Kịch bản mô phỏng · ${location}`;
+      ? en
+        ? `${ACTOR_EN[primary.type]} · ${MANEUVER_EN[primary.maneuver].toLowerCase()} · ${where}`
+        : `${ACTOR_DIMS[primary.type].vi} ${MANEUVER_VI[primary.maneuver].toLowerCase()} · ${location}`
+      : en
+        ? `Simulation scenario · ${where}`
+        : `Kịch bản mô phỏng · ${location}`;
 
     const junctionS = actors.find((a) => a.maneuver === "cross_road")
       ? 25 + actors.find((a) => a.maneuver === "cross_road").relative_s_m + (egoSpeed / 3.6) * 2.5
@@ -429,7 +500,7 @@
     return normalizeSpec({
       id: "nl_" + Date.now().toString(36).slice(-6),
       name: autoName,
-      description: raw || "Kịch bản tạo từ ngôn ngữ tự nhiên",
+      description: raw || (en ? "Scenario generated from natural language" : "Kịch bản tạo từ ngôn ngữ tự nhiên"),
       source: "nl_parser",
       duration_s: durationS,
       environment: { weather, time_of_day: tod, location },
@@ -517,14 +588,14 @@
 
     return normalizeSpec({
       id: `real_${meta?.id || "clip"}_f${fi}`,
-      name: `${event.title || "Tình huống thực tế"} (${meta?.title || "Video"})`,
-      description: `Trích xuất từ video thực tế "${meta?.title || ""}" tại t=${event.t}s (F:${fi}) — ${event.detail || ""}`,
+      name: tr(`${event.title || "Tình huống thực tế"} (${meta?.title || "Video"})`),
+      description: tr(`Trích xuất từ video thực tế "${meta?.title || ""}" tại t=${event.t}s (F:${fi}) — ${event.detail || ""}`),
       source: "real_video_event",
       duration_s: 14,
       environment: {
         weather: "clear",
         time_of_day: /đêm|tối/i.test(meta?.trip_stats?.lighting || "") ? "night" : "day",
-        location: meta?.location || "Hà Nội",
+        location: tr(meta?.location || "Hà Nội"),
       },
       road: {
         type: meta?.id === "ring_road" ? "ring_road" : "urban",
@@ -1292,6 +1363,9 @@ ${maneuverGroups.join("\n")}
   return {
     ACTOR_DIMS,
     MANEUVER_VI,
+    ACTOR_EN,
+    MANEUVER_EN,
+    LOCATION_EN,
     WEATHER_VI,
     TOD_VI,
     PRESETS,

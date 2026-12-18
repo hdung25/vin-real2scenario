@@ -476,7 +476,7 @@
     el.innerHTML = `
       <span><b>${spec.road.lane_count} làn</b></span>
       <span>Ego <b>${spec.ego.speed_kmh} km/h</b></span>
-      <span><b>${spec.actors.length}</b> tác nhân</span>
+      <span data-i18n-en=" ${spec.actors.length === 1 ? "actor" : "actors"}"><b>${spec.actors.length}</b> tác nhân</span>
       <span>${VinNLScenario.WEATHER_VI[spec.environment.weather] || "Quang"} · ${VinNLScenario.TOD_VI[spec.environment.time_of_day] || "Ngày"}</span>
       <span class="sc-sum-actors">${esc(actorsTxt)}</span>`;
   }
@@ -660,18 +660,24 @@
     if (b) b.textContent = ST.playing ? "⏸ Tạm dừng" : "▶ Phát";
   }
 
+  // Presets carry an English twin (title_en, prompt_en) that parses to the same scenario.
+  function presetText(preset, key) {
+    return (window.I18N && window.I18N.lang === "en" && preset[key + "_en"]) || preset[key];
+  }
+
   function bindEvents() {
     const presetWrap = $("#scPresets");
     presetWrap.innerHTML = VinNLScenario.PRESETS.map(
-      (p) => `<button class="sc-preset-chip" data-preset="${p.id}">${esc(p.title)}</button>`
+      (p) => `<button class="sc-preset-chip" data-preset="${p.id}">${esc(presetText(p, "title"))}</button>`
     ).join("");
     presetWrap.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-preset]");
       if (!btn) return;
       const preset = VinNLScenario.PRESETS.find((x) => x.id === btn.dataset.preset);
       if (!preset) return;
-      $("#scPrompt").value = preset.prompt;
-      generateFromPrompt(preset.prompt);
+      const prompt = presetText(preset, "prompt");
+      $("#scPrompt").value = prompt;
+      generateFromPrompt(prompt);
     });
 
     $("#scBtnGenerate").addEventListener("click", () => generateFromPrompt());
@@ -829,9 +835,9 @@
         ? "Local NLP"
         : "Local NLP · esmini";
 
-    const first = VinNLScenario.PRESETS[0];
-    $("#scPrompt").value = first.prompt;
-    applySpec(VinNLScenario.parseNaturalLanguage(first.prompt), true);
+    const firstPrompt = presetText(VinNLScenario.PRESETS[0], "prompt");
+    $("#scPrompt").value = firstPrompt;
+    applySpec(VinNLScenario.parseNaturalLanguage(firstPrompt), true);
   }
 
   window.VinScenarioStudio = {

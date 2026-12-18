@@ -1,6 +1,6 @@
 import React from 'react';
 import {AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame} from 'remotion';
-import {FPS, LEAD, SCENES, TOTAL} from './data';
+import {FPS, LEAD, SCENES, SUFFIX, TOTAL} from './data';
 import {Sfx, SubLine, fade} from './ui';
 import * as S from './scenes';
 
@@ -43,7 +43,7 @@ export const Demo: React.FC = () => {
         return (
           <Sequence key={s.id} from={s.from} durationInFrames={s.frames} name={s.id}>
             <Enter first={i === 0}><V /></Enter>
-            <Sequence from={LEAD} layout="none"><Audio src={staticFile(`audio/${s.id}.mp3`)} volume={1} /></Sequence>
+            <Sequence from={LEAD} layout="none"><Audio src={staticFile(`audio${SUFFIX}/${s.id}.mp3`)} volume={1} /></Sequence>
           </Sequence>
         );
       })}

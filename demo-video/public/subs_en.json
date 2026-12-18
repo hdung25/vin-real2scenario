@@ -1,0 +1,410 @@
+{
+ "s01_hook": {
+  "duration": 9.87,
+  "heard": "Need a dangerous cut -in to test a self -driving car? You would have to drive thousands of kilometers, record hundreds of hours of video, and hope to catch that exact moment.",
+  "chunks": [
+   {
+    "text": "Need a dangerous cut-in to test a self-driving car?",
+    "start": 0.0,
+    "end": 2.59
+   },
+   {
+    "text": "You would have to drive thousands of kilometers,",
+    "start": 2.59,
+    "end": 4.99
+   },
+   {
+    "text": "record hundreds of hours of video,",
+    "start": 4.99,
+    "end": 7.24
+   },
+   {
+    "text": "and hope to catch that exact moment.",
+    "start": 7.24,
+    "end": 9.85
+   }
+  ]
+ },
+ "s02_brand": {
+  "duration": 10.68,
+  "heard": "We took a different path. This is VIN, real to scenario. It turns real dash cam video or even a single sentence into simulation scenarios in the open scenario standard.",
+  "chunks": [
+   {
+    "text": "We took a different path.",
+    "start": 0.0,
+    "end": 1.08
+   },
+   {
+    "text": "This is Vin-Real2Scenario:",
+    "start": 1.08,
+    "end": 3.0
+   },
+   {
+    "text": "it turns real dashcam video,",
+    "start": 3.0,
+    "end": 5.36
+   },
+   {
+    "text": "or even a single sentence,",
+    "start": 5.36,
+    "end": 7.2
+   },
+   {
+    "text": "into simulation scenarios in the OpenSCENARIO standard.",
+    "start": 7.2,
+    "end": 10.57
+   }
+  ]
+ },
+ "s03_pipeline": {
+  "duration": 12.58,
+  "heard": "From a single camera, the system detects and tracks road users, rebuilds the scene in 3D, exports the scenario, lets an AI direct dangerous situations, and verifies them automatically in ESmini.",
+  "chunks": [
+   {
+    "text": "From a single camera,",
+    "start": 0.0,
+    "end": 1.0
+   },
+   {
+    "text": "the system detects and tracks road users,",
+    "start": 1.0,
+    "end": 3.39
+   },
+   {
+    "text": "rebuilds the scene in 3D,",
+    "start": 3.39,
+    "end": 5.4
+   },
+   {
+    "text": "exports the scenario,",
+    "start": 5.4,
+    "end": 6.83
+   },
+   {
+    "text": "lets an AI direct dangerous situations,",
+    "start": 6.83,
+    "end": 9.37
+   },
+   {
+    "text": "and verifies them automatically in esmini.",
+    "start": 9.37,
+    "end": 12.67
+   }
+  ]
+ },
+ "s04_perception": {
+  "duration": 13.55,
+  "heard": "First, Perception. YOLO 11, fine -tuned for Vietnamese traffic, reaches 73 .6 % mean average precision. By -track keeps the IDS stable, with distance, speed, and a live event feed.",
+  "chunks": [
+   {
+    "text": "First, perception.",
+    "start": 0.0,
+    "end": 0.89
+   },
+   {
+    "text": "YOLO11, fine-tuned for Vietnamese traffic,",
+    "start": 0.89,
+    "end": 4.13
+   },
+   {
+    "text": "reaches 73.6% mean average precision (mAP);",
+    "start": 4.13,
+    "end": 8.72
+   },
+   {
+    "text": "ByteTrack keeps IDs stable,",
+    "start": 8.72,
+    "end": 10.33
+   },
+   {
+    "text": "with distance,",
+    "start": 10.33,
+    "end": 11.06
+   },
+   {
+    "text": "speed and a live event feed.",
+    "start": 11.06,
+    "end": 13.53
+   }
+  ]
+ },
+ "s05_sim3d": {
+  "duration": 16.19,
+  "heard": "Next, the scene is rebuilt as a 3D simulation, synced with the original video at a smooth 60 frames per second. Vehicle speeds are calibrated from the surrounding vehicles themselves. Parked cars stay still, roundabouts run the right way, and no vehicles overlap.",
+  "chunks": [
+   {
+    "text": "Next, the scene is rebuilt as a 3D simulation,",
+    "start": 0.0,
+    "end": 3.39
+   },
+   {
+    "text": "synced with the original video at a smooth 60 frames per second.",
+    "start": 3.39,
+    "end": 7.98
+   },
+   {
+    "text": "Vehicle speeds are calibrated from the surrounding vehicles:",
+    "start": 7.98,
+    "end": 10.88
+   },
+   {
+    "text": "parked cars stay still,",
+    "start": 10.88,
+    "end": 12.77
+   },
+   {
+    "text": "roundabouts run the right way,",
+    "start": 12.77,
+    "end": 14.41
+   },
+   {
+    "text": "and no vehicles overlap.",
+    "start": 14.41,
+    "end": 16.01
+   }
+  ]
+ },
+ "s06_real2osc": {
+  "duration": 14.23,
+  "heard": "The real scene is exported to Open Scenario 1 .2 and Open Drive. Replay error drops from 21 .5 to just 1 .8 cm. The share of valid scenarios rises from 39 to 85%.",
+  "chunks": [
+   {
+    "text": "The real scene is exported to OpenSCENARIO 1.2 and OpenDRIVE.",
+    "start": 0.0,
+    "end": 4.17
+   },
+   {
+    "text": "Replay error drops from 21.5 cm to 1.8 cm;",
+    "start": 4.17,
+    "end": 8.8
+   },
+   {
+    "text": "the share of valid scenarios rises from 39% to 85%.",
+    "start": 8.8,
+    "end": 14.15
+   }
+  ]
+ },
+ "s07_llm": {
+  "duration": 18.88,
+  "heard": "What sets it apart? Gemini acts as the director. It picks the most dangerous object, then builds a ladder of scenarios all the way to a near miss. Valid near misses rise from 11 with random search to 55. The language model never writes XML itself. Every file is generated by code and validated.",
+  "chunks": [
+   {
+    "text": "What sets it apart:",
+    "start": 0.0,
+    "end": 0.93
+   },
+   {
+    "text": "Gemini acts as the director.",
+    "start": 0.93,
+    "end": 3.32
+   },
+   {
+    "text": "It picks the most dangerous object,",
+    "start": 3.32,
+    "end": 5.48
+   },
+   {
+    "text": "then builds a ladder of scenarios up to a near-miss:",
+    "start": 5.48,
+    "end": 9.13
+   },
+   {
+    "text": "valid near-misses rise from 11 with random search to 55.",
+    "start": 9.13,
+    "end": 13.38
+   },
+   {
+    "text": "The LLM never writes XML:",
+    "start": 13.38,
+    "end": 15.14
+   },
+   {
+    "text": "every file is generated by code and validated.",
+    "start": 15.14,
+    "end": 18.69
+   }
+  ]
+ },
+ "s08_text2scn": {
+  "duration": 13.79,
+  "heard": "And here is our biggest innovation. Creating scenarios from text alone, type one sentence, two motorbikes cut in from the right lane. The 3D scene appears instantly with a safety score, time to collision and the closest gap.",
+  "chunks": [
+   {
+    "text": "And here is our biggest innovation:",
+    "start": 0.0,
+    "end": 1.35
+   },
+   {
+    "text": "creating scenarios from text alone.",
+    "start": 1.35,
+    "end": 3.77
+   },
+   {
+    "text": "Type one sentence:",
+    "start": 3.77,
+    "end": 5.0
+   },
+   {
+    "text": "two motorbikes cut in from the right lane.",
+    "start": 5.0,
+    "end": 7.6
+   },
+   {
+    "text": "The 3D scene appears instantly,",
+    "start": 7.6,
+    "end": 9.8
+   },
+   {
+    "text": "with a safety score,",
+    "start": 9.8,
+    "end": 11.19
+   },
+   {
+    "text": "time to collision and the closest gap.",
+    "start": 11.19,
+    "end": 13.77
+   }
+  ]
+ },
+ "s09_export": {
+  "duration": 10.3,
+  "heard": "Export the scenario, and the road network right away, then validate them in ESMany. No filming. No luck needed. Any rare situation can be created in seconds.",
+  "chunks": [
+   {
+    "text": "Export the .xosc and .xodr files right away,",
+    "start": 0.0,
+    "end": 2.51
+   },
+   {
+    "text": "then validate them in esmini.",
+    "start": 2.51,
+    "end": 4.5
+   },
+   {
+    "text": "No filming. No luck needed.",
+    "start": 4.5,
+    "end": 7.0
+   },
+   {
+    "text": "Any rare situation can be created in seconds.",
+    "start": 7.0,
+    "end": 10.15
+   }
+  ]
+ },
+ "s10_osc3d": {
+  "duration": 4.58,
+  "heard": "Every scenario can be viewed in 3D right in the browser, with nothing to install.",
+  "chunks": [
+   {
+    "text": "Every scenario can be viewed in 3D right in the browser,",
+    "start": 0.0,
+    "end": 3.19
+   },
+   {
+    "text": "with nothing to install.",
+    "start": 3.19,
+    "end": 4.41
+   }
+  ]
+ },
+ "s11_limits": {
+  "duration": 17.8,
+  "heard": "Of course, there are limits. Everything was trained on one laptop. NRTX 3050 with only four gigabytes of video memory, a Core i7 and 16 gigabytes of RAM with a single camera. Stronger hardware, plus LiDAR or Radar would make it even more accurate.",
+  "chunks": [
+   {
+    "text": "Of course, there are limits.",
+    "start": 0.0,
+    "end": 1.4
+   },
+   {
+    "text": "Everything was trained on one laptop:",
+    "start": 1.4,
+    "end": 4.49
+   },
+   {
+    "text": "an RTX 3050 with only 4 GB of VRAM,",
+    "start": 4.49,
+    "end": 7.4
+   },
+   {
+    "text": "a Core i7-12700H and 16 GB of RAM,",
+    "start": 7.4,
+    "end": 10.75
+   },
+   {
+    "text": "with a single camera.",
+    "start": 10.75,
+    "end": 12.42
+   },
+   {
+    "text": "Stronger hardware,",
+    "start": 12.42,
+    "end": 13.86
+   },
+   {
+    "text": "plus LiDAR or radar,",
+    "start": 13.86,
+    "end": 15.85
+   },
+   {
+    "text": "would make it even more accurate.",
+    "start": 15.85,
+    "end": 17.73
+   }
+  ]
+ },
+ "s12_solutions": {
+  "duration": 14.38,
+  "heard": "But we already have answers. Road geometry and pseudolidar in place of depth sensors, self -calibrated speeds from the surrounding vehicles, a quality gate for the labels, and a roadmap to a closed loop with Carla and Autoware.",
+  "chunks": [
+   {
+    "text": "But we already have answers:",
+    "start": 0.0,
+    "end": 0.99
+   },
+   {
+    "text": "road geometry and pseudo-LiDAR in place of depth sensors;",
+    "start": 0.99,
+    "end": 5.17
+   },
+   {
+    "text": "self-calibrated speeds from the surrounding vehicles;",
+    "start": 5.17,
+    "end": 8.35
+   },
+   {
+    "text": "a quality gate for the labels;",
+    "start": 8.35,
+    "end": 10.31
+   },
+   {
+    "text": "and a roadmap to a closed loop with CARLA and Autoware.",
+    "start": 10.31,
+    "end": 14.39
+   }
+  ]
+ },
+ "s13_outro": {
+  "duration": 5.47,
+  "heard": "from real scenes to every scenario. This is Vin, Real to Scenario. Try it today.",
+  "chunks": [
+   {
+    "text": "From real scenes to every scenario:",
+    "start": 0.0,
+    "end": 1.38
+   },
+   {
+    "text": "this is Vin-Real2Scenario.",
+    "start": 1.38,
+    "end": 2.89
+   },
+   {
+    "text": "Try it now at vin-real2scenario.vercel.app",
+    "start": 2.89,
+    "end": 5.43
+   }
+  ]
+ }
+}
