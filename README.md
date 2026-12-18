@@ -13,6 +13,7 @@
 | **Mã nguồn (GitHub — Repo phát triển)** | https://github.com/hdung25/vin-real2scenario |
 | **Pipeline nuScenes-mini → OpenSCENARIO** | https://github.com/hdung25/vin-real2scenario-pipeline |
 | **Video Demo (2:39 · có thuyết minh & phụ đề)** | https://vin-real2scenario.vercel.app/submission/demo.mp4 |
+| **Video Demo tiếng Anh (2:55 · thuyết minh & phụ đề tiếng Anh)** | https://vin-real2scenario.vercel.app/submission/demo-en.mp4 |
 | **Slides Thuyết trình (PDF · 13 trang)** | https://vin-real2scenario.vercel.app/submission/slides.pdf |
 | **Slides RIVF 2026 (tiếng Anh · 12 trang)** | https://vin-real2scenario.vercel.app/submission/rivf2026-slides.html · [PDF](https://vin-real2scenario.vercel.app/submission/rivf2026-slides.pdf) |
 | **Ảnh Thumbnail** | https://vin-real2scenario.vercel.app/submission/thumbnail.png · [`docs/assets/thumbnail.png`](docs/assets/thumbnail.png) |

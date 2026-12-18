@@ -158,4 +158,4 @@ The detector is fine-tuned on Vietnamese streets with dense motorcycles; the tex
 - Keep the demo open on `#/nl-scenario` so a visitor can type a sentence immediately.
 - Open the studio in English: `vin-real2scenario.vercel.app/?lang=en` (or click **EN** in the top bar; the choice is remembered). The whole studio, the report texts and the exported entity names switch to English.
 - A sentence that always works for the demo: *"Two motorbikes cut in from the right lane while the ego drives at 40 km/h on a three-lane road in the rain."* It builds the same scene as its Vietnamese twin, *"Hai xe máy tạt đầu từ làn phải khi xe chủ chạy 40 km/h trên đường 3 làn, trời mưa."*
-- The English demo video (`vin-real2scenario-demo-en.mp4`, 2 min 55 s) can loop on a second screen at the poster.
+- The English demo video (https://vin-real2scenario.vercel.app/submission/demo-en.mp4, 2 min 55 s) can loop on a second screen at the poster.
